@@ -980,7 +980,7 @@ async function buildWorld(waterRings) {
   world.sigItems = sigItems;
   world.props = { lampItems, treeItems, poleItems };
   world.roads = roads; world.arms = arms; world.jR = jR; world.X = X; world.Z = Z;
-  initTraffic();
+  initTraffic(); initPeds();
   world.ready = true;
   console.log('world', { roads: roads.length, lamps: lampItems.length, trees: treeItems.length, poles: poleItems.length, signals: sigItems.length, cross: crossDone.length });
 }
@@ -1114,9 +1114,68 @@ function updateTraffic(dt) {
   for (const m of traffic.meshes) { for (const k of ['body', 'dark', 'tail', 'head']) m[k].instanceMatrix.needsUpdate = true; }
 }
 function trafficHit(x, z, r) { // 플레이어 충돌용
+  for (const p of peds.list) { if (!p.alive) continue; const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < (r + .35) ** 2) return p; }
   for (const c of traffic.cars) { if (!c.alive) continue; const fx = Math.sin(c.h), fz = Math.cos(c.h);
     for (const o of [-1.3, 0, 1.3]) { const dx = x - (c.x + fx * o), dz = z - (c.z + fz * o); if (dx * dx + dz * dz < (r + .95) ** 2) return c; } }
   return null;
+}
+
+// ------------------------------------------------------------ 보행자: 보도를 따라 걷는 사람들
+const peds = { list: [], meshes: null };
+const N_PEDS = 160;
+function initPeds() {
+  const torso = mergeGeoms([[new THREE.CylinderGeometry(.19, .17, .62, 8), MT(0, 1.17, 0)], [new THREE.CylinderGeometry(.06, .05, .55, 5), MT(.24, 1.12, 0, 0, 0, .08)], [new THREE.CylinderGeometry(.06, .05, .55, 5), MT(-.24, 1.12, 0, 0, 0, -.08)]]);
+  const legs = mergeGeoms([[new THREE.BoxGeometry(.14, .84, .16), MT(.09, .44, 0)], [new THREE.BoxGeometry(.14, .84, .16), MT(-.09, .44, 0)]]);
+  const head = mergeGeoms([[new THREE.SphereGeometry(.12, 10, 8), MT(0, 1.62, 0)], [new THREE.SphereGeometry(.125, 10, 8, 0, 6.3, 0, 1.6), MT(0, 1.65, -.01)]]);
+  const mk = (g, mat) => { const m = new THREE.InstancedMesh(g, mat, N_PEDS); m.frustumCulled = false; scene.add(m); return m; };
+  peds.meshes = { torso: mk(torso, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 })), legs: mk(legs, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 })), head: mk(head, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8 })) };
+  const TOP = [0x2b2f36, 0xe8e4dc, 0x4a5a6e, 0x8b6f52, 0x1f2124, 0xb9b2a5, 0x6d2f34, 0x3e5a48, 0xd8c7a8, 0x252a3a];
+  const BOT = [0x1d1f24, 0x2c3242, 0x4b4740, 0x1a1a1a, 0x5d6470];
+  const SKIN = [0xe8c6a8, 0xdcb594, 0xf0d2b8, 0xc99d7c];
+  const R = rng(777), C = new THREE.Color();
+  for (let i = 0; i < N_PEDS; i++) {
+    peds.meshes.torso.setColorAt(i, C.set(TOP[(R() * TOP.length) | 0])); peds.meshes.legs.setColorAt(i, C.set(BOT[(R() * BOT.length) | 0])); peds.meshes.head.setColorAt(i, C.set(SKIN[(R() * SKIN.length) | 0]));
+    peds.list.push({ w: -1, dir: 1, s: 0, side: 1, v: 1.1 + R() * .5, alive: false, x: 0, z: 0, h: 0, ph: R() * 6, sc: .92 + R() * .16 });
+  }
+  for (const k in peds.meshes) peds.meshes[k].instanceColor.needsUpdate = true;
+}
+function pedPos(W, s, dir, side) {
+  const v = W.v, p = W.p; let i = 1; while (i < v.length - 1 && v[i] < s) i++;
+  const a = p[i - 1], b = p[i], t = THREE.MathUtils.clamp((s - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]), 0, 1);
+  let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+  const off = (W.r.hw + 1.7) * side;
+  return [a[0] + (b[0] - a[0]) * t + tz * off, a[1] + (b[1] - a[1]) * t - tx * off, Math.atan2(tx * dir, tz * dir)];
+}
+function updatePeds(dt) {
+  if (!peds.meshes || !traffic.ways) return;
+  const cx = state.driving ? state.x : camera.position.x, cz = state.driving ? state.z : camera.position.z;
+  const ways = traffic.ways; const M = peds.meshes;
+  peds.list.forEach((p, i) => {
+    if (!p.alive || Math.hypot(p.x - cx, p.z - cz) > 260) {
+      p.alive = false;
+      for (let t = 0; t < 25 && !p.alive; t++) {
+        const wi = (Math.random() * ways.length) | 0, W = ways[wi]; if (!W || W.total < 20 || W.r.c > 5) continue;
+        const s = Math.random() * W.total, side = Math.random() < .5 ? 1 : -1; const [x, z] = pedPos(W, s, 1, side);
+        const d = Math.hypot(x - cx, z - cz); if (d < 25 || d > 230) continue;
+        const m = lmAt(x, z); if (m & 5) continue;
+        Object.assign(p, { w: wi, s, side, dir: Math.random() < .5 ? 1 : -1, alive: true, x, z });
+      }
+      if (!p.alive) { _M.makeScale(0, 0, 0); M.torso.setMatrixAt(i, _M); M.legs.setMatrixAt(i, _M); M.head.setMatrixAt(i, _M); return; }
+    }
+    const W = ways[p.w];
+    p.s += p.v * dt * p.dir;
+    if (p.s > W.total || p.s < 0) { p.dir *= -1; p.s = THREE.MathUtils.clamp(p.s, 0, W.total); }
+    const [x, z, h] = pedPos(W, p.s, p.dir, p.side);
+    if (lmAt(x, z) & 5) { p.dir *= -1; }
+    p.x = x; p.z = z; let dh = h - p.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.h += dh * Math.min(1, dt * 5);
+    p.ph += dt * p.v * 5.5;
+    const bob = Math.abs(Math.sin(p.ph)) * .04;
+    _E.set(0, p.h, Math.sin(p.ph) * .03); _Q.setFromEuler(_E); _P.set(p.x, .03 + bob, p.z); _S.set(p.sc, p.sc, p.sc); _M.compose(_P, _Q, _S);
+    M.torso.setMatrixAt(i, _M); M.head.setMatrixAt(i, _M);
+    _E.set(Math.sin(p.ph) * .12, p.h, 0); _Q.setFromEuler(_E); _M.compose(_P, _Q, _S); M.legs.setMatrixAt(i, _M);
+  });
+  _S.set(1, 1, 1);
+  for (const k in M) M[k].instanceMatrix.needsUpdate = true;
 }
 
 function pointInRing(x, z, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; }
@@ -1895,7 +1954,7 @@ function loop() {
   }
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
-  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) updateTraffic(dt); skyUniforms.sTime.value = timeU.value;
+  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; im.visible = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z) - bs.radius < im.userData.cull; } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
