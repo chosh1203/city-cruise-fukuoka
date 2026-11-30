@@ -557,10 +557,13 @@ for (const url of TILESETS) {
         o.updateWorldMatrix(true, false);
         const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid;
         if (B && !g.attributes.aBH) {
-          const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
+          t.group.updateWorldMatrix(true, false);
+          let root = o; while (root.parent) root = root.parent;
+          const MW = root === s && !s.parent ? new THREE.Matrix4().multiplyMatrices(t.group.matrixWorld, o.matrixWorld) : o.matrixWorld.clone();
+          const e = MW.elements, top = new Map(), bot = new Map();
           for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const wy = e[1] * x + e[5] * y + e[9] * z + e[13]; const b = B.getX(i); if (!(top.get(b) >= wy)) top.set(b, wy); if (!(bot.get(b) <= wy)) bot.set(b, wy); }
           // 건물(batch)별로 바닥면을 지면(y=0)에 내려앉힘 — PLATEAU 표고 차로 떠 보이는 문제 해결
-          const inv = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(o.matrixWorld).invert());
+          const inv = new THREE.Matrix3().setFromMatrix4(MW.clone().invert());
           const dl = new THREE.Vector3(0, 1, 0).applyMatrix3(inv); // 월드 +1m Y 에 해당하는 로컬 벡터
           const a = new Float32Array(P.count);
           for (let i = 0; i < P.count; i++) {
