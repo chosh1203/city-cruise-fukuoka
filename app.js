@@ -214,7 +214,7 @@ vec3 FAC[6];`)
   float k = floor(h11(vBid+19.0)*4.0);
   vec3 neonC = k < 1.0 ? vec3(1.0,.25,.55) : k < 2.0 ? vec3(.2,.8,1.0) : k < 3.0 ? vec3(1.0,.55,.15) : vec3(.75,.35,1.0);
   float signLit = neon * wall * step(4.0, vWPos.y) * step(vWPos.y, 4.0 + 3.0*fh) * step(.62, h11(floor(vWPos.y/2.2) + vBid*3.1)) * (1.0 - win);
-  vec3 nightGlow = warm * lit * (.045 + .075*h11(cellId+2.0)) + vec3(1.0,.7,.4) * shopLit * .22 + neonC * signLit * .9 + neonC * shopLit * neon * .35;
+  vec3 nightGlow = warm * lit * (.045 + .075*h11(cellId+2.0)) + vec3(1.0,.72,.45) * shopLit * (.05 + .09*h11(floor(u/6.0)+vBid*1.7)) * step(.18, fract(u/6.0)) * step(fract(u/6.0), .9) * smoothstep(.6, 2.2, vWPos.y) + neonC * signLit * .9 + neonC * shopLit * neon * .35;
   diffuseColor.rgb *= mix(1.0, .45, uNight);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += uNight * nightGlow;`);
@@ -449,7 +449,14 @@ function buildWaterMask() {
   g.fillStyle = '#f00'; for (const p of waterPolys) fillRings(p);
   g.fillStyle = '#0f0'; for (const p of roadPolys) fillRings([p.outer, ...p.holes]);
   const d = g.getImageData(0, 0, WM.w, WM.h).data;
-  WM.data = new Uint8Array(WM.w * WM.h); for (let i = 0; i < WM.data.length; i++) WM.data[i] = d[i * 4] > 128 ? 1 : 0;
+  let m = new Uint8Array(WM.w * WM.h); for (let i = 0; i < m.length; i++) m[i] = d[i * 4] > 128 ? 1 : 0;
+  // 작은 연못·분수 같은 점은 제거 (3x3 침식 → 팽창 2회)
+  const morph = (src, erode) => { const o = new Uint8Array(src.length), W = WM.w, H = WM.h;
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { let a = erode ? 1 : 0;
+      for (let dy = -1; dy <= 1 && (erode ? a : !a); dy++) for (let dx = -1; dx <= 1; dx++) { const v = src[(y + dy) * W + x + dx]; if (erode && !v) { a = 0; break; } if (!erode && v) { a = 1; break; } }
+      o[y * W + x] = a; } return o; };
+  m = morph(morph(m, true), true); m = morph(morph(m, false), false);
+  WM.data = m;
 }
 function isWater(x, z) {
   if (!WM.data) return false;
@@ -559,7 +566,7 @@ function applyEnv() {
   sun.userData.dir = sd;
   renderer.toneMappingExposure = t.exp;
   cur.night = t.night;
-  car.headlight.intensity = t.night > .5 ? 120 : (t.night > 0 || wxIdx === 2 ? 60 : 0);
+  car.headlight.intensity = t.night > .5 ? 160 : (t.night > 0 || wxIdx === 2 ? 60 : 0);
   car.lightM.emissiveIntensity = t.night > 0 ? 3 : 1.2;
   car.tailM.emissiveIntensity = t.night > 0 ? 2.2 : .8;
   beamMat.opacity = t.night ? .55 : .3;
@@ -826,7 +833,7 @@ function drawMap(cv, cx, cz, metersPerPx, rotate, full) {
   // area labels (full)
   if (full) {
     g.font = '800 22px Archivo, sans-serif'; g.fillStyle = 'rgba(243,241,236,.5)';
-    for (const [t, la, lo] of [['TENJIN', 33.5925, 130.3975], ['NAKASU', 33.5950, 130.4085], ['HAKATA', 33.5925, 130.4185]]) { const s = toS(geo(la, lo)); g.fillText(t, s.x - 40, s.y); }
+    for (const [t, la, lo] of [['TENJIN', 33.5925, 130.3975], ['NAKASU', 33.5968, 130.4082], ['HAKATA', 33.5925, 130.4185]]) { const s = toS(geo(la, lo)); g.fillText(t, s.x - 40, s.y); }
   }
   // car
   const cs = toS(new THREE.Vector3(state.x, 0, state.z));
