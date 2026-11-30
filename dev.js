@@ -2217,7 +2217,7 @@ function buildOneFukuoka() {
   const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
   const sm = new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false });
   const tw = [x0 + 6, x1 - 6, z0 + 6, z1 - 6];
-  for (const [cx, cz, ry, w] of [[(tw[0] + tw[1]) / 2, tw[3] + .15, 0, tw[1] - tw[0]], [(tw[0] + tw[1]) / 2, tw[2] - .15, Math.PI, tw[1] - tw[0]], [tw[1] + .15, (tw[2] + tw[3]) / 2, Math.PI / 2, tw[3] - tw[2]], [tw[0] - .15, (tw[2] + tw[3]) / 2, -Math.PI / 2, tw[3] - tw[2]]]) {
+  for (const [cx, cz, ry, w] of [[(tw[0] + tw[1]) / 2, tw[3] + .9, 0, tw[1] - tw[0]], [(tw[0] + tw[1]) / 2, tw[2] - .9, Math.PI, tw[1] - tw[0]], [tw[1] + .9, (tw[2] + tw[3]) / 2, Math.PI / 2, tw[3] - tw[2]], [tw[0] - .9, (tw[2] + tw[3]) / 2, -Math.PI / 2, tw[3] - tw[2]]]) {
     const sw = Math.min(w * .8, 34); const pl = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw / 8), sm); pl.position.set(cx, 86, cz); pl.rotation.y = ry; oneGroup.add(pl); }
   // 타워 세로 흰 핀(1.8m 간격) — 실제 ONE의 수직 루버 리듬
   { const fx0 = x0 + 6, fx1 = x1 - 6, fz0 = z0 + 6, fz1 = z1 - 6, sp = 1.8, fh = 90 - 31.5; const pos = [];
@@ -2268,13 +2268,13 @@ function buildHakataStation() {
   // 사인 패널
   const sign = (txt, w, h, y, s, o, st) => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d');
     if (st.bg) { g.fillStyle = st.bg; g.fillRect(0, 0, c.width, c.height); }
-    g.fillStyle = st.fg; g.font = `${st.wt || 800} ${Math.round(c.height * (st.fs || .62))}px ${st.font || '"Noto Sans JP","Hiragino Sans",Archivo,sans-serif'}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, c.width / 2, c.height * .54);
+    g.fillStyle = st.fg; g.font = `${st.wt || 800} ${Math.round(c.height * (st.fs || .62))}px ${st.font || '"Noto Sans JP","Hiragino Sans",Archivo,sans-serif'}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (st.stroke) { g.lineWidth = c.height * .06; g.strokeStyle = st.stroke; g.lineJoin = 'round'; g.strokeText(txt, c.width / 2, c.height * .54); } g.fillText(txt, c.width / 2, c.height * .54);
     const tx2 = new THREE.CanvasTexture(c); tx2.colorSpace = THREE.SRGBColorSpace; tx2.anisotropy = 8;
     const m = new THREE.MeshStandardMaterial({ map: tx2, emissiveMap: tx2, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.2 : .15, transparent: !st.bg, roughness: .5 });
     (world.signMats = world.signMats || []).push(m);
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.copy(at(s, y, o)); p.rotation.y = face.rotation.y; grp.add(p); return p; };
   sign('JR博多シティ', 30, 4.2, 50.2, L / 2, .25, { fg: '#ffffff', bg: '#0f2350', fs: .66 });
-  sign('博多駅', 26, 7.5, 13.2, L / 2, .3, { fg: '#ffffff', fs: .8, wt: 900 });
+  sign('博多駅', 26, 7.5, 13.2, L / 2, .3, { fg: '#ffffff', stroke: '#0f2350', fs: .8, wt: 900 });
   sign('AMU PLAZA HAKATA', 26, 3, 40, L * .2, .25, { fg: '#ffffff', bg: '#1b1b1b', fs: .58, font: 'Archivo, Helvetica, Arial, sans-serif' });
   sign('HAKATA STATION', 24, 2.6, 9.4, L / 2, .3, { fg: '#dfe9f3', fs: .7, wt: 700, font: 'Archivo, Helvetica, Arial, sans-serif' });
   // 대형 시계 (실시간)
