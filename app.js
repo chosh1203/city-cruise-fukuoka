@@ -404,15 +404,16 @@ function makeFacadeMaterial() {
     Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;');
+      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;\nvarying float vBH;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uNight; uniform float uSeed; uniform vec4 uNeon;
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
-varying vec3 vWPos; varying vec3 vWNrm; varying float vBid;
+varying vec3 vWPos; varying vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
 const vec2 SW[8] = vec2[8](${SW_GLSL});
+const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4, 7, 6); const int ST_LO[5] = int[5](2, 3, 5, 5, 7);
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   {
@@ -422,7 +423,12 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   float u = dot(vWPos.xz, tn);
   float y = vWPos.y;
   float hb = h11(vBid + 1.0);
-  int st = int(floor(h11(vBid + 2.0) * 7.999));
+  float hr = h11(vBid + 2.0);
+  int st;
+  if (vBH > 42.0) st = ST_HI[int(floor(hr * 3.999))];
+  else if (vBH > 16.0) st = ST_MID[int(floor(hr * 5.999))];
+  else if (vBH > 0.5) st = ST_LO[int(floor(hr * 4.999))];
+  else st = int(floor(hr * 7.999));
   vec2 msz = SW[st];
   const float GF = 4.5;
   vec4 tc; vec3 tnm;
@@ -514,6 +520,16 @@ for (const url of TILESETS) {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true;
       if (o.material && o.material.dispose) o.material.dispose();
+      try { // 건물(batch)별 높이 → 높이에 맞는 외벽 스타일
+        o.updateWorldMatrix(true, false);
+        const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid;
+        if (B && !g.attributes.aBH) {
+          const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
+          for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const wy = e[1] * x + e[5] * y + e[9] * z + e[13]; const b = B.getX(i); if (!(top.get(b) >= wy)) top.set(b, wy); if (!(bot.get(b) <= wy)) bot.set(b, wy); }
+          const a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const b = B.getX(i); a[i] = top.get(b) - Math.min(bot.get(b), 0); }
+          g.setAttribute('aBH', new THREE.BufferAttribute(a, 1));
+        }
+      } catch (e) {}
       o.material = makeFacadeMaterial();
       try { o.geometry.computeBoundsTree(); } catch (e) {}
       colliders.push(o);
@@ -924,10 +940,10 @@ async function buildWorld(waterRings) {
   }
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1 });
   const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, vertexColors: true });
-  scatter(MODELS.trunk, trunkMat, trunks, { cull: 420 }); scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 650 });
+  scatter(MODELS.trunk, trunkMat, trunks, { cull: 420 }); scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 480 });
   scatter(MODELS.lampPole, greyMetal, lampItems, { cull: 520 });
   world.lampsMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: .4 });
-  scatter(MODELS.lampHead, world.lampsMat, lampItems, { cull: 900 });
+  scatter(MODELS.lampHead, world.lampsMat, lampItems, { cull: 650 });
   scatter(MODELS.pole, poleConc, poleItems, { cull: 480 });
   scatter(MODELS.arms, darkMetal, poleItems, { cull: 300 });
   scatter(MODELS.trans, greyMetal, poleItems.filter(p => p.t), { cull: 300 });
@@ -980,7 +996,7 @@ async function buildWorld(waterRings) {
   world.sigItems = sigItems;
   world.props = { lampItems, treeItems, poleItems };
   world.roads = roads; world.arms = arms; world.jR = jR; world.X = X; world.Z = Z;
-  initTraffic();
+  initTraffic(); initPeds();
   world.ready = true;
   console.log('world', { roads: roads.length, lamps: lampItems.length, trees: treeItems.length, poles: poleItems.length, signals: sigItems.length, cross: crossDone.length });
 }
@@ -989,15 +1005,22 @@ const traffic = { cars: [], ways: null, meshes: null };
 const CAR_COLS = [0xf2f2ef, 0xf2f2ef, 0x1b1c1e, 0x2a2c30, 0x9da3a8, 0xc3c7cb, 0x7d1e22, 0x22344f, 0xd8d1c0, 0x3a4a3a, 0xf2f2ef, 0x15161a];
 function buildCarGeoms() {
   const body = [], dark = [], tail = [], head = [];
-  // 세단
-  const sedanBody = mergeGeoms([[new THREE.BoxGeometry(1.72, .62, 4.45), MT(0, .62, 0)], [new THREE.BoxGeometry(1.6, .12, 1.0), MT(0, .97, 1.45)], [new THREE.BoxGeometry(1.6, .1, .9), MT(0, .97, -1.6)], [new THREE.BoxGeometry(1.42, .06, 1.9), MT(0, 1.43, -.25)]]);
-  const sedanDark = mergeGeoms([[new THREE.BoxGeometry(1.46, .42, 2.0), MT(0, 1.2, -.25)], [new THREE.BoxGeometry(1.76, .16, 4.5), MT(0, .33, 0)],
-    ...[[.78, 1.38], [-.78, 1.38], [.78, -1.38], [-.78, -1.38]].map(([x, z]) => [new THREE.CylinderGeometry(.32, .32, .22, 12).rotateZ(Math.PI / 2), MT(x, .32, z)])]);
-  const sedanTail = mergeGeoms([[new THREE.BoxGeometry(.42, .1, .04), MT(.6, .78, -2.24)], [new THREE.BoxGeometry(.42, .1, .04), MT(-.6, .78, -2.24)]]);
-  const sedanHead = mergeGeoms([[new THREE.BoxGeometry(.38, .1, .04), MT(.6, .72, 2.24)], [new THREE.BoxGeometry(.38, .1, .04), MT(-.6, .72, 2.24)]]);
+  // 세단: 측면 프로파일 압출 (플레이어 차와 같은 방식, 저폴리)
+  const prof = new THREE.Shape();
+  prof.moveTo(-2.2, .3); prof.lineTo(2.15, .3); prof.quadraticCurveTo(2.3, .32, 2.27, .6); prof.lineTo(2.15, .82); prof.quadraticCurveTo(1.6, .94, 1.0, .96); prof.lineTo(-1.7, .98); prof.quadraticCurveTo(-2.22, .96, -2.24, .68); prof.lineTo(-2.2, .3);
+  const sb = new THREE.ExtrudeGeometry(prof, { depth: 1.66, bevelEnabled: true, bevelSize: .05, bevelThickness: .06, bevelSegments: 1, curveSegments: 4 }); sb.translate(0, 0, -.83); sb.rotateY(-Math.PI / 2);
+  const cab = new THREE.Shape(); cab.moveTo(-1.4, 0); cab.lineTo(.9, 0); cab.quadraticCurveTo(.5, .46, .15, .48); cab.lineTo(-1.0, .48); cab.quadraticCurveTo(-1.3, .44, -1.4, 0);
+  const cg = new THREE.ExtrudeGeometry(cab, { depth: 1.4, bevelEnabled: true, bevelSize: .03, bevelThickness: .04, bevelSegments: 1, curveSegments: 4 }); cg.translate(0, 0, -.7); cg.rotateY(-Math.PI / 2); cg.translate(0, .96, 0);
+  const sedanBody = mergeGeoms([[sb, MT()], [new THREE.BoxGeometry(1.34, .05, 1.2), MT(0, 1.45, -.28)]]);
+  const sedanDark = mergeGeoms([[cg, MT()], [new THREE.BoxGeometry(1.74, .14, 4.46), MT(0, .3, 0)],
+    ...[[.8, 1.4], [-.8, 1.4], [.8, -1.38], [-.8, -1.38]].map(([x, z]) => [new THREE.CylinderGeometry(.32, .32, .22, 14).rotateZ(Math.PI / 2), MT(x, .32, z)])]);
+  const sedanTail = mergeGeoms([[new THREE.BoxGeometry(.42, .09, .04), MT(.6, .8, -2.26)], [new THREE.BoxGeometry(.42, .09, .04), MT(-.6, .8, -2.26)]]);
+  const sedanHead = mergeGeoms([[new THREE.BoxGeometry(.38, .09, .04), MT(.6, .7, 2.3)], [new THREE.BoxGeometry(.38, .09, .04), MT(-.6, .7, 2.3)]]);
   // 경차(박스형)
-  const keiBody = mergeGeoms([[new THREE.BoxGeometry(1.48, 1.0, 3.38), MT(0, .82, 0)], [new THREE.BoxGeometry(1.4, .08, 2.3), MT(0, 1.84, -.3)]]);
-  const keiDark = mergeGeoms([[new THREE.BoxGeometry(1.5, .5, 2.4), MT(0, 1.55, -.25)], [new THREE.BoxGeometry(1.4, .45, .1), MT(0, 1.5, 1.2)],
+  const kp = new THREE.Shape(); kp.moveTo(-1.69, .3); kp.lineTo(1.6, .3); kp.quadraticCurveTo(1.72, .32, 1.7, .75); kp.lineTo(1.55, 1.15); kp.quadraticCurveTo(1.3, 1.8, 1.0, 1.85); kp.lineTo(-1.55, 1.88); kp.quadraticCurveTo(-1.7, 1.86, -1.7, 1.6); kp.lineTo(-1.69, .3);
+  const kb = new THREE.ExtrudeGeometry(kp, { depth: 1.4, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 1, curveSegments: 4 }); kb.translate(0, 0, -.7); kb.rotateY(-Math.PI / 2);
+  const keiBody = mergeGeoms([[kb, MT()]]);
+  const keiDark = mergeGeoms([[new THREE.BoxGeometry(1.5, .48, 2.5), MT(0, 1.5, -.3)], [new THREE.BoxGeometry(1.32, .5, .08), MT(0, 1.45, 1.32, -.5, 0, 0)], [new THREE.BoxGeometry(1.52, .12, 3.42), MT(0, .3, 0)],
     ...[[.66, 1.05], [-.66, 1.05], [.66, -1.05], [-.66, -1.05]].map(([x, z]) => [new THREE.CylinderGeometry(.28, .28, .2, 12).rotateZ(Math.PI / 2), MT(x, .28, z)])]);
   const keiTail = mergeGeoms([[new THREE.BoxGeometry(.18, .32, .04), MT(.62, 1.0, -1.7)], [new THREE.BoxGeometry(.18, .32, .04), MT(-.62, 1.0, -1.7)]]);
   const keiHead = mergeGeoms([[new THREE.BoxGeometry(.3, .14, .04), MT(.5, .82, 1.7)], [new THREE.BoxGeometry(.3, .14, .04), MT(-.5, .82, 1.7)]]);
@@ -1016,7 +1039,7 @@ function initTraffic() {
   });
   const types = buildCarGeoms();
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .45 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111316, roughness: .3, metalness: .2 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x14191f, roughness: .12, metalness: .5 });
   traffic.tailMat = new THREE.MeshBasicMaterial({ color: 0x8a1010 });
   traffic.headMat = new THREE.MeshBasicMaterial({ color: 0xd8d6cf });
   traffic.meshes = types.map(t => {
@@ -1114,9 +1137,69 @@ function updateTraffic(dt) {
   for (const m of traffic.meshes) { for (const k of ['body', 'dark', 'tail', 'head']) m[k].instanceMatrix.needsUpdate = true; }
 }
 function trafficHit(x, z, r) { // 플레이어 충돌용
+  for (const p of peds.list) { if (!p.alive) continue; const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < (r + .35) ** 2) return p; }
   for (const c of traffic.cars) { if (!c.alive) continue; const fx = Math.sin(c.h), fz = Math.cos(c.h);
     for (const o of [-1.3, 0, 1.3]) { const dx = x - (c.x + fx * o), dz = z - (c.z + fz * o); if (dx * dx + dz * dz < (r + .95) ** 2) return c; } }
   return null;
+}
+
+// ------------------------------------------------------------ 보행자: 보도를 따라 걷는 사람들
+const peds = { list: [], meshes: null };
+const N_PEDS = 160;
+function initPeds() {
+  const torso = mergeGeoms([[new THREE.CylinderGeometry(.19, .17, .62, 8), MT(0, 1.17, 0)], [new THREE.CylinderGeometry(.06, .05, .55, 5), MT(.24, 1.12, 0, 0, 0, .08)], [new THREE.CylinderGeometry(.06, .05, .55, 5), MT(-.24, 1.12, 0, 0, 0, -.08)]]);
+  const legs = mergeGeoms([[new THREE.BoxGeometry(.14, .84, .16), MT(.09, .44, 0)], [new THREE.BoxGeometry(.14, .84, .16), MT(-.09, .44, 0)]]);
+  const head = mergeGeoms([[new THREE.SphereGeometry(.12, 10, 8), MT(0, 1.62, 0)]]);
+  const hair = mergeGeoms([[new THREE.SphereGeometry(.128, 10, 8, 0, 6.3, 0, 1.5), MT(0, 1.64, -.015)]]);
+  const mk = (g, mat) => { const m = new THREE.InstancedMesh(g, mat, N_PEDS); m.frustumCulled = false; scene.add(m); return m; };
+  peds.meshes = { torso: mk(torso, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 })), legs: mk(legs, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 })), head: mk(head, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8 })), hair: mk(hair, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .7 })) };
+  const TOP = [0x2b2f36, 0xe8e4dc, 0x4a5a6e, 0x8b6f52, 0x1f2124, 0xb9b2a5, 0x6d2f34, 0x3e5a48, 0xd8c7a8, 0x252a3a];
+  const BOT = [0x1d1f24, 0x2c3242, 0x4b4740, 0x1a1a1a, 0x5d6470];
+  const SKIN = [0xe8c6a8, 0xdcb594, 0xf0d2b8, 0xc99d7c];
+  const R = rng(777), C = new THREE.Color();
+  for (let i = 0; i < N_PEDS; i++) {
+    peds.meshes.torso.setColorAt(i, C.set(TOP[(R() * TOP.length) | 0])); peds.meshes.legs.setColorAt(i, C.set(BOT[(R() * BOT.length) | 0])); peds.meshes.head.setColorAt(i, C.set(SKIN[(R() * SKIN.length) | 0])); peds.meshes.hair.setColorAt(i, C.set([0x16120f, 0x241b15, 0x3b2a1e, 0x0e0e0e, 0x6b5a4a][(R() * 5) | 0]));
+    peds.list.push({ w: -1, dir: 1, s: 0, side: 1, v: 1.1 + R() * .5, alive: false, x: 0, z: 0, h: 0, ph: R() * 6, sc: .92 + R() * .16 });
+  }
+  for (const k in peds.meshes) peds.meshes[k].instanceColor.needsUpdate = true;
+}
+function pedPos(W, s, dir, side) {
+  const v = W.v, p = W.p; let i = 1; while (i < v.length - 1 && v[i] < s) i++;
+  const a = p[i - 1], b = p[i], t = THREE.MathUtils.clamp((s - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]), 0, 1);
+  let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+  const off = (W.r.hw + 1.7) * side;
+  return [a[0] + (b[0] - a[0]) * t + tz * off, a[1] + (b[1] - a[1]) * t - tx * off, Math.atan2(tx * dir, tz * dir)];
+}
+function updatePeds(dt) {
+  if (!peds.meshes || !traffic.ways) return;
+  const cx = state.driving ? state.x : camera.position.x, cz = state.driving ? state.z : camera.position.z;
+  const ways = traffic.ways; const M = peds.meshes;
+  peds.list.forEach((p, i) => {
+    if (!p.alive || Math.hypot(p.x - cx, p.z - cz) > 260) {
+      p.alive = false;
+      for (let t = 0; t < 25 && !p.alive; t++) {
+        const wi = (Math.random() * ways.length) | 0, W = ways[wi]; if (!W || W.total < 20 || W.r.c > 5) continue;
+        const s = Math.random() * W.total, side = Math.random() < .5 ? 1 : -1; const [x, z] = pedPos(W, s, 1, side);
+        const d = Math.hypot(x - cx, z - cz); if (d < 25 || d > 230) continue;
+        const m = lmAt(x, z); if (m & 5) continue;
+        Object.assign(p, { w: wi, s, side, dir: Math.random() < .5 ? 1 : -1, alive: true, x, z });
+      }
+      if (!p.alive) { _M.makeScale(0, 0, 0); M.torso.setMatrixAt(i, _M); M.legs.setMatrixAt(i, _M); M.head.setMatrixAt(i, _M); M.hair.setMatrixAt(i, _M); return; }
+    }
+    const W = ways[p.w];
+    p.s += p.v * dt * p.dir;
+    if (p.s > W.total || p.s < 0) { p.dir *= -1; p.s = THREE.MathUtils.clamp(p.s, 0, W.total); }
+    const [x, z, h] = pedPos(W, p.s, p.dir, p.side);
+    if (lmAt(x, z) & 5) { p.dir *= -1; }
+    p.x = x; p.z = z; let dh = h - p.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); p.h += dh * Math.min(1, dt * 5);
+    p.ph += dt * p.v * 5.5;
+    const bob = Math.abs(Math.sin(p.ph)) * .04;
+    _E.set(0, p.h, Math.sin(p.ph) * .03); _Q.setFromEuler(_E); _P.set(p.x, .03 + bob, p.z); _S.set(p.sc, p.sc, p.sc); _M.compose(_P, _Q, _S);
+    M.torso.setMatrixAt(i, _M); M.head.setMatrixAt(i, _M); M.hair.setMatrixAt(i, _M);
+    _E.set(Math.sin(p.ph) * .12, p.h, 0); _Q.setFromEuler(_E); _M.compose(_P, _Q, _S); M.legs.setMatrixAt(i, _M);
+  });
+  _S.set(1, 1, 1);
+  for (const k in M) M[k].instanceMatrix.needsUpdate = true;
 }
 
 function pointInRing(x, z, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; }
@@ -1895,7 +1978,7 @@ function loop() {
   }
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
-  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) updateTraffic(dt); skyUniforms.sTime.value = timeU.value;
+  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; im.visible = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z) - bs.radius < im.userData.cull; } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
