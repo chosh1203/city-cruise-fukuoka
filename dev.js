@@ -392,6 +392,8 @@ function buildTextures() {
 // PLATEAU LOD2 실제 형태에 벽면 접선 기준 UV를 만들어 외벽 아틀라스를 입힌다. 1층(0~4.5m)은 상가, 지붕은 콘크리트.
 const facadeUniforms = { uNight: { value: 0 }, uNeon: { value: new THREE.Vector4() }, uTime: { value: 0 }, uTop: { value: 1e5 } };
 const googleCut = { value: -1e5 };
+const LM_IDS = ['acros', 'canal', 'kushida', 'hakataza', 'jrcity', 'riverain', 'parco', 'mitsukoshi', 'solaria', 'kitte'];
+const lmZones = { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)) }; // 랜드마크: 실사 데이터를 지면까지 그대로 사용
 { // 나카스 네온 구역 (로컬 좌표 박스)
   const a = geo(33.5958, 130.4038), b = geo(33.5895, 130.4092);
   facadeUniforms.uNeon.value.set(Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z));
@@ -403,14 +405,14 @@ function makeFacadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 });
   const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uSeed: { value: seed },
+    Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;\nvarying float vBH;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop;
+uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10];
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
 varying vec3 vWPos; varying vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
@@ -419,6 +421,7 @@ const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   if (vWPos.y > uTop) discard;
+  if (uTop < 1e4) { for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vWPos.xz, uLM[i].xy) < uLM[i].z * .85) discard; } }
   {
   float wall = 1.0 - smoothstep(.45,.7,abs(vWNrm.y)); fWall = wall;
   vec2 nn = normalize(vWNrm.xz + vec2(1e-5));
@@ -1388,7 +1391,7 @@ function buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone) {
 }
 
 // ------------------------------------------------------------ 실사 모드: Google Photorealistic 3D Tiles (Cesium ion)
-const google = { tiles: null, meshes: [], on: false, mats: [], base: 1.1 };
+const google = { tiles: null, meshes: [], on: false, mats: [], base: 0 };
 let gOffY = 0;
 function dynY() { return 0; }
 async function initGoogle() {
@@ -1406,7 +1409,7 @@ async function initGoogle() {
     s.traverse(o => {
       if (!o.isMesh) return;
       const old = o.material; const m = new THREE.MeshBasicMaterial({ map: old.map || null, color: googleColor() }); m.map && (m.map.colorSpace = THREE.SRGBColorSpace);
-      m.onBeforeCompile = sh => { sh.uniforms.uCut = googleCut; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGY = (modelMatrix * vec4(position, 1.0)).y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut; varying float vGY;').replace('void main() {', 'void main() {\n if (vGY < uCut) discard;'); };
+      m.onBeforeCompile = sh => { sh.uniforms.uCut = googleCut; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGY = (modelMatrix * vec4(position, 1.0)).y;'); sh.uniforms.uLM = lmZones; sh.vertexShader = sh.vertexShader.replace('varying float vGY;', 'varying float vGY; varying vec2 vGXZ;').replace('vGY = (modelMatrix * vec4(position, 1.0)).y;', 'vec4 gw = modelMatrix * vec4(position, 1.0); vGY = gw.y; vGXZ = gw.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut; uniform vec4 uLM[10]; varying float vGY; varying vec2 vGXZ;').replace('void main() {', 'void main() {\n bool inLM = false; for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vGXZ, uLM[i].xy) < uLM[i].z) inLM = true; }\n if (vGY < uCut && !inLM) discard;'); };
       m.customProgramCacheKey = () => 'gcut';
       o.material = m; google.mats.push(m); old.dispose && old.dispose();
       o.castShadow = false; o.receiveShadow = false;
@@ -1416,6 +1419,7 @@ async function initGoogle() {
   });
   t.addEventListener('dispose-model', ({ scene: s }) => { s.traverse(o => { if (!o.isMesh) return; const i = google.meshes.indexOf(o); if (i >= 0) google.meshes.splice(i, 1); const j = google.mats.indexOf(o.material); if (j >= 0) google.mats.splice(j, 1); try { o.geometry.disposeBoundsTree(); } catch (e) {} }); });
   t.addEventListener('load-error', e => console.warn('google tiles', e));
+  t.group.position.y = -1.3; // 실사 데이터 지면을 PLATEAU 지면(y=0)에 맞춤
   scene.add(t.group); google.tiles = t;
   setGoogle(true);
   { const d = document.createElement('div'); d.id = 'gattr'; d.style.cssText = 'position:fixed;left:20px;bottom:6px;z-index:40;font:500 10px/1.3 Pretendard,sans-serif;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;max-width:60vw'; d.textContent = 'Google'; document.body.appendChild(d); }
@@ -1427,6 +1431,7 @@ function setGoogle(on) {
   if (!google.tiles) return;
   google.on = on; google.tiles.group.visible = on;
   googleCut.value = on ? GCUT + google.base : -1e5;
+  LM_IDS.forEach((id, i) => { const p = POIS.find(q => q.id === id); const v = lmZones.value[i]; if (p && on) v.set(p.pos.x, p.pos.z, Math.max(45, p.r * 1.25), 0); else v.set(0, 0, 0, 0); });
   facadeUniforms.uTop.value = on ? googleCut.value + .4 : 1e5;
   if ($('gattr')) $('gattr').style.display = on ? 'block' : 'none';
 }
