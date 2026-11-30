@@ -185,7 +185,7 @@ varying vec3 vWPos; varying vec3 vWNrm; varying float vBid;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
 vec3 FAC[6];`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-  FAC[0]=vec3(.86,.84,.80); FAC[1]=vec3(.74,.73,.71); FAC[2]=vec3(.80,.74,.66); FAC[3]=vec3(.58,.60,.63); FAC[4]=vec3(.90,.89,.86); FAC[5]=vec3(.66,.62,.57);
+  FAC[0]=vec3(.92,.90,.86); FAC[1]=vec3(.82,.81,.79); FAC[2]=vec3(.88,.82,.73); FAC[3]=vec3(.68,.70,.73); FAC[4]=vec3(.95,.94,.91); FAC[5]=vec3(.76,.71,.65);
   float hb = h11(vBid + 1.0);
   vec3 base = FAC[int(floor(hb*5.999))];
   float wall = 1.0 - smoothstep(.35,.6,abs(vWNrm.y));
@@ -195,10 +195,10 @@ vec3 FAC[6];`)
   float fy = vWPos.y / fh;
   float wx = fract(u / fw), wy = fract(fy);
   float glassy = step(.78, h11(vBid+3.0));
-  float win = step(.12,wx)*step(wx,.88)*step(.22,wy)*step(wy,.86);
+  float win = step(.17,wx)*step(wx,.83)*step(.3,wy)*step(wy,.82);
   win = mix(win, step(.06,wy)*step(wy,.94), glassy);
   win *= step(4.2, vWPos.y) * wall;
-  vec3 glass = mix(vec3(.16,.21,.27), vec3(.42,.50,.58), clamp(wy,0.,1.)*.6);
+  vec3 glass = mix(vec3(.30,.37,.45), vec3(.64,.72,.80), clamp(wy,0.,1.)*.75);
   vec3 c = mix(base, glass, win * .92);
   float shop = wall * (1.0 - step(4.2, vWPos.y)) * step(.6, vWPos.y);
   c = mix(c, vec3(.20,.22,.24), shop * .7);
@@ -209,11 +209,11 @@ vec3 FAC[6];`)
   float lit = step(.5, h11(cellId)) * win;
   float shopLit = shop * step(.3, h11(vBid + floor(u/6.0)));
   float neon = step(uNeon.x, vWPos.x) * step(vWPos.x, uNeon.y) * step(uNeon.z, vWPos.z) * step(vWPos.z, uNeon.w);
-  vec3 warm = mix(vec3(1.0,.62,.30), vec3(.95,.85,.70), h11(cellId+5.0));
+  vec3 warm = mix(vec3(1.0,.55,.22), vec3(1.0,.78,.55), h11(cellId+5.0));
   float k = floor(h11(vBid+19.0)*4.0);
   vec3 neonC = k < 1.0 ? vec3(1.0,.25,.55) : k < 2.0 ? vec3(.2,.8,1.0) : k < 3.0 ? vec3(1.0,.55,.15) : vec3(.75,.35,1.0);
   float signLit = neon * wall * step(4.0, vWPos.y) * step(vWPos.y, 4.0 + 3.0*fh) * step(.62, h11(floor(vWPos.y/2.2) + vBid*3.1)) * (1.0 - win);
-  vec3 nightGlow = warm * lit * (.25 + .3*h11(cellId+2.0)) + vec3(1.0,.78,.5) * shopLit * .55 + neonC * signLit * 1.2 + neonC * shopLit * neon * .6;
+  vec3 nightGlow = warm * lit * (.07 + .12*h11(cellId+2.0)) + vec3(1.0,.7,.4) * shopLit * .22 + neonC * signLit * .9 + neonC * shopLit * neon * .35;
   diffuseColor.rgb *= mix(1.0, .45, uNight);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += uNight * nightGlow;`);
@@ -339,7 +339,7 @@ roadMat.onBeforeCompile = sh => {
   sh.uniforms.uNight = roadUniforms.uNight;
   sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;\nuniform float uNight;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}')
     .replace('#include <color_fragment>', '#include <color_fragment>\n float n = rh(floor(vRW.xz*3.)); float n2 = rh(floor(vRW.xz*.25)); diffuseColor.rgb *= .9 + n*.08 + n2*.07;')
-    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec2 c = vRW.xz/26.; vec2 f = fract(c)-.5; float d = length(f*26.); float pool = (1.-smoothstep(2.,11.,d)) * step(.25, rh(floor(c))); totalEmissiveRadiance += uNight * vec3(1.,.7,.4) * pool * .22; }');
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec2 c = vRW.xz/26.; vec2 f = fract(c)-.5; float d = length(f*26.); float pool = (1.-smoothstep(2.,11.,d)) * step(.25, rh(floor(c))); totalEmissiveRadiance += uNight * vec3(1.,.68,.38) * pool * .16; }');
 };
 let roadsReady = 0, roadsTotal = 0;
 const o0 = geo(ORIGIN.lat, ORIGIN.lon);
@@ -491,10 +491,10 @@ for (const p of POIS) {
 
 // ------------------------------------------------------------ environment presets
 const TIMES = [
-  { name:'MORNING', clock:'07:30', top:0x7fa6d6, mid:0xe7d9c7, bot:0x9aa3a8, fog:0xd9d6cf, hemi:[0xe8eef5, 0x5a5246, .95], sun:[0xffe2c0, 2.0], el:14, az:100, exp:1.0, night:0 },
-  { name:'DAY', clock:'12:40', top:0x3f74c4, mid:0xbfd3e6, bot:0x9aa3a8, fog:0xc9d6e2, hemi:[0xe3edf8, 0x5a5246, 1.1], sun:[0xffffff, 2.4], el:58, az:160, exp:1.0, night:0 },
-  { name:'SUNSET', clock:'17:20', top:0x34507f, mid:0xe7a982, bot:0x6d6262, fog:0xb9a39a, hemi:[0xd9cfd0, 0x3c3640, .95], sun:[0xffa868, 2.0], el:9, az:250, exp:1.0, night:.35 },
-  { name:'NIGHT', clock:'21:10', top:0x05070d, mid:0x1b2135, bot:0x0d0f14, fog:0x141826, hemi:[0x4a5a80, 0x15121a, .75], sun:[0x9fb4ff, .45], el:40, az:200, exp:1.15, night:1 },
+  { name:'MORNING', clock:'07:30', top:0x7fa6d6, mid:0xe7d9c7, bot:0x9aa3a8, fog:0xd9d6cf, hemi:[0xe8eef5, 0x6a6256, 1.45], sun:[0xffe2c0, 2.4], el:14, az:100, exp:1.08, night:0 },
+  { name:'DAY', clock:'12:40', top:0x3f74c4, mid:0xbfd3e6, bot:0x9aa3a8, fog:0xc9d6e2, hemi:[0xe3edf8, 0x6a6256, 1.7], sun:[0xfffaf0, 2.8], el:58, az:160, exp:1.1, night:0 },
+  { name:'SUNSET', clock:'17:20', top:0x34507f, mid:0xe7a982, bot:0x6d6262, fog:0xb9a39a, hemi:[0xd9cfd0, 0x4a4450, 1.3], sun:[0xffa868, 2.3], el:9, az:250, exp:1.05, night:.35 },
+  { name:'NIGHT', clock:'21:10', top:0x05070d, mid:0x1b2135, bot:0x0d0f14, fog:0x141826, hemi:[0x4a5a80, 0x15121a, .75], sun:[0x9fb4ff, .45], el:40, az:200, exp:1.0, night:1 },
 ];
 const WX = [{ name:'CLEAR', fogMul:1, dim:1 }, { name:'CLOUDY', fogMul:.55, dim:.72 }, { name:'RAIN', fogMul:.35, dim:.55 }];
 let timeIdx = 1, wxIdx = 0;
@@ -514,7 +514,7 @@ function applyEnv() {
   sun.userData.dir = sd;
   renderer.toneMappingExposure = t.exp;
   cur.night = t.night;
-  car.headlight.intensity = t.night > .5 ? 900 : (t.night > 0 || wxIdx === 2 ? 300 : 0);
+  car.headlight.intensity = t.night > .5 ? 220 : (t.night > 0 || wxIdx === 2 ? 90 : 0);
   car.lightM.emissiveIntensity = t.night > 0 ? 3 : 1.2;
   car.tailM.emissiveIntensity = t.night > 0 ? 2.2 : .8;
   beamMat.opacity = t.night ? .55 : .3;
