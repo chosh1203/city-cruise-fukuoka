@@ -159,6 +159,57 @@ Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -13
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6;
 scene.add(sun, sun.target);
 
+// ------------------------------------------------------------ facade shader
+// PLATEAU LOD2는 텍스처가 없어서, 실제 형태 위에 층·창문·색을 셰이더로 입힌다 (건물마다 다른 색, 밤에는 창문 불빛)
+const facadeUniforms = { uNight: { value: 0 } };
+let facadeSeed = 0;
+function makeFacadeMaterial() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .82, metalness: 0 });
+  const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uNight = facadeUniforms.uNight;
+    sh.uniforms.uSeed = { value: seed };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform float uNight; uniform float uSeed;
+varying vec3 vWPos; varying vec3 vWNrm; varying float vBid;
+float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
+vec3 FAC[6];`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  FAC[0]=vec3(.86,.84,.80); FAC[1]=vec3(.74,.73,.71); FAC[2]=vec3(.80,.74,.66); FAC[3]=vec3(.58,.60,.63); FAC[4]=vec3(.90,.89,.86); FAC[5]=vec3(.66,.62,.57);
+  float hb = h11(vBid + 1.0);
+  vec3 base = FAC[int(floor(hb*5.999))];
+  float wall = 1.0 - smoothstep(.35,.6,abs(vWNrm.y));
+  float u = abs(vWNrm.x) > abs(vWNrm.z) ? vWPos.z : vWPos.x;
+  float fh = mix(3.2, 4.0, h11(vBid+7.0));
+  float fw = mix(1.8, 3.4, h11(vBid+11.0));
+  float fy = vWPos.y / fh;
+  float wx = fract(u / fw), wy = fract(fy);
+  float glassy = step(.78, h11(vBid+3.0));
+  float win = step(.12,wx)*step(wx,.88)*step(.22,wy)*step(wy,.86);
+  win = mix(win, step(.06,wy)*step(wy,.94), glassy);
+  win *= step(4.2, vWPos.y) * wall;
+  vec3 glass = mix(vec3(.16,.21,.27), vec3(.42,.50,.58), clamp(wy,0.,1.)*.6);
+  vec3 c = mix(base, glass, win * .92);
+  float shop = wall * (1.0 - step(4.2, vWPos.y)) * step(.6, vWPos.y);
+  c = mix(c, vec3(.20,.22,.24), shop * .7);
+  c = mix(c, base * .78, (1.0 - wall));
+  c *= mix(.55, 1.0, smoothstep(0.0, 7.0, vWPos.y));
+  diffuseColor.rgb *= c;
+  float cellId = floor(u / fw) * 13.1 + floor(fy) * 7.3 + vBid;
+  float lit = step(.42, h11(cellId)) * win;
+  float shopLit = shop * step(.25, h11(vBid + floor(u/6.0)));
+  vec3 nightGlow = vec3(1.0,.74,.45) * lit * (.7 + .6*h11(cellId+2.0)) + vec3(1.0,.86,.62) * shopLit * 1.4;`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += uNight * nightGlow * 1.6;`);
+  };
+  m.customProgramCacheKey = () => 'facade1';
+  return m;
+}
+
 // ------------------------------------------------------------ PLATEAU tiles
 const TILESETS = [
   'https://assets.cms.plateau.reearth.io/assets/bf/d8ff81-ad03-486b-a021-6865e50c3b23/40130_fukuoka-shi_city_2024_citygml_2_op_bldg_3dtiles_40133_chuo-ku_lod2/tileset.json',
@@ -182,14 +233,11 @@ for (const url of TILESETS) {
     s.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true;
-      if (o.material) {
-        const ms = Array.isArray(o.material) ? o.material : [o.material];
-        ms.forEach(m => { m.userData.baseColor = m.color ? m.color.clone() : null; if (m.metalness !== undefined) { m.metalness = 0; m.roughness = .85; } });
-      }
+      if (o.material && o.material.dispose) o.material.dispose();
+      o.material = makeFacadeMaterial();
       try { o.geometry.computeBoundsTree(); } catch (e) {}
       colliders.push(o);
     });
-    applyNightToScene(s);
   });
   t.addEventListener('dispose-model', ({ scene: s }) => {
     s.traverse(o => { if (o.isMesh) { const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); try { o.geometry.disposeBoundsTree(); } catch (e) {} } });
@@ -225,14 +273,28 @@ function lat2y(lat, z) { const r = lat * D2R; return (1 - Math.asinh(Math.tan(r)
 function x2lon(x, z) { return x / 2 ** z * 360 - 180; }
 function y2lat(y, z) { const n = Math.PI - 2 * Math.PI * y / 2 ** z; return Math.atan(Math.sinh(n)) / D2R; }
 let groundTotal = 0, groundDone = 0;
+function addGroundTiles(z, w, e, n, sth, skip) {
+  const x0 = Math.floor(lon2x(w, z)), x1 = Math.floor(lon2x(e, z));
+  const y0 = Math.floor(lat2y(n, z)), y1 = Math.floor(lat2y(sth, z));
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+    if (skip && skip(x, y, z)) continue;
+    addGroundTile(x, y, z);
+  }
+}
 (function buildGround() {
-  const z = 17;
-  const x0 = Math.floor(lon2x(130.384, z)), x1 = Math.floor(lon2x(130.434, z));
-  const y0 = Math.floor(lat2y(33.606, z)), y1 = Math.floor(lat2y(33.577, z));
   const base = new THREE.Mesh(new THREE.PlaneGeometry(14000, 14000).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x5b5e5a }));
   base.position.y = -0.2; base.receiveShadow = true;
   groundGroup.add(base);
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+  const core = { w: 130.3905, e: 130.4275, n: 33.6008, s: 33.5815 };
+  addGroundTiles(18, core.w, core.e, core.n, core.s);
+  addGroundTiles(16, 130.370, 130.450, 33.615, 33.567, (x, y, z) => {
+    const lw = x2lon(x, z), le = x2lon(x + 1, z), ln = y2lat(y, z), ls = y2lat(y + 1, z);
+    return lw >= core.w && le <= core.e && ln <= core.n && ls >= core.s;
+  });
+  groundTiles.sort((a, b) => a.z - b.z);
+})();
+function addGroundTile(x, y, z) {
+  {
     const nw = geo(y2lat(y, z), x2lon(x, z)), ne = geo(y2lat(y, z), x2lon(x + 1, z));
     const sw = geo(y2lat(y + 1, z), x2lon(x, z)), se = geo(y2lat(y + 1, z), x2lon(x + 1, z));
     const g = new THREE.BufferGeometry();
@@ -243,8 +305,9 @@ let groundTotal = 0, groundDone = 0;
     const mat = new THREE.MeshLambertMaterial({ color: 0x777777 });
     const m = new THREE.Mesh(g, mat);
     m.receiveShadow = true;
+    m.position.y = z === 18 ? 0.02 : 0;
     groundGroup.add(m);
-    const rec = { nw, se, img: null };
+    const rec = { nw, se, img: null, z };
     groundTiles.push(rec);
     groundTotal++;
     texLoader.load(`https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`, tex => {
@@ -252,7 +315,7 @@ let groundTotal = 0, groundDone = 0;
       mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; rec.img = tex.image; groundDone++;
     }, undefined, () => { groundDone++; });
   }
-})();
+}
 
 // ------------------------------------------------------------ car
 function makeCar() {
@@ -317,11 +380,11 @@ function labelSprite(text, sub) {
   return sp;
 }
 const beamMat = new THREE.MeshBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-const ringMat = new THREE.MeshBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: .55, depthWrite: false, side: THREE.DoubleSide });
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide });
 for (const p of POIS) {
   const g = new THREE.Group();
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 120, 12, 1, true), beamMat); beam.position.y = 60; g.add(beam);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(6, 6.8, 48).rotateX(-Math.PI / 2), ringMat); ring.position.y = .15; g.add(ring);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(6.2, 6.4, 64).rotateX(-Math.PI / 2), ringMat); ring.position.y = .15; g.add(ring);
   const lbl = labelSprite(p.ko, p.ja); lbl.position.y = 128; g.add(lbl);
   g.position.copy(p.pos);
   p.marker = g; p.label = lbl;
@@ -332,11 +395,11 @@ for (const p of POIS) {
 const TIMES = [
   { name:'MORNING', clock:'07:30', top:0x7fa6d6, mid:0xe7d9c7, bot:0x9aa3a8, fog:0xd9d6cf, hemi:[0xe8eef5, 0x5a5246, .95], sun:[0xffe2c0, 2.0], el:14, az:100, exp:1.0, night:0 },
   { name:'DAY', clock:'12:40', top:0x3f74c4, mid:0xbfd3e6, bot:0x9aa3a8, fog:0xc9d6e2, hemi:[0xe3edf8, 0x5a5246, 1.1], sun:[0xffffff, 2.4], el:58, az:160, exp:1.0, night:0 },
-  { name:'SUNSET', clock:'17:20', top:0x2b3f73, mid:0xf2a066, bot:0x6d5a55, fog:0xc89a80, hemi:[0xf0c7a8, 0x3c3038, .8], sun:[0xff9a55, 2.2], el:6, az:250, exp:1.05, night:.25 },
+  { name:'SUNSET', clock:'17:20', top:0x34507f, mid:0xe7a982, bot:0x6d6262, fog:0xb9a39a, hemi:[0xd9cfd0, 0x3c3640, .95], sun:[0xffa868, 2.0], el:9, az:250, exp:1.0, night:.35 },
   { name:'NIGHT', clock:'21:10', top:0x05070d, mid:0x1b2135, bot:0x0d0f14, fog:0x141826, hemi:[0x3b4a6e, 0x0d0b10, .5], sun:[0x9fb4ff, .35], el:40, az:200, exp:1.15, night:1 },
 ];
 const WX = [{ name:'CLEAR', fogMul:1, dim:1 }, { name:'CLOUDY', fogMul:.55, dim:.72 }, { name:'RAIN', fogMul:.35, dim:.55 }];
-let timeIdx = 2, wxIdx = 0;
+let timeIdx = 1, wxIdx = 0;
 const cur = { night: 0 };
 function sunDirFrom(el, az) { const e = el * D2R, a = az * D2R; return new THREE.Vector3().addScaledVector(E_DIR, Math.sin(a) * Math.cos(e)).addScaledVector(N_DIR, Math.cos(a) * Math.cos(e)).add(new THREE.Vector3(0, Math.sin(e), 0)).normalize(); }
 function applyEnv() {
@@ -361,7 +424,7 @@ function applyEnv() {
   $('envTime').textContent = t.name; $('envWx').textContent = w.name; $('envClock').textContent = t.clock;
   document.querySelectorAll('#segTime button').forEach(b => b.classList.toggle('on', +b.dataset.v === timeIdx));
   document.querySelectorAll('#segWx button').forEach(b => b.classList.toggle('on', +b.dataset.v === wxIdx));
-  tilesets.forEach(ts => ts.group.traverse(o => { if (o.isMesh) applyNightToMesh(o); }));
+  facadeUniforms.uNight.value = t.night;
 }
 // 야간: 건물 텍스처를 어둡게 하고 창문 불빛처럼 따뜻한 자체발광을 섞는다
 function applyNightToMesh(o) {
@@ -446,8 +509,10 @@ function inBounds(x, z, pad = 0) {
 }
 
 // ------------------------------------------------------------ input
+const CODEMAP = { KeyW:'w', KeyA:'a', KeyS:'s', KeyD:'d', KeyC:'c', KeyM:'m', KeyT:'t', KeyR:'r', Space:' ', ShiftLeft:'shift', ShiftRight:'shift', Escape:'escape', Enter:'enter', ArrowUp:'arrowup', ArrowDown:'arrowdown', ArrowLeft:'arrowleft', ArrowRight:'arrowright' };
+const keyOf = e => CODEMAP[e.code] || (e.key || '').toLowerCase();
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
+  const k = keyOf(e);
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   keys[k] = true;
   if (!state.driving) return;
@@ -459,7 +524,7 @@ addEventListener('keydown', e => {
   if (k === 'r' && !state.panel) resetCar();
   if (k === 'enter' && state.panel) closePanel();
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('keyup', e => { keys[keyOf(e)] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 // ------------------------------------------------------------ title camera / start
