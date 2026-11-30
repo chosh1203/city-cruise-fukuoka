@@ -1091,17 +1091,18 @@ function buildCarGeoms() {
   // 세단: 측면 프로파일 압출 (플레이어 차와 같은 방식, 저폴리)
   const prof = new THREE.Shape();
   prof.moveTo(-2.2, .3); prof.lineTo(2.15, .3); prof.quadraticCurveTo(2.3, .32, 2.27, .6); prof.lineTo(2.15, .82); prof.quadraticCurveTo(1.6, .94, 1.0, .96); prof.lineTo(-1.7, .98); prof.quadraticCurveTo(-2.22, .96, -2.24, .68); prof.lineTo(-2.2, .3);
-  const sb = new THREE.ExtrudeGeometry(prof, { depth: 1.66, bevelEnabled: true, bevelSize: .05, bevelThickness: .06, bevelSegments: 1, curveSegments: 4 }); sb.translate(0, 0, -.83); sb.rotateY(-Math.PI / 2);
+  const sb = new THREE.ExtrudeGeometry(prof, { depth: 1.56, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 4, curveSegments: 10 }); sb.translate(0, 0, -.78); sb.rotateY(-Math.PI / 2);
   const cab = new THREE.Shape(); cab.moveTo(-1.4, 0); cab.lineTo(.9, 0); cab.quadraticCurveTo(.5, .46, .15, .48); cab.lineTo(-1.0, .48); cab.quadraticCurveTo(-1.3, .44, -1.4, 0);
-  const cg = new THREE.ExtrudeGeometry(cab, { depth: 1.4, bevelEnabled: true, bevelSize: .03, bevelThickness: .04, bevelSegments: 1, curveSegments: 4 }); cg.translate(0, 0, -.7); cg.rotateY(-Math.PI / 2); cg.translate(0, .96, 0);
-  const sedanBody = mergeGeoms([[sb, MT()], [new THREE.BoxGeometry(1.34, .05, 1.2), MT(0, 1.45, -.28)]]);
+  const cg = new THREE.ExtrudeGeometry(cab, { depth: 1.3, bevelEnabled: true, bevelSize: .06, bevelThickness: .06, bevelSegments: 3, curveSegments: 10 }); cg.translate(0, 0, -.65); cg.rotateY(-Math.PI / 2); cg.translate(0, .96, 0);
+  const sedanBody = mergeGeoms([[sb, MT()], [new THREE.BoxGeometry(1.3, .05, 1.15), MT(0, 1.46, -.28)], [new THREE.BoxGeometry(.18, .1, .12), MT(.92, 1.0, .75)], [new THREE.BoxGeometry(.18, .1, .12), MT(-.92, 1.0, .75)]]);
   const sedanDark = mergeGeoms([[cg, MT()], [new THREE.BoxGeometry(1.74, .14, 4.46), MT(0, .3, 0)],
-    ...[[.8, 1.4], [-.8, 1.4], [.8, -1.38], [-.8, -1.38]].map(([x, z]) => [new THREE.CylinderGeometry(.32, .32, .22, 14).rotateZ(Math.PI / 2), MT(x, .32, z)])]);
+    [new THREE.BoxGeometry(1.7, .2, .16), MT(0, .42, 2.28)], [new THREE.BoxGeometry(1.7, .2, .16), MT(0, .45, -2.27)], [new THREE.BoxGeometry(.9, .14, .04), MT(0, .62, 2.36)],
+    ...[[.8, 1.4], [-.8, 1.4], [.8, -1.38], [-.8, -1.38]].map(([x, z]) => [new THREE.CylinderGeometry(.33, .33, .23, 20).rotateZ(Math.PI / 2), MT(x, .33, z)])]);
   const sedanTail = mergeGeoms([[new THREE.BoxGeometry(.42, .09, .04), MT(.6, .8, -2.26)], [new THREE.BoxGeometry(.42, .09, .04), MT(-.6, .8, -2.26)]]);
   const sedanHead = mergeGeoms([[new THREE.BoxGeometry(.38, .09, .04), MT(.6, .7, 2.3)], [new THREE.BoxGeometry(.38, .09, .04), MT(-.6, .7, 2.3)]]);
   // 경차(박스형)
   const kp = new THREE.Shape(); kp.moveTo(-1.69, .3); kp.lineTo(1.6, .3); kp.quadraticCurveTo(1.72, .32, 1.7, .75); kp.lineTo(1.55, 1.15); kp.quadraticCurveTo(1.3, 1.8, 1.0, 1.85); kp.lineTo(-1.55, 1.88); kp.quadraticCurveTo(-1.7, 1.86, -1.7, 1.6); kp.lineTo(-1.69, .3);
-  const kb = new THREE.ExtrudeGeometry(kp, { depth: 1.4, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 1, curveSegments: 4 }); kb.translate(0, 0, -.7); kb.rotateY(-Math.PI / 2);
+  const kb = new THREE.ExtrudeGeometry(kp, { depth: 1.3, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 4, curveSegments: 10 }); kb.translate(0, 0, -.65); kb.rotateY(-Math.PI / 2);
   const keiBody = mergeGeoms([[kb, MT()]]);
   const keiDark = mergeGeoms([[new THREE.BoxGeometry(1.5, .48, 2.5), MT(0, 1.5, -.3)], [new THREE.BoxGeometry(1.32, .5, .08), MT(0, 1.45, 1.32, -.5, 0, 0)], [new THREE.BoxGeometry(1.52, .12, 3.42), MT(0, .3, 0)],
     ...[[.66, 1.05], [-.66, 1.05], [.66, -1.05], [-.66, -1.05]].map(([x, z]) => [new THREE.CylinderGeometry(.28, .28, .2, 12).rotateZ(Math.PI / 2), MT(x, .28, z)])]);
@@ -1421,7 +1422,7 @@ async function initGoogle() {
   console.log('google 3D tiles on');
 }
 function toast(msg) { let d = $('cctoast'); if (!d) { d = document.createElement('div'); d.id = 'cctoast'; d.style.cssText = 'position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:60;padding:10px 18px;background:rgba(11,13,16,.82);color:#f3f1ec;font:600 13px Pretendard,sans-serif;letter-spacing:.04em;border-left:3px solid #ff6a2b;transition:opacity .4s;pointer-events:none'; document.body.appendChild(d); } d.textContent = msg; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(() => d.style.opacity = 0, 2200); }
-const GCUT = 6.5; // 이 높이(m) 아래는 자체 거리 모델, 위는 실사 건물
+const GCUT = 11; // 이 높이(m) 아래는 자체 거리 모델, 위는 실사 건물
 function setGoogle(on) {
   if (!google.tiles) return;
   google.on = on; google.tiles.group.visible = on;
@@ -1931,6 +1932,7 @@ function checkReady() {
 }
 
 function startDriving() {
+  setTimeout(() => { if (google.tiles) toast('G 키 — 실사 건물(Google 3D) ↔ 일러스트 전환'); }, 2500);
   initAudio(); if (audio && audio.ctx.state === 'suspended') audio.ctx.resume();
   calibrateGround();
   const sp = findSpawn(33.5899, 130.3994);
