@@ -125,13 +125,14 @@ const AREAS = [
 // ------------------------------------------------------------ renderer / scene
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.5, 9000);
@@ -161,20 +162,25 @@ scene.add(sun, sun.target);
 
 // ------------------------------------------------------------ facade shader
 // PLATEAU LOD2는 텍스처가 없어서, 실제 형태 위에 층·창문·색을 셰이더로 입힌다 (건물마다 다른 색, 밤에는 창문 불빛)
-const facadeUniforms = { uNight: { value: 0 } };
+const facadeUniforms = { uNight: { value: 0 }, uNeon: { value: new THREE.Vector4() } };
+{ // 나카스 네온 구역 (로컬 좌표 박스)
+  const a = geo(33.5958, 130.4038), b = geo(33.5895, 130.4092);
+  facadeUniforms.uNeon.value.set(Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z));
+}
 let facadeSeed = 0;
 function makeFacadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .82, metalness: 0 });
   const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
   m.onBeforeCompile = sh => {
     sh.uniforms.uNight = facadeUniforms.uNight;
+    sh.uniforms.uNeon = facadeUniforms.uNeon;
     sh.uniforms.uSeed = { value: seed };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float _batchid;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uNight; uniform float uSeed;
+uniform float uNight; uniform float uSeed; uniform vec4 uNeon;
 varying vec3 vWPos; varying vec3 vWNrm; varying float vBid;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
 vec3 FAC[6];`)
@@ -200,11 +206,17 @@ vec3 FAC[6];`)
   c *= mix(.55, 1.0, smoothstep(0.0, 7.0, vWPos.y));
   diffuseColor.rgb *= c;
   float cellId = floor(u / fw) * 13.1 + floor(fy) * 7.3 + vBid;
-  float lit = step(.42, h11(cellId)) * win;
-  float shopLit = shop * step(.25, h11(vBid + floor(u/6.0)));
-  vec3 nightGlow = vec3(1.0,.74,.45) * lit * (.7 + .6*h11(cellId+2.0)) + vec3(1.0,.86,.62) * shopLit * 1.4;`)
+  float lit = step(.5, h11(cellId)) * win;
+  float shopLit = shop * step(.3, h11(vBid + floor(u/6.0)));
+  float neon = step(uNeon.x, vWPos.x) * step(vWPos.x, uNeon.y) * step(uNeon.z, vWPos.z) * step(vWPos.z, uNeon.w);
+  vec3 warm = mix(vec3(1.0,.62,.30), vec3(.95,.85,.70), h11(cellId+5.0));
+  float k = floor(h11(vBid+19.0)*4.0);
+  vec3 neonC = k < 1.0 ? vec3(1.0,.25,.55) : k < 2.0 ? vec3(.2,.8,1.0) : k < 3.0 ? vec3(1.0,.55,.15) : vec3(.75,.35,1.0);
+  float signLit = neon * wall * step(4.0, vWPos.y) * step(vWPos.y, 4.0 + 3.0*fh) * step(.62, h11(floor(vWPos.y/2.2) + vBid*3.1)) * (1.0 - win);
+  vec3 nightGlow = warm * lit * (.25 + .3*h11(cellId+2.0)) + vec3(1.0,.78,.5) * shopLit * .55 + neonC * signLit * 1.2 + neonC * shopLit * neon * .6;
+  diffuseColor.rgb *= mix(1.0, .45, uNight);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  totalEmissiveRadiance += uNight * nightGlow * 1.6;`);
+  totalEmissiveRadiance += uNight * nightGlow;`);
   };
   m.customProgramCacheKey = () => 'facade1';
   return m;
@@ -225,7 +237,7 @@ for (const url of TILESETS) {
   const t = new TilesRenderer(url);
   t.registerPlugin(new ReorientationPlugin({ lat: ORIGIN.lat * D2R, lon: ORIGIN.lon * D2R, height: ORIGIN.h, recenter: true }));
   t.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco }));
-  t.errorTarget = 10;
+  t.errorTarget = 12;
   t.lruCache.minSize = 1200; t.lruCache.maxSize = 2400;
   t.setCamera(camera);
   t.setResolutionFromRenderer(camera, renderer);
@@ -321,10 +333,13 @@ function addGroundTile(x, y, z) {
 const ROAD_MVT = 'https://assets.cms.plateau.reearth.io/assets/91/5013bc-268b-4415-b4e9-10565975ae49/40130_fukuoka-shi_city_2024_citygml_2_op_tran_mvt_lod1/{z}/{x}/{y}.mvt';
 const roadPolys = []; // [{outer:[[e,n],...], holes:[...]}] 지도용
 const roadMat = new THREE.MeshStandardMaterial({ color: 0x45484d, roughness: .92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const roadUniforms = { uNight: facadeUniforms.uNight };
 roadMat.onBeforeCompile = sh => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = (modelMatrix*vec4(position,1.)).xyz;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}')
-    .replace('#include <color_fragment>', '#include <color_fragment>\n float n = rh(floor(vRW.xz*3.)); float n2 = rh(floor(vRW.xz*.25)); diffuseColor.rgb *= .9 + n*.08 + n2*.07;');
+  sh.uniforms.uNight = roadUniforms.uNight;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;\nuniform float uNight;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n float n = rh(floor(vRW.xz*3.)); float n2 = rh(floor(vRW.xz*.25)); diffuseColor.rgb *= .9 + n*.08 + n2*.07;')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { vec2 c = vRW.xz/26.; vec2 f = fract(c)-.5; float d = length(f*26.); float pool = (1.-smoothstep(2.,11.,d)) * step(.25, rh(floor(c))); totalEmissiveRadiance += uNight * vec3(1.,.7,.4) * pool * .22; }');
 };
 let roadsReady = 0, roadsTotal = 0;
 const o0 = geo(ORIGIN.lat, ORIGIN.lon);
@@ -479,7 +494,7 @@ const TIMES = [
   { name:'MORNING', clock:'07:30', top:0x7fa6d6, mid:0xe7d9c7, bot:0x9aa3a8, fog:0xd9d6cf, hemi:[0xe8eef5, 0x5a5246, .95], sun:[0xffe2c0, 2.0], el:14, az:100, exp:1.0, night:0 },
   { name:'DAY', clock:'12:40', top:0x3f74c4, mid:0xbfd3e6, bot:0x9aa3a8, fog:0xc9d6e2, hemi:[0xe3edf8, 0x5a5246, 1.1], sun:[0xffffff, 2.4], el:58, az:160, exp:1.0, night:0 },
   { name:'SUNSET', clock:'17:20', top:0x34507f, mid:0xe7a982, bot:0x6d6262, fog:0xb9a39a, hemi:[0xd9cfd0, 0x3c3640, .95], sun:[0xffa868, 2.0], el:9, az:250, exp:1.0, night:.35 },
-  { name:'NIGHT', clock:'21:10', top:0x05070d, mid:0x1b2135, bot:0x0d0f14, fog:0x141826, hemi:[0x3b4a6e, 0x0d0b10, .5], sun:[0x9fb4ff, .35], el:40, az:200, exp:1.15, night:1 },
+  { name:'NIGHT', clock:'21:10', top:0x05070d, mid:0x1b2135, bot:0x0d0f14, fog:0x141826, hemi:[0x4a5a80, 0x15121a, .75], sun:[0x9fb4ff, .45], el:40, az:200, exp:1.15, night:1 },
 ];
 const WX = [{ name:'CLEAR', fogMul:1, dim:1 }, { name:'CLOUDY', fogMul:.55, dim:.72 }, { name:'RAIN', fogMul:.35, dim:.55 }];
 let timeIdx = 1, wxIdx = 0;
@@ -499,7 +514,7 @@ function applyEnv() {
   sun.userData.dir = sd;
   renderer.toneMappingExposure = t.exp;
   cur.night = t.night;
-  car.headlight.intensity = t.night > .5 ? 60 : (t.night > 0 || wxIdx === 2 ? 25 : 0);
+  car.headlight.intensity = t.night > .5 ? 900 : (t.night > 0 || wxIdx === 2 ? 300 : 0);
   car.lightM.emissiveIntensity = t.night > 0 ? 3 : 1.2;
   car.tailM.emissiveIntensity = t.night > 0 ? 2.2 : .8;
   beamMat.opacity = t.night ? .55 : .3;
@@ -932,8 +947,9 @@ function loop() {
   }
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
+  if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
-  if (state.driving && frame % 2 === 0) {
+  if (state.driving && frame % 3 === 0) {
     const a = drawMap($('miniC'), state.x, state.z, 1.6, 0, false);
   }
   if (state.map && frame % 3 === 0) {
