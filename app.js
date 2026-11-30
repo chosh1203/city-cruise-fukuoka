@@ -214,7 +214,7 @@ vec3 FAC[6];`)
   float k = floor(h11(vBid+19.0)*4.0);
   vec3 neonC = k < 1.0 ? vec3(1.0,.25,.55) : k < 2.0 ? vec3(.2,.8,1.0) : k < 3.0 ? vec3(1.0,.55,.15) : vec3(.75,.35,1.0);
   float signLit = neon * wall * step(4.0, vWPos.y) * step(vWPos.y, 4.0 + 3.0*fh) * step(.62, h11(floor(vWPos.y/2.2) + vBid*3.1)) * (1.0 - win);
-  vec3 nightGlow = warm * lit * (.045 + .075*h11(cellId+2.0)) + vec3(1.0,.72,.45) * shopLit * (.05 + .09*h11(floor(u/6.0)+vBid*1.7)) * step(.18, fract(u/6.0)) * step(fract(u/6.0), .9) * smoothstep(.6, 2.2, vWPos.y) + neonC * signLit * .9 + neonC * shopLit * neon * .35;
+  vec3 nightGlow = warm * lit * (.045 + .075*h11(cellId+2.0)) + vec3(1.0,.72,.45) * shopLit * (.05 + .09*h11(floor(u/6.0)+vBid*1.7)) * step(.18, fract(u/6.0)) * step(fract(u/6.0), .9) * smoothstep(.6, 2.2, vWPos.y) + neonC * signLit * .9 + neonC * shopLit * neon * .16 * step(.18, fract(u/6.0)) * step(fract(u/6.0), .9) * step(1.4, vWPos.y);
   diffuseColor.rgb *= mix(1.0, .45, uNight);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += uNight * nightGlow;`);
@@ -904,7 +904,7 @@ function updateCar(dt) {
       }
     }
   }
-  if (!blocked && Math.abs(v) > .05 && isWater(state.x + moveDir.x * (HALF + step), state.z + moveDir.z * (HALF + step))) blocked = true;
+  if (!blocked && Math.abs(v) > .05 && isWater(state.x + moveDir.x * (HALF + step), state.z + moveDir.z * (HALF + step))) { blocked = true; state.waterT = performance.now(); }
   if (blocked) { if (Math.abs(v) > 6) shake = .5; v = -v * .15; }
   else { state.x += moveDir.x * step; state.z += moveDir.z * step; }
   // side push (회전 중 벽 통과 방지)
@@ -917,7 +917,10 @@ function updateCar(dt) {
   log.dist += step;
   // bounds
   const inside = inBounds(state.x, state.z, 0);
-  $('guide').classList.toggle('on', !inside);
+  const nearWater = performance.now() - (state.waterT || 0) < 2200;
+  const gmsg = !inside ? '탐방 구역 경계입니다. 방향을 돌려주세요.' : '강입니다. 다리를 이용해 건너가세요.';
+  const gs = $('guide').querySelector('span'); if (gs.textContent !== gmsg) gs.textContent = gmsg;
+  $('guide').classList.toggle('on', !inside || nearWater);
   if (inside && Math.abs(v) < 12 && performance.now() % 1000 < 40) state.lastSafe = { x: state.x, z: state.z, h: state.heading };
   if (!inBounds(state.x, state.z, HARD) && !state.fading) resetCar();
   if (!inside) { const c = geo((BOUNDS.n + BOUNDS.s) / 2, (BOUNDS.e + BOUNDS.w) / 2); const dir = new THREE.Vector2(c.x - state.x, c.z - state.z).normalize(); state.x += dir.x * dt * 2; state.z += dir.y * dt * 2; }
