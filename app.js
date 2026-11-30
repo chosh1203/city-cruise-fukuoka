@@ -403,24 +403,25 @@ buildTextures();
 const SW_GLSL = FACADE_STYLES.map(s => `vec2(${s.W.toFixed(2)},${s.H.toFixed(2)})`).join(',');
 let facadeSeed = 0;
 function makeFacadeMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, side: THREE.DoubleSide });
   const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uLMS: lmStyles, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;\nvarying float vBH;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
+      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm0;\nvarying float vBid;\nvarying float vBH;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm0 = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12];
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
-varying vec3 vWPos; varying vec3 vWNrm; varying float vBid; varying float vBH;
+varying vec3 vWPos; varying vec3 vWNrm0; vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
 const vec2 SW[8] = vec2[8](${SW_GLSL});
 const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4, 7, 6); const int ST_LO[5] = int[5](2, 3, 5, 5, 7);
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+  vWNrm = gl_FrontFacing ? normalize(vWNrm0) : -normalize(vWNrm0);
   if (vWPos.y > uTop) discard;
   if (uTop < 1e4) { for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vWPos.xz, uLM[i].xy) < uLM[i].z * .9 && vWPos.y > 3.0) discard; } }
   {
@@ -500,9 +501,9 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   diffuseColor.rgb = alb;
   }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  roughnessFactor = mix(.86, .07, fGlass);`)
+  roughnessFactor = mix(.86, .2, fGlass);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-  metalnessFactor = mix(0.0, .55, fGlass) * (1.0 - .6 * uNight);`)
+  metalnessFactor = mix(0.0, .22, fGlass) * (1.0 - .6 * uNight);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   if (fWall > .5) {
     vec3 N = normalize(vWNrm), T = normalize(vec3(fTan.x, 0.0, fTan.y)), B = vec3(0.0, 1.0, 0.0);
@@ -524,8 +525,41 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   totalEmissiveRadiance += uNight * glow + (1.0 - uNight) * fGlass * fShop * vec3(.05, .05, .045);
   }`);
   };
-  m.customProgramCacheKey = () => 'facade3';
+  m.customProgramCacheKey = () => 'facade4';
   return m;
+}
+
+// 화면에 붙은 PLATEAU 메시를 건물(batch)별로 지면 y=0에 내려앉힘 (실측 표고차로 떠 보이던 문제)
+const _gInv = new THREE.Matrix3(), _gM = new THREE.Matrix4(), _gD = new THREE.Vector3();
+function settleTiles(maxN) {
+  let n = 0;
+  for (const o of colliders) {
+    if (o.userData.gnd) continue;
+    let r = o; while (r.parent) r = r.parent;
+    if (r !== scene) continue;
+    o.userData.gnd = true;
+    const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid;
+    if (!B) continue;
+    try {
+      o.updateWorldMatrix(true, false);
+      const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
+      for (let i = 0; i < P.count; i++) { const wy = e[1] * P.getX(i) + e[5] * P.getY(i) + e[9] * P.getZ(i) + e[13]; const b = B.getX(i); if (!(top.get(b) >= wy)) top.set(b, wy); if (!(bot.get(b) <= wy)) bot.set(b, wy); }
+      _gInv.setFromMatrix4(_gM.copy(o.matrixWorld).invert());
+      const dl = _gD.set(0, 1, 0).applyMatrix3(_gInv);
+      const A = g.attributes.aBH;
+      for (let i = 0; i < P.count; i++) {
+        const b = B.getX(i), bt = bot.get(b);
+        if (A) A.setX(i, top.get(b) - bt);
+        const sh = -bt; if (Math.abs(sh) > 25 || Math.abs(sh) < .02) continue;
+        P.setXYZ(i, P.getX(i) + dl.x * sh, P.getY(i) + dl.y * sh, P.getZ(i) + dl.z * sh);
+      }
+      P.needsUpdate = true; if (A) A.needsUpdate = true;
+      g.computeBoundingBox(); g.computeBoundingSphere();
+      try { if (g.boundsTree) g.boundsTree.refit(); } catch (err) { try { g.computeBoundsTree(); } catch (e2) {} }
+    } catch (err) {}
+    if (++n >= maxN) break;
+  }
+  return n;
 }
 
 // ------------------------------------------------------------ PLATEAU tiles
@@ -558,7 +592,7 @@ for (const url of TILESETS) {
         if (B && !g.attributes.aBH) {
           const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
           for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const wy = e[1] * x + e[5] * y + e[9] * z + e[13]; const b = B.getX(i); if (!(top.get(b) >= wy)) top.set(b, wy); if (!(bot.get(b) <= wy)) bot.set(b, wy); }
-          const a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const b = B.getX(i); a[i] = top.get(b) - Math.min(bot.get(b), 0); }
+          const a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const b = B.getX(i); a[i] = top.get(b) - bot.get(b); }
           g.setAttribute('aBH', new THREE.BufferAttribute(a, 1));
         }
       } catch (e) {}
@@ -2549,6 +2583,7 @@ function loop() {
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
   if (google.tiles) { google.tiles.update(); if (frame % 120 === 0) updateGoogleAttr(); }
+  if (frame % 4 === 0) settleTiles(10);
   if (frame % 15 === 0) adjustSigns(camera.position.x, camera.position.z);
   signGroup.position.y = 0;
   timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
@@ -2574,4 +2609,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, google, googleCut, facadeUniforms, setGoogle };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, google, googleCut, facadeUniforms, setGoogle };
