@@ -781,6 +781,7 @@ async function buildWorld(waterRings) {
   const CW = [], CWA = []; // crosswalk
   const DECK = []; // bridge deck pieces
   const lampItems = [], treeItems = [], poleItems = [], wires = [];
+  const TAC = [], FEN = [], fenPosts = [], vend = [];
   const R = rng(99);
   const crossDone = [];
   roads.forEach((r, ri) => {
@@ -857,6 +858,26 @@ async function buildWorld(waterRings) {
         DECK.push([ax, az, bx, bz, l[0] * sgn, l[1] * sgn]);
       }
     }
+    // 점자블록(노란 유도 블록) · 보행자 펜스 · 자판기
+    if (r.c <= 4 && r.hw > 2.5) for (let i = 1; i < pts.length; i++) {
+      const vm = (vs[i] + vs[i - 1]) / 2;
+      if (js.some(([jv, jn]) => Math.abs(vm - jv) < jR.get(jn) + 1.5)) continue;
+      const nearC = cs.some(c => Math.abs(vm - c) < 3.2);
+      for (const sgn of (r.o ? [r.o] : [1, -1])) {
+        const l0 = lefts[i - 1], l1 = lefts[i], p0 = pts[i - 1], p1 = pts[i];
+        const q = (p, l, o) => [p[0] + l[0] * o * sgn, p[1] + l[1] * o * sgn];
+        const mid = q([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], l1, r.hw + 1.5);
+        if (lmAt(mid[0], mid[1]) & 5) continue;
+        const a0 = q(p0, l0, r.hw + 1.35), a1 = q(p1, l1, r.hw + 1.35), b0 = q(p0, l0, r.hw + 1.65), b1 = q(p1, l1, r.hw + 1.65);
+        TAC.push(a0[0], .05, a0[1], b0[0], .05, b0[1], a1[0], .05, a1[1], a1[0], .05, a1[1], b0[0], .05, b0[1], b1[0], .05, b1[1]);
+        if (r.c <= 3 && !nearC) {
+          const f0 = q(p0, l0, r.hw + .35), f1 = q(p1, l1, r.hw + .35);
+          FEN.push([f0, f1]);
+          const d = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]);
+          for (let t = 0; t < d; t += 2) fenPosts.push({ x: f0[0] + (f1[0] - f0[0]) * t / d, z: f0[1] + (f1[1] - f0[1]) * t / d });
+        }
+      }
+    }
     // 가로등 (간선)
     const jNear = v => js.some(([jv, jn]) => Math.abs(v - jv) < jR.get(jn) + 2) || cs.some(c => Math.abs(v - c) < 3);
     const at = v => { let i = 1; while (i < vs.length - 1 && vs[i] < v) i++; const t = (v - vs[i - 1]) / Math.max(1e-6, vs[i] - vs[i - 1]); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t, lefts[i]]; };
@@ -880,6 +901,10 @@ async function buildWorld(waterRings) {
         treeItems.push({ x: px, z: pz, kind: r.c <= 2 ? 1 : 0 });
       }
     }
+    // 자판기 (생활도로)
+    if ((r.c === 5 || r.c === 6) && total > 30 && R() < .55) {
+      const v = 8 + R() * (total - 16); if (!jNear(v)) { const [x, z, l] = at(v); const sgn = ri % 2 ? -1 : 1; const px = x + l[0] * (r.hw + .55) * sgn, pz = z + l[1] * (r.hw + .55) * sgn;
+        if (!(lmAt(px, pz) & 1)) { vend.push({ x: px, z: pz, ry: Math.atan2(-l[0] * sgn, -l[1] * sgn), c: [0xd8262a, 0x1f5fb0, 0xf2f2f0, 0x2f8a3e][(R() * 4) | 0] }); addCollider(px, pz, .55); } } }
     // 전봇대 + 전선 (생활도로)
     if (r.c >= 5 && r.s !== 'parking_aisle' && total > 25) {
       const sgn = ri % 2 ? 1 : -1; let prev = null;
@@ -915,6 +940,26 @@ async function buildWorld(waterRings) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((v, i) => i % 3 === 0 ? [(pos[i] + pos[i + 2]) / 3] : i % 3 === 1 ? [pos[i] / 3] : []), 2));
     const m = new THREE.Mesh(g, concMat); m.castShadow = true; m.receiveShadow = true; scene.add(m);
     for (const [ax, az, bx, bz] of DECK) { addCollider((ax + bx) / 2, (az + bz) / 2, .5); }
+  }
+  // 점자블록 / 펜스 / 자판기 메쉬
+  if (TAC.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(TAC, 3)); const n = new Float32Array(TAC.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xc9a83a, roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.receiveShadow = true; scene.add(m); }
+  if (FEN.length) { const pos = [], nrm = [];
+    for (const [a, b] of FEN) for (const h of [.42, .78]) { const t = .05; pos.push(a[0], h, a[1], b[0], h, b[1], a[0], h + t, a[1], a[0], h + t, a[1], b[0], h, b[1], b[0], h + t, b[1]); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; for (let k = 0; k < 6; k++) nrm.push(-dz / L, 0, dx / L); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    const fm = new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: .5, metalness: .3, side: THREE.DoubleSide }); scene.add(new THREE.Mesh(g, fm));
+    scatter(MODELS.fencePost, fm, fenPosts, { cull: 300 }); }
+  if (vend.length) {
+    const vc = document.createElement('canvas'); vc.width = 128; vc.height = 256; const g = vc.getContext('2d'); g.fillStyle = '#f4f4f0'; g.fillRect(0, 0, 128, 256); g.fillStyle = '#20252b'; g.fillRect(8, 10, 112, 120);
+    const DC = ['#c8312b', '#2f6db5', '#f0b62c', '#3b8c4a', '#e9e9e9', '#7a3b2a', '#e8742a'];
+    for (let r2 = 0; r2 < 4; r2++) for (let k = 0; k < 6; k++) { g.fillStyle = DC[(r2 * 3 + k * 5) % DC.length]; g.fillRect(14 + k * 18, 18 + r2 * 28, 12, 20); g.fillStyle = '#9fe36a'; g.fillRect(14 + k * 18, 40 + r2 * 28, 12, 3); }
+    g.fillStyle = '#c9ccd0'; g.fillRect(16, 150, 96, 28); g.fillStyle = '#20252b'; g.fillRect(30, 205, 68, 30);
+    const vt = new THREE.CanvasTexture(vc); vt.colorSpace = THREE.SRGBColorSpace;
+    world.vendFront = new THREE.MeshStandardMaterial({ map: vt, emissiveMap: vt, emissive: 0xffffff, emissiveIntensity: .15, roughness: .4 });
+    const body = new THREE.BoxGeometry(.95, 1.83, .72).translate(0, .915, 0);
+    const front = new THREE.PlaneGeometry(.85, 1.7).translate(0, .93, .365);
+    scatter(body, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .45 }), vend, { cull: 350 });
+    scatter(front, world.vendFront, vend.map(v => ({ ...v, c: undefined })), { cull: 350 });
   }
   // 공원·잔디
   { const gp = [], pp = [];
@@ -1531,6 +1576,7 @@ function applyEnv() {
   scene.environmentIntensity = t.night ? .35 : .85;
   world.wetU.value = wxIdx === 2 ? 1 : 0;
   if (world.lampsMat) world.lampsMat.emissiveIntensity = t.night > .5 ? 2.5 : t.night > 0 ? 1.2 : 0;
+  if (world.vendFront) world.vendFront.emissiveIntensity = t.night ? 1.1 : .15;
   if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
 }
 // 야간: 건물 텍스처를 어둡게 하고 창문 불빛처럼 따뜻한 자체발광을 섞는다
