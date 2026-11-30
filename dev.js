@@ -1485,7 +1485,7 @@ function initPeds() {
   const L = new GLTFLoader();
   const ld = f => new Promise((res, rej) => L.load(PED_SRC + f, res, undefined, rej));
   Promise.all([ld('Soldier.glb'), ld('Michelle.glb'), ld('readyplayer.me.glb')]).then(([sol, mic, rpm]) => {
-    const strip = (clip, ren) => { const c = clip.clone(); c.tracks = c.tracks.filter(t => !t.name.endsWith('.position')); if (ren) c.tracks.forEach(t => { t.name = t.name.replace('mixamorig', ''); }); return c; };
+    const strip = (clip, ren) => { const c = clip.clone(); c.tracks = c.tracks.filter(t => !t.name.endsWith('.position') && !/Hips\.quaternion$/.test(t.name)); if (ren) c.tracks.forEach(t => { t.name = t.name.replace('mixamorig', ''); }); return c; };
     const walk = sol.animations.find(a => a.name === 'Walk'), idle = sol.animations.find(a => a.name === 'Idle');
     const models = [
       { scene: mic.scene, walk: strip(walk), idle: strip(idle), n: 14 },
@@ -2902,4 +2902,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, google, googleCut, facadeUniforms, setGoogle };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle };
