@@ -1088,9 +1088,9 @@ async function buildWorld(waterRings) {
       const v = 8 + R() * (total - 16); if (!jNear(v)) { const [x, z, l] = at(v); const sgn = ri % 2 ? -1 : 1; const px = x + l[0] * (r.hw + .55) * sgn, pz = z + l[1] * (r.hw + .55) * sgn;
         if (!(lmAt(px, pz) & 1)) { vend.push({ x: px, z: pz, ry: Math.atan2(-l[0] * sgn, -l[1] * sgn), c: [0xd8262a, 0x1f5fb0, 0xf2f2f0, 0x2f8a3e][(R() * 4) | 0] }); addCollider(px, pz, .55); } } }
     // 전봇대 + 전선 (생활도로)
-    if (r.c >= 5 && r.s !== 'parking_aisle' && total > 25) {
+    if (r.c >= 6 && r.s !== 'parking_aisle' && total > 25 && R() < .3) { // 도심(텐진·하카타)은 대부분 지중화 — 좁은 골목 일부만
       const sgn = ri % 2 ? 1 : -1; let prev = null;
-      for (let v = 6 + R() * 6; v < total - 3; v += 28 + R() * 6) {
+      for (let v = 8 + R() * 8; v < total - 3; v += 36 + R() * 8) {
         if (js.some(([jv, jn]) => Math.abs(v - jv) < jR.get(jn) + .5)) { continue; }
         const [x, z, l] = at(v);
         const px = x + l[0] * (r.hw + .3) * sgn, pz = z + l[1] * (r.hw + .3) * sgn;
@@ -1539,9 +1539,9 @@ function spawnCar(car, cx, cz, near) {
   for (let tries = 0; tries < 40; tries++) {
     const wi = (R() * ways.length) | 0; const W = ways[wi]; if (!W || W.total < 30) continue;
     const s = R() * W.total; const [x, z] = wayPos(W, s, 1);
-    const d = Math.hypot(x - cx, z - cz); if (d < (near ? 60 : 30) || d > 380) continue;
+    const d = Math.hypot(x - cx, z - cz); if (d < (car.spawned ? 250 : 45) || d > 430) continue;
     const r = W.r; let dir = r.o === -1 ? -1 : r.o === 1 ? 1 : (R() < .5 ? 1 : -1);
-    Object.assign(car, { w: wi, dir, s, v: car.vmax * .7, alive: true });
+    Object.assign(car, { w: wi, dir, s, v: car.vmax * .7, alive: true, spawned: true });
     return true;
   }
   car.alive = false; return false;
@@ -1807,7 +1807,7 @@ function buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone) {
         if (maxOther > 8 - r.c) { const s = total - (jR.get(endN) + 2); if (s > 3) { const [x, z, tx, tz] = at(W, d > 0 ? s : total - s); place('stop', x, z, tx * d, tz * d, 1, r.hw); } }
       }
       // 방면 안내판: 신호 교차점 35m 앞, 간선
-      if (r.c <= 3 && sigPoints.includes(endN) && total > 60) {
+      if (r.c <= 4 && sigPoints.includes(endN) && total > 50) {
         const s = total - (jR.get(endN) || 8) - 35; if (s > 5) {
           const [x, z, tx, tz] = at(W, d > 0 ? s : total - s); const fx = tx * d, fz = tz * d, lx = fz, lz = -fx;
           let ahead = null, left = null, right = null, ba = 1e9, bl = 1e9, br = 1e9;
@@ -1834,8 +1834,8 @@ function buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone) {
   for (const gd of guides) {
     const grp = new THREE.Group(); grp.position.set(gd.x, 0, gd.z); grp.rotation.y = gd.ry;
     const pole = new THREE.Mesh(gpole, greyMetal); grp.add(pole);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(.14, .14, Math.min(9, gd.span * .6 + 2)), greyMetal); arm.rotation.y = Math.PI / 2; arm.position.set(-(Math.min(9, gd.span * .6 + 2)) / 2, 6.6, 0); grp.add(arm);
-    const panelW = 4.2, ox = -Math.min(gd.span * .55, 6.5);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(.14, .14, Math.min(9, gd.span * .6 + 2)), greyMetal); arm.rotation.y = Math.PI / 2; arm.position.set((Math.min(9, gd.span * .6 + 2)) / 2, 6.6, 0); grp.add(arm); // 기둥은 보도, 팔은 차도 위로
+    const panelW = 4.2, ox = Math.min(gd.span * .55, 6.5);
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(panelW, panelW / 2), new THREE.MeshStandardMaterial({ map: gd.tex, roughness: .45 })); panel.position.set(ox, 5.6, .08); grp.add(panel);
     const pb = new THREE.Mesh(new THREE.PlaneGeometry(panelW, panelW / 2), back); pb.position.set(ox, 5.6, .07); grp.add(pb);
     signGroup.add(grp); addCollider(gd.x, gd.z, .2);
@@ -2987,7 +2987,8 @@ function teleportTo(x, z) {
   const s = roadSnap(x, z); if (!s) return;
   toggleMap(false);
   if (!state.driving && typeof startDriving === 'function') startDriving();
-  fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h; state.speed = 0; state.lastSafe = { x: s.x, z: s.z, h: s.h }; });
+  fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h; state.speed = 0; state.lastSafe = { x: s.x, z: s.z, h: s.h };
+    if (traffic.cars) traffic.cars.forEach(c => { c.alive = false; c.spawned = false; }); }); // 순간이동 직후(화면 암전 중) 주변 교통 재배치
 }
 
 // 지도 그리기 (항공사진 타일 재사용) — 북쪽이 위
