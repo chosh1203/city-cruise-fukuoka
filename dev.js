@@ -420,7 +420,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   vec4 tc; vec3 tnm;
   if (y < GF) {
     vec2 mc = vec2(u / 6.0, y / 4.5);
-    float s = floor(h11(floor(mc.x) * 1.7 + vBid * 1.3) * 7.999);
+    float sr = h11(floor(mc.x) * 1.7 + vBid * 1.3); float s = 3.0; if (sr < .95) { int k6 = int(floor(sr / .95 * 5.999)); s = float(k6 < 3 ? k6 : k6 + 1); }
     vec2 so = vec2(mod(s, 4.0) * .25, floor(s / 4.0) * .5);
     vec2 lc = clamp(fract(mc), .003, .997);
     vec2 uv = so + vec2(lc.x, 1.0 - lc.y) * vec2(.25, .5);
@@ -537,11 +537,11 @@ const world = { ready: false, props: [], signals: [], lampsMat: null, wetU: { va
 const timeU = { value: 0 };
 const L_ROAD_Y = c => .05 + (8 - c) * .006;
 // --- 공통 재질
-const paverMat = new THREE.MeshStandardMaterial({ map: TEX.paver, color: 0xe2e0dc, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+const paverMat = new THREE.MeshStandardMaterial({ map: TEX.paver, color: 0xa8a59f, roughness: .9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 const grassMat = new THREE.MeshStandardMaterial({ map: TEX.grass, color: 0xffffff, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 });
 const pitchMat = new THREE.MeshStandardMaterial({ color: 0x9b7d62, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1.5, polygonOffsetUnits: -1.5 });
-const curbMat = new THREE.MeshStandardMaterial({ color: 0xbdbab3, roughness: .85 });
-const concMat = new THREE.MeshStandardMaterial({ map: TEX.concrete, color: 0xb9b6b0, roughness: .95 });
+const curbMat = new THREE.MeshStandardMaterial({ color: 0xbdbab3, roughness: .85, side: THREE.DoubleSide });
+const concMat = new THREE.MeshStandardMaterial({ map: TEX.concrete, color: 0xb9b6b0, roughness: .95, side: THREE.DoubleSide });
 const greyMetal = new THREE.MeshStandardMaterial({ color: 0x8f949a, roughness: .45, metalness: .6 });
 const darkMetal = new THREE.MeshStandardMaterial({ color: 0x3b3f44, roughness: .5, metalness: .5 });
 const poleConc = new THREE.MeshStandardMaterial({ color: 0xa9a7a1, roughness: .9 });
@@ -686,7 +686,7 @@ function buildModels() {
   // 가로수: 줄기 + 덩어리 수관
   MODELS.trunk = mergeGeoms([[new THREE.CylinderGeometry(.11, .17, 3.4, 7), MT(0, 1.7, 0)], [new THREE.CylinderGeometry(.06, .08, 1.6, 5), MT(.35, 3.6, 0, 0, 0, -.6)], [new THREE.CylinderGeometry(.06, .08, 1.5, 5), MT(-.3, 3.5, .1, 0, 0, .6)]]);
   const blobs = []; const R = rng(5);
-  for (let i = 0; i < 7; i++) { const ico = new THREE.IcosahedronGeometry(1.25 + R() * .6, 1); const p = ico.attributes.position; for (let k = 0; k < p.count; k++) { const s = .85 + R() * .3; p.setXYZ(k, p.getX(k) * s, p.getY(k) * s, p.getZ(k) * s); } ico.computeVertexNormals(); const a = i / 7 * 6.28; blobs.push([ico, MT(Math.cos(a) * 1.1 * (i ? 1 : 0), 4.8 + R() * 1.4 + (i ? 0 : 1), Math.sin(a) * 1.1 * (i ? 1 : 0))]); }
+  for (let i = 0; i < 7; i++) { const ico = new THREE.IcosahedronGeometry(1.25 + R() * .6, 2); const p = ico.attributes.position; for (let k = 0; k < p.count; k++) { const s = .82 + R() * .36; p.setXYZ(k, p.getX(k) * s, p.getY(k) * s, p.getZ(k) * s); } ico.computeVertexNormals(); const a = i / 7 * 6.28; blobs.push([ico, MT(Math.cos(a) * 1.1 * (i ? 1 : 0), 4.8 + R() * 1.4 + (i ? 0 : 1), Math.sin(a) * 1.1 * (i ? 1 : 0))]); }
   MODELS.crown = mergeGeoms(blobs);
   // 신호등 (일본식 가로형 3구): 기둥 + 도로 위로 뻗은 팔 + 함체 / 램프 3개는 별도
   MODELS.sigPole = mergeGeoms([[new THREE.CylinderGeometry(.11, .14, 6, 10), MT(0, 3, 0)], [new THREE.CylinderGeometry(.06, .07, 4.2, 8), MT(0, 5.6, 2.1, Math.PI / 2, 0, 0)], [new THREE.BoxGeometry(.28, .62, .22), MT(.2, 2.6, 0)]]);
@@ -775,7 +775,7 @@ async function buildWorld(waterRings) {
         RP.push(pts[i][0] + lx * r.hw * sgn, y, pts[i][1] + lz * r.hw * sgn);
         RA.push(r.hw * sgn, vs[i], r.hw, dJ); RS.push(st, r.L, r.o, r.c);
       }
-      if (i > 0) { const q = base + (i - 1) * 2; RI.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
+      if (i > 0) { const q = base + (i - 1) * 2; RI.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
     }
     // 연석 (교차점 입구 제외)
     if (r.c <= 6 && r.hw > 2) for (let i = 1; i < pts.length; i++) {
@@ -895,7 +895,7 @@ async function buildWorld(waterRings) {
     addCollider(t.x, t.z, .3);
   }
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1 });
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, flatShading: true });
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 });
   scatter(MODELS.trunk, trunkMat, trunks); scatter(MODELS.crown, crownMat, crowns, { shadow: true });
   scatter(MODELS.lampPole, greyMetal, lampItems);
   world.lampsMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: .4 });
@@ -1041,7 +1041,7 @@ async function loadRoads() {
     } catch (e) { console.warn('road tile', x, y, e); }
     roadsReady++;
   }));
-  if (pos.length) groundGroup.add(meshFromTris(pos, paverMat, 2.4, .03));
+  if (pos.length) groundGroup.add(meshFromTris(pos, paverMat, 2.0, .03));
   buildRoadMapCanvas();
 }
 // 지도용 도로 레이어(한 번만 그림)
