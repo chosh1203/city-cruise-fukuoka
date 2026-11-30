@@ -500,7 +500,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
         fNrmT = vec3((leaf2 - .5) * 1.4, (leaf - .5) * 1.4, 1.0) * (1.0 - ledge * (1.0 - over)) + vec3(0., 0., 1.) * ledge * (1.0 - over); }
       else { alb = mix(vec3(.5, .54, .57), glassC, grid); fGlass = grid * wall; } }
     else if (lmS == 2) { float band = mod(floor(y / 5.0 + h11(vBid) * 3.0), 4.0);
-      vec3 cc = band < 1.0 ? vec3(.5, .19, .12) : band < 2.0 ? vec3(.17, .16, .33) : band < 3.0 ? vec3(.66, .46, .15) : vec3(.38, .14, .21); cc *= .9 + .2 * fbm3(vWPos * .7);
+      vec3 cc = band < 1.0 ? vec3(.5, .19, .12) : band < 2.0 ? vec3(.17, .16, .33) : band < 3.0 ? vec3(.66, .46, .15) : vec3(.38, .14, .21); cc *= .78 + .18 * fbm3(vWPos * .7);
       float win = step(.72, fract(y / 2.5)) * step(.1, fract(u / 2.2)); alb = mix(cc, glassC * .8, win * .7); fGlass = win * .6 * wall; }
     else if (lmS == 3) { alb = mix(vec3(.52, .57, .62), glassC, grid); fGlass = grid * wall; }
     else if (lmS == 4) { float pnl = step(.08, fract(u / 1.2)) * step(.04, fract(y / 4.0)); alb = mix(vec3(.78, .78, .76), vec3(.95, .95, .93), pnl); fGlass = 0.0; }
@@ -1613,6 +1613,7 @@ function updatePeds(dt) {
         const s = Math.random() * W.total, side = Math.random() < .5 ? 1 : -1; const [x, z] = pedPos(W, s, 1, side);
         const d = Math.hypot(x - cx, z - cz); if (d < 20 || d > 180) continue;
         const m = lmAt(x, z); if (m & 5) continue;
+        { const [c0, c1] = pedPos(W, s, 1, 0); let ox = x - c0, oz = z - c1; const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol; if (lmAt(x + ox * 3.2, z + oz * 3.2) & 2) continue; } // 중앙분리대(양쪽이 차도)에는 사람 배치 안 함
         Object.assign(p, { w: wi, s, side, dir: Math.random() < .5 ? 1 : -1, alive: true, x, z, y: 0 });
       }
       if (!p.alive) continue;
