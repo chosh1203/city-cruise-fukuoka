@@ -188,12 +188,6 @@ for (const url of TILESETS) {
       }
       try { o.geometry.computeBoundsTree(); } catch (e) {}
       colliders.push(o);
-      if (!groundLocked) {
-        o.updateWorldMatrix(true, false);
-        o.geometry.computeBoundingBox();
-        const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
-        groundSamples.push(b.min.y);
-      }
     });
     applyNightToScene(s);
   });
@@ -204,7 +198,16 @@ for (const url of TILESETS) {
   tilesets.push(t);
 }
 function calibrateGround() {
-  if (groundLocked || groundSamples.length < 40) return;
+  if (groundLocked) return;
+  groundSamples.length = 0;
+  const _b = new THREE.Box3();
+  for (const t of tilesets) t.group.traverse(o => {
+    if (!o.isMesh) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    _b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+    if (Math.abs(_b.min.y) < 500) groundSamples.push(_b.min.y);
+  });
+  if (groundSamples.length < 40) return;
   const a = groundSamples.slice().sort((x, y) => x - y);
   groundY = a[Math.floor(a.length * 0.25)];
   groundLocked = true;
