@@ -1005,15 +1005,22 @@ const traffic = { cars: [], ways: null, meshes: null };
 const CAR_COLS = [0xf2f2ef, 0xf2f2ef, 0x1b1c1e, 0x2a2c30, 0x9da3a8, 0xc3c7cb, 0x7d1e22, 0x22344f, 0xd8d1c0, 0x3a4a3a, 0xf2f2ef, 0x15161a];
 function buildCarGeoms() {
   const body = [], dark = [], tail = [], head = [];
-  // 세단
-  const sedanBody = mergeGeoms([[new THREE.BoxGeometry(1.72, .62, 4.45), MT(0, .62, 0)], [new THREE.BoxGeometry(1.6, .12, 1.0), MT(0, .97, 1.45)], [new THREE.BoxGeometry(1.6, .1, .9), MT(0, .97, -1.6)], [new THREE.BoxGeometry(1.42, .06, 1.9), MT(0, 1.43, -.25)]]);
-  const sedanDark = mergeGeoms([[new THREE.BoxGeometry(1.46, .42, 2.0), MT(0, 1.2, -.25)], [new THREE.BoxGeometry(1.76, .16, 4.5), MT(0, .33, 0)],
-    ...[[.78, 1.38], [-.78, 1.38], [.78, -1.38], [-.78, -1.38]].map(([x, z]) => [new THREE.CylinderGeometry(.32, .32, .22, 12).rotateZ(Math.PI / 2), MT(x, .32, z)])]);
-  const sedanTail = mergeGeoms([[new THREE.BoxGeometry(.42, .1, .04), MT(.6, .78, -2.24)], [new THREE.BoxGeometry(.42, .1, .04), MT(-.6, .78, -2.24)]]);
-  const sedanHead = mergeGeoms([[new THREE.BoxGeometry(.38, .1, .04), MT(.6, .72, 2.24)], [new THREE.BoxGeometry(.38, .1, .04), MT(-.6, .72, 2.24)]]);
+  // 세단: 측면 프로파일 압출 (플레이어 차와 같은 방식, 저폴리)
+  const prof = new THREE.Shape();
+  prof.moveTo(-2.2, .3); prof.lineTo(2.15, .3); prof.quadraticCurveTo(2.3, .32, 2.27, .6); prof.lineTo(2.15, .82); prof.quadraticCurveTo(1.6, .94, 1.0, .96); prof.lineTo(-1.7, .98); prof.quadraticCurveTo(-2.22, .96, -2.24, .68); prof.lineTo(-2.2, .3);
+  const sb = new THREE.ExtrudeGeometry(prof, { depth: 1.66, bevelEnabled: true, bevelSize: .05, bevelThickness: .06, bevelSegments: 1, curveSegments: 4 }); sb.translate(0, 0, -.83); sb.rotateY(-Math.PI / 2);
+  const cab = new THREE.Shape(); cab.moveTo(-1.4, 0); cab.lineTo(.9, 0); cab.quadraticCurveTo(.5, .46, .15, .48); cab.lineTo(-1.0, .48); cab.quadraticCurveTo(-1.3, .44, -1.4, 0);
+  const cg = new THREE.ExtrudeGeometry(cab, { depth: 1.4, bevelEnabled: true, bevelSize: .03, bevelThickness: .04, bevelSegments: 1, curveSegments: 4 }); cg.translate(0, 0, -.7); cg.rotateY(-Math.PI / 2); cg.translate(0, .96, 0);
+  const sedanBody = mergeGeoms([[sb, MT()], [new THREE.BoxGeometry(1.34, .05, 1.2), MT(0, 1.45, -.28)]]);
+  const sedanDark = mergeGeoms([[cg, MT()], [new THREE.BoxGeometry(1.74, .14, 4.46), MT(0, .3, 0)],
+    ...[[.8, 1.4], [-.8, 1.4], [.8, -1.38], [-.8, -1.38]].map(([x, z]) => [new THREE.CylinderGeometry(.32, .32, .22, 14).rotateZ(Math.PI / 2), MT(x, .32, z)])]);
+  const sedanTail = mergeGeoms([[new THREE.BoxGeometry(.42, .09, .04), MT(.6, .8, -2.26)], [new THREE.BoxGeometry(.42, .09, .04), MT(-.6, .8, -2.26)]]);
+  const sedanHead = mergeGeoms([[new THREE.BoxGeometry(.38, .09, .04), MT(.6, .7, 2.3)], [new THREE.BoxGeometry(.38, .09, .04), MT(-.6, .7, 2.3)]]);
   // 경차(박스형)
-  const keiBody = mergeGeoms([[new THREE.BoxGeometry(1.48, 1.0, 3.38), MT(0, .82, 0)], [new THREE.BoxGeometry(1.4, .08, 2.3), MT(0, 1.84, -.3)]]);
-  const keiDark = mergeGeoms([[new THREE.BoxGeometry(1.5, .5, 2.4), MT(0, 1.55, -.25)], [new THREE.BoxGeometry(1.4, .45, .1), MT(0, 1.5, 1.2)],
+  const kp = new THREE.Shape(); kp.moveTo(-1.69, .3); kp.lineTo(1.6, .3); kp.quadraticCurveTo(1.72, .32, 1.7, .75); kp.lineTo(1.55, 1.15); kp.quadraticCurveTo(1.3, 1.8, 1.0, 1.85); kp.lineTo(-1.55, 1.88); kp.quadraticCurveTo(-1.7, 1.86, -1.7, 1.6); kp.lineTo(-1.69, .3);
+  const kb = new THREE.ExtrudeGeometry(kp, { depth: 1.4, bevelEnabled: true, bevelSize: .05, bevelThickness: .05, bevelSegments: 1, curveSegments: 4 }); kb.translate(0, 0, -.7); kb.rotateY(-Math.PI / 2);
+  const keiBody = mergeGeoms([[kb, MT()]]);
+  const keiDark = mergeGeoms([[new THREE.BoxGeometry(1.5, .48, 2.5), MT(0, 1.5, -.3)], [new THREE.BoxGeometry(1.32, .5, .08), MT(0, 1.45, 1.32, -.5, 0, 0)], [new THREE.BoxGeometry(1.52, .12, 3.42), MT(0, .3, 0)],
     ...[[.66, 1.05], [-.66, 1.05], [.66, -1.05], [-.66, -1.05]].map(([x, z]) => [new THREE.CylinderGeometry(.28, .28, .2, 12).rotateZ(Math.PI / 2), MT(x, .28, z)])]);
   const keiTail = mergeGeoms([[new THREE.BoxGeometry(.18, .32, .04), MT(.62, 1.0, -1.7)], [new THREE.BoxGeometry(.18, .32, .04), MT(-.62, 1.0, -1.7)]]);
   const keiHead = mergeGeoms([[new THREE.BoxGeometry(.3, .14, .04), MT(.5, .82, 1.7)], [new THREE.BoxGeometry(.3, .14, .04), MT(-.5, .82, 1.7)]]);
@@ -1032,7 +1039,7 @@ function initTraffic() {
   });
   const types = buildCarGeoms();
   const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .45 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111316, roughness: .3, metalness: .2 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x14191f, roughness: .12, metalness: .5 });
   traffic.tailMat = new THREE.MeshBasicMaterial({ color: 0x8a1010 });
   traffic.headMat = new THREE.MeshBasicMaterial({ color: 0xd8d6cf });
   traffic.meshes = types.map(t => {
