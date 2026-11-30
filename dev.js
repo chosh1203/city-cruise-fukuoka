@@ -863,12 +863,12 @@ async function buildWorld(waterRings) {
       const vm = (vs[i] + vs[i - 1]) / 2;
       if (js.some(([jv, jn]) => Math.abs(vm - jv) < jR.get(jn) + 1.5)) continue;
       const nearC = cs.some(c => Math.abs(vm - c) < 3.2);
-      for (const sgn of [1, -1]) {
+      for (const sgn of (r.o ? [r.o] : [1, -1])) {
         const l0 = lefts[i - 1], l1 = lefts[i], p0 = pts[i - 1], p1 = pts[i];
         const q = (p, l, o) => [p[0] + l[0] * o * sgn, p[1] + l[1] * o * sgn];
-        const mid = q([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], l1, r.hw + 1.1);
+        const mid = q([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], l1, r.hw + 1.5);
         if (lmAt(mid[0], mid[1]) & 5) continue;
-        const a0 = q(p0, l0, r.hw + .95), a1 = q(p1, l1, r.hw + .95), b0 = q(p0, l0, r.hw + 1.25), b1 = q(p1, l1, r.hw + 1.25);
+        const a0 = q(p0, l0, r.hw + 1.35), a1 = q(p1, l1, r.hw + 1.35), b0 = q(p0, l0, r.hw + 1.65), b1 = q(p1, l1, r.hw + 1.65);
         TAC.push(a0[0], .05, a0[1], b0[0], .05, b0[1], a1[0], .05, a1[1], a1[0], .05, a1[1], b0[0], .05, b0[1], b1[0], .05, b1[1]);
         if (r.c <= 3 && !nearC) {
           const f0 = q(p0, l0, r.hw + .35), f1 = q(p1, l1, r.hw + .35);
@@ -943,7 +943,7 @@ async function buildWorld(waterRings) {
   }
   // 점자블록 / 펜스 / 자판기 메쉬
   if (TAC.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(TAC, 3)); const n = new Float32Array(TAC.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xd9b52a, roughness: .8, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.receiveShadow = true; scene.add(m); }
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xc9a83a, roughness: .85, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.receiveShadow = true; scene.add(m); }
   if (FEN.length) { const pos = [], nrm = [];
     for (const [a, b] of FEN) for (const h of [.42, .78]) { const t = .05; pos.push(a[0], h, a[1], b[0], h, b[1], a[0], h + t, a[1], a[0], h + t, a[1], b[0], h, b[1], b[0], h + t, b[1]); const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; for (let k = 0; k < 6; k++) nrm.push(-dz / L, 0, dx / L); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
