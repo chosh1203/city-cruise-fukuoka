@@ -1473,12 +1473,21 @@ function normalizeCar(root, spec) {
   const lim = { x0: BB.min.x - bsz.x * .1, x1: BB.max.x + bsz.x * .1, z0: BB.min.z - bsz.z * .025, z1: BB.max.z + bsz.z * .025 };
   for (const i of keep) {
     const o = i.o; const mats = Array.isArray(o.material) ? o.material : [o.material];
-    let g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(N, o.matrixWorld));
+    let g;
+    if (o.isInstancedMesh) { // EXT_mesh_gpu_instancing(바퀴 4개를 인스턴스로 둔 모델) → 인스턴스별로 펼쳐서 제자리에
+      const parts = []; const im = new THREE.Matrix4();
+      for (let q = 0; q < o.count; q++) { o.getMatrixAt(q, im); let gq = o.geometry.clone(); gq.applyMatrix4(new THREE.Matrix4().multiplyMatrices(N, o.matrixWorld).multiply(im)); if (gq.index) gq = gq.toNonIndexed(); parts.push(gq); }
+      g = parts.length > 1 ? mergeGeometries(parts, false) : parts[0];
+    } else if (o.isSkinnedMesh) { // 리깅된 바퀴: 뼈 변환을 정점에 구워서 제자리로 (안 하면 바퀴가 몸체와 분리됨)
+      g = o.geometry.clone(); o.skeleton.update(); const P = g.attributes.position, v = new THREE.Vector3();
+      for (let q = 0; q < P.count; q++) { o.getVertexPosition(q, v); P.setXYZ(q, v.x, v.y, v.z); }
+      g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(N, o.matrixWorld)); g.computeVertexNormals();
+    } else { g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(N, o.matrixWorld)); }
     if (g.index) g = g.toNonIndexed();
     for (const nm of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(nm)) g.deleteAttribute(nm);
     if (!spec.H && !(g.groups.length && mats.length > 1)) { // 차체 밖으로 삐져나온 삼각형(스페어타이어 등) 제거
-      const P = g.attributes.position, keepT = []; const tireM = /tire|wheel|rim/i.test(mats[0].name || '') ? bsz.z * .09 : 0;
-      for (let t = 0; t < P.count; t += 3) { const cx = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3, cz = (P.getZ(t) + P.getZ(t + 1) + P.getZ(t + 2)) / 3; if (cx >= lim.x0 && cx <= lim.x1 && cz >= lim.z0 + tireM && cz <= lim.z1 - tireM) keepT.push(t); }
+      const P = g.attributes.position, keepT = []; const tireM = /tire|wheel|rim/i.test(mats[0].name || '') ? 1 : 0;
+      for (let t = 0; t < P.count; t += 3) { const cx = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3, cz = (P.getZ(t) + P.getZ(t + 1) + P.getZ(t + 2)) / 3; if (!tireM || (cz >= BB.min.z && cz <= BB.max.z)) keepT.push(t); }
       if (keepT.length < P.count / 3 && keepT.length > 0) { const ng = new THREE.BufferGeometry(); for (const nm in g.attributes) { const A = g.attributes[nm], sz = A.itemSize, arr = new Float32Array(keepT.length * 3 * sz); keepT.forEach((t, j) => { for (let q = 0; q < 3 * sz; q++) arr[j * 3 * sz + q] = A.array[t * sz + q]; }); ng.setAttribute(nm, new THREE.BufferAttribute(arr, sz)); } g = ng; }
     }
     if (!g.attributes.normal) g.computeVertexNormals();
