@@ -2173,10 +2173,32 @@ function buildUnderpasses() {
 let oneGroup = null;
 function buildOneFukuoka() {
   const P0 = geo(33.590795, 130.399842);
-  // 도로에 닿을 때까지 부지 확장(최대 48m) → 보도 2.5m 남김
-  const ext = (dx, dz) => { let d = 6; while (d < 48 && !(lmAt(P0.x + dx * d, P0.z + dz * d) & 2)) d += 1; return Math.max(18, d - 3.5); };
-  const xp = ext(1, 0), xn = ext(-1, 0), zp = ext(0, 1), zn = ext(0, -1);
-  const x0 = P0.x - xn, x1 = P0.x + xp, z0 = P0.z - zn, z1 = P0.z + zp;
+  // 실제 블록(도로로 둘러싸인 영역)을 1.5m 격자로 flood fill → 볼록 다각형 → 보도 4m 인셋
+  // (축 정렬 박스는 대각선 도로(와타나베도리)를 침범하므로 사용하지 않음)
+  const CS = 1.5, RN = 34, isRoad = (x, z) => (lmAt(x, z) & 2) !== 0;
+  const key = (i, k) => (i + RN) * 1000 + (k + RN), seen = new Set([key(0, 0)]), q = [[0, 0]], pts = [];
+  while (q.length) { const [i, k] = q.pop(); pts.push([P0.x + i * CS, P0.z + k * CS]);
+    for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = k + dk; if (Math.abs(a) > RN || Math.abs(b) > RN) continue; const kk = key(a, b); if (seen.has(kk)) continue; seen.add(kk);
+      if (!isRoad(P0.x + a * CS, P0.z + b * CS)) q.push([a, b]); } }
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const area = (P) => { let A = 0; for (let n = 0; n < P.length; n++) { const a = P[n], b = P[(n + 1) % P.length]; A += a[0] * b[1] - b[0] * a[1]; } return Math.abs(A / 2); };
+  const hull = (P) => { P = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]); const lo = [], up = [];
+    for (const p of P) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let n = P.length - 1; n >= 0; n--) { const p = P[n]; while (up.length > 1 && cross(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    lo.pop(); up.pop(); return lo.concat(up); }; // CCW
+  const simplify = (P, maxV) => { P = P.slice(); while (P.length > maxV) { let best = -1, bA = 1e9; for (let n = 0; n < P.length; n++) { const a = P[(n + P.length - 1) % P.length], b = P[n], c = P[(n + 1) % P.length]; const A = Math.abs(cross(a, b, c)); if (A < bA) { bA = A; best = n; } } P.splice(best, 1); } return P; };
+  const inset = (P, d) => { // 볼록 CCW 다각형의 각 변을 안쪽으로 d만큼 평행이동 후 교점
+    const L = P.map((a, n) => { const b = P[(n + 1) % P.length]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); const nx = -dz / l, nz = dx / l; return [a[0] + nx * d, a[1] + nz * d, dx / l, dz / l]; });
+    const out = []; for (let n = 0; n < L.length; n++) { const A = L[(n + L.length - 1) % L.length], B = L[n]; const den = A[2] * B[3] - A[3] * B[2]; if (Math.abs(den) < 1e-6) { out.push([B[0], B[1]]); continue; }
+      const t = ((B[0] - A[0]) * B[3] - (B[1] - A[1]) * B[2]) / den; out.push([A[0] + A[2] * t, A[1] + A[3] * t]); } return out; };
+  let poly = simplify(hull(pts), 8), sw = 3.2, roadHits = 0;
+  const countRoad = (P) => { let n = 0; const xs = P.map(p => p[0]), zs = P.map(p => p[1]); for (let x = Math.min(...xs); x <= Math.max(...xs); x += 1) for (let z = Math.min(...zs); z <= Math.max(...zs); z += 1) {
+      let inside = true; for (let m = 0; m < P.length; m++) if (cross(P[m], P[(m + 1) % P.length], [x, z]) < 0) { inside = false; break; } if (inside && isRoad(x, z)) n++; } return n; };
+  let fp = inset(poly, sw); while ((roadHits = countRoad(fp)) > 0 && sw < 10) { sw += .8; fp = inset(poly, sw); }
+  poly = fp;
+  // 최소 크기 보장(데이터 오류 대비)
+  if (area(poly) < 900) { const h = 16; poly = [[P0.x - h, P0.z - h], [P0.x + h, P0.z - h], [P0.x + h, P0.z + h], [P0.x - h, P0.z + h]]; }
+  const edges = (P) => P.map((a, n) => { const b = P[(n + 1) % P.length]; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return { a, b, l, tx: dx / l, tz: dz / l, nx: dz / l, nz: -dx / l }; }); // CCW → 바깥 법선
   // 파사드 텍스처: 층고 4.5m, 수평 흰 루버 + 짙은 유리 + 가는 세로 멀리언
   const mkTex = (night) => { const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
     for (let f = 0; f < 4; f++) { const y0 = f * 128;
@@ -2188,50 +2210,45 @@ function buildOneFukuoka() {
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
   const mat = new THREE.MeshStandardMaterial({ map: mkTex(false), emissiveMap: mkTex(true), emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1 : 0, roughness: .3, metalness: .35, envMapIntensity: 1.1 });
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x9a9c9c, roughness: .9 });
-  const P = [], U = [], R = [];
-  const box = (a0, a1, b0, b1, y0, y1, uvs) => { // 벽 4면 + 지붕
-    const wall = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az);
-      const v = [[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], uv = [[0, y0 / 18], [L / 8, y0 / 18], [L / 8, y1 / 18], [0, y1 / 18]];
-      for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...v[k]); U.push(...uv[k]); } };
-    wall(a1, b1, a0, b1); wall(a0, b0, a1, b0); wall(a0, b1, a0, b0); wall(a1, b0, a1, b1);
-    const r = [[a0, y1, b0], [a0, y1, b1], [a1, y1, b1], [a1, y1, b0]]; for (const k of [0, 1, 2, 0, 2, 3]) R.push(...r[k]);
+  const P = [], U = [], N = [], R = [];
+  const prism = (poly2, y0, y1) => { let u = 0;
+    for (const e of edges(poly2)) { const [ax, az] = e.a, [bx, bz] = e.b;
+      const v = [[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], uv = [[u / 8, y0 / 18], [(u + e.l) / 8, y0 / 18], [(u + e.l) / 8, y1 / 18], [u / 8, y1 / 18]];
+      for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...v[k]); U.push(...uv[k]); N.push(e.nx, 0, e.nz); } u += e.l; }
+    for (let n = 1; n < poly2.length - 1; n++) for (const p of [poly2[0], poly2[n + 1], poly2[n]]) R.push(p[0], y1, p[1]);
   };
-  box(x0, x1, z0, z1, 0, 31.5);                              // 포디움(상업)
-  box(x0 + 6, x1 - 6, z0 + 6, z1 - 6, 31.5, 90);             // 오피스 타워
-  box(x0 + 10, x1 - 10, z0 + 10, z1 - 10, 90, 97.2);         // 호텔 크라운
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+  const tower = inset(poly, 6), crown = inset(poly, 10);
+  prism(poly, 0, 31.5);       // 포디움(상업)
+  prism(tower, 31.5, 90);     // 오피스 타워
+  prism(crown, 90, 97.2);     // 호텔 크라운
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   const gr = new THREE.BufferGeometry(); gr.setAttribute('position', new THREE.Float32BufferAttribute(R, 3)); gr.computeVertexNormals();
   oneGroup = new THREE.Group(); oneGroup.name = 'ONE';
   const m1 = new THREE.Mesh(g, mat); m1.castShadow = m1.receiveShadow = true; m1.material.side = THREE.DoubleSide; oneGroup.add(m1);
   const m2 = new THREE.Mesh(gr, roofMat); m2.material.side = THREE.DoubleSide; m2.receiveShadow = true; oneGroup.add(m2);
-  // 포디움 옥상 녹화 테라스(가장자리 식재)
+  const along = (e, s, y, o, geo2, m) => { const b = new THREE.Mesh(geo2, m); b.position.set(e.a[0] + e.tx * s + e.nx * o, y, e.a[1] + e.tz * s + e.nz * o); b.rotation.y = Math.atan2(e.nx, e.nz); return b; };
+  // 포디움 옥상 가장자리 녹화 + 1층 유리 캐노피
   const green = new THREE.MeshStandardMaterial({ color: 0x3f6b2f, roughness: 1 });
-  for (const [ax, az, bx, bz] of [[x0 + .8, z0 + .8, x1 - .8, z0 + 2.6], [x0 + .8, z1 - 2.6, x1 - .8, z1 - .8], [x0 + .8, z0 + .8, x0 + 2.6, z1 - .8], [x1 - 2.6, z0 + .8, x1 - .8, z1 - .8]]) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(bx - ax, 1.1, bz - az), green); b.position.set((ax + bx) / 2, 31.5 + .55, (az + bz) / 2); oneGroup.add(b); }
-  // 1층 유리 캐노피
   const can = new THREE.MeshStandardMaterial({ color: 0xdfe4e8, roughness: .2, metalness: .6 });
-  for (const [cx, cz, w, d] of [[(x0 + x1) / 2, z0 - 1.2, x1 - x0, 2.4], [(x0 + x1) / 2, z1 + 1.2, x1 - x0, 2.4], [x0 - 1.2, (z0 + z1) / 2, 2.4, z1 - z0], [x1 + 1.2, (z0 + z1) / 2, 2.4, z1 - z0]]) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, .25, d), can); b.position.set(cx, 4.6, cz); b.castShadow = true; oneGroup.add(b); }
-  // 사인 "ONE FUKUOKA BLDG." (타워 상부, 4면)
-  const sc = document.createElement('canvas'); sc.width = 1024; sc.height = 128; const sg = sc.getContext('2d'); sg.fillStyle = '#ffffff'; sg.font = '700 84px Archivo, Helvetica, Arial, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText('ONE FUKUOKA BLDG.', 512, 66);
-  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
-  const sm = new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false });
-  const tw = [x0 + 6, x1 - 6, z0 + 6, z1 - 6];
-  for (const [cx, cz, ry, w] of [[(tw[0] + tw[1]) / 2, tw[3] + .9, 0, tw[1] - tw[0]], [(tw[0] + tw[1]) / 2, tw[2] - .9, Math.PI, tw[1] - tw[0]], [tw[1] + .9, (tw[2] + tw[3]) / 2, Math.PI / 2, tw[3] - tw[2]], [tw[0] - .9, (tw[2] + tw[3]) / 2, -Math.PI / 2, tw[3] - tw[2]]]) {
-    const sw = Math.min(w * .8, 34); const pl = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw / 8), sm); pl.position.set(cx, 86, cz); pl.rotation.y = ry; oneGroup.add(pl); }
+  for (const e of edges(poly)) { if (e.l < 3) continue;
+    oneGroup.add(along(e, e.l / 2, 31.5 + .55, -1.7, new THREE.BoxGeometry(Math.max(1, e.l - 4), 1.1, 1.8), green));
+    const cn = along(e, e.l / 2, 4.6, 1.2, new THREE.BoxGeometry(e.l, .25, 2.4), can); cn.castShadow = true; oneGroup.add(cn); }
   // 타워 세로 흰 핀(1.8m 간격) — 실제 ONE의 수직 루버 리듬
-  { const fx0 = x0 + 6, fx1 = x1 - 6, fz0 = z0 + 6, fz1 = z1 - 6, sp = 1.8, fh = 90 - 31.5; const pos = [];
-    for (let x = fx0 + sp / 2; x < fx1; x += sp) { pos.push([x, fz1 + .35, 0], [x, fz0 - .35, 0]); }
-    for (let z = fz0 + sp / 2; z < fz1; z += sp) { pos.push([fx1 + .35, z, 1], [fx0 - .35, z, 1]); }
-    const fin = new THREE.InstancedMesh(new THREE.BoxGeometry(.22, fh, .7), new THREE.MeshStandardMaterial({ color: 0xf2f3f1, roughness: .55, metalness: .1 }), pos.length);
+  { const sp = 1.8, fh = 90 - 31.5, list = [];
+    for (const e of edges(tower)) for (let s = sp / 2; s < e.l; s += sp) list.push([e, s]);
+    const fin = new THREE.InstancedMesh(new THREE.BoxGeometry(.22, fh, .7), new THREE.MeshStandardMaterial({ color: 0xf2f3f1, roughness: .55, metalness: .1 }), list.length);
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0);
-    pos.forEach(([a, b, r], i) => { Q.setFromAxisAngle(up, r ? Math.PI / 2 : 0); M.compose(new THREE.Vector3(a, 31.5 + fh / 2, b), Q, S); fin.setMatrixAt(i, M); });
-    fin.castShadow = true; oneGroup.add(fin);
-  }
+    list.forEach(([e, s], n) => { Q.setFromAxisAngle(up, Math.atan2(e.nx, e.nz)); M.compose(new THREE.Vector3(e.a[0] + e.tx * s + e.nx * .35, 31.5 + fh / 2, e.a[1] + e.tz * s + e.nz * .35), Q, S); fin.setMatrixAt(n, M); });
+    fin.castShadow = true; oneGroup.add(fin); }
+  // 사인 "ONE FUKUOKA BLDG." — 크라운(90~97m) 둘레, 어두운 띠 위 흰 글씨(핀에 묻히지 않게)
+  const sc = document.createElement('canvas'); sc.width = 1024; sc.height = 128; const sg = sc.getContext('2d'); sg.fillStyle = '#1c1f22'; sg.fillRect(0, 0, 1024, 128); sg.fillStyle = '#ffffff'; sg.font = '700 80px Archivo, Helvetica, Arial, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText('ONE FUKUOKA BLDG.', 512, 66);
+  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; st.anisotropy = 8;
+  const sm = new THREE.MeshStandardMaterial({ map: st, emissiveMap: st, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.1 : .1, roughness: .6 }); (world.signMats = world.signMats || []).push(sm);
+  for (const e of edges(crown).sort((a, b) => b.l - a.l).slice(0, 4)) { const w = Math.min(e.l * .85, 36); oneGroup.add(along(e, e.l / 2, 93.6, .12, new THREE.PlaneGeometry(w, w / 8), sm)); }
   scene.add(oneGroup);
   world.oneMat = mat;
   const addCol = () => { try { if (!tileGroups.includes(oneGroup)) tileGroups.push(oneGroup); } catch (e) { setTimeout(addCol, 1500); } }; addCol(); // 충돌
-  console.log('ONE FUKUOKA', (x1 - x0).toFixed(0), (z1 - z0).toFixed(0));
+  console.log('ONE FUKUOKA', poly.length, 'verts', area(poly).toFixed(0), 'm2', 'roadHits', roadHits);
 }
 function buildHakataStation() {
   // JR 하카타시티 서쪽(하카타구치) 파사드 — PLATEAU 측정치: z -255~-55에서 x -1215→-1224, 높이 56.2m
