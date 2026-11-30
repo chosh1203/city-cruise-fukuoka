@@ -487,7 +487,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   vec3 glow = warm * fGlass * (fLit * .32 + shopLit * .42) * inner + diffuseColor.rgb * fSign * (1.2 + 1.4 * neon);
   float k = floor(h11(vBid + 19.0) * 4.0);
   vec3 neonC = k < 1.0 ? vec3(1.0,.25,.55) : k < 2.0 ? vec3(.2,.8,1.0) : k < 3.0 ? vec3(1.0,.55,.15) : vec3(.75,.35,1.0);
-  float vs = neon * fWall * (1.0 - fShop) * step(fract(dot(vWPos.xz, fTan) / 9.0), .09) * step(vWPos.y, 22.0) * step(.4, h11(vBid * 3.1 + 2.0));
+  float vs = neon * fWall * (1.0 - fShop) * step(fract(dot(vWPos.xz, fTan) / 9.0), .09) * step(vWPos.y, 22.0) * step(.65, h11(vBid * 3.1 + 2.0));
   glow += neonC * vs * 1.6;
   totalEmissiveRadiance += uNight * glow + (1.0 - uNight) * fGlass * fShop * vec3(.05, .05, .045);
   }`);
@@ -657,9 +657,9 @@ crossMat.onBeforeCompile = sh => {
 // 물
 const waterMat = new THREE.MeshStandardMaterial({ color: 0x1f3b3f, roughness: .06, metalness: .15 });
 waterMat.onBeforeCompile = sh => {
-  sh.uniforms.uTime = timeU;
+  sh.uniforms.uTime = timeU; sh.uniforms.uNight = facadeUniforms.uNight;
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWW = (modelMatrix*vec4(position,1.)).xyz;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; varying vec3 vWW;')
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uNight; varying vec3 vWW; vec2 gW = vec2(0.0);')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec2 p = vWW.xz; float t = uTime;
     vec2 g = vec2(0.0);
@@ -670,8 +670,13 @@ waterMat.onBeforeCompile = sh => {
     g += vec2(-.83, -.55) * cos(dot(p, vec2(-.83, -.55)) * 2.3 + t * 1.6 + sin(p.x * .05) * 3.0) * .25;
     g += vec2(.6, -.8) * cos(dot(p, vec2(.6, -.8)) * 4.7 + t * 3.1 + sin(p.y * .07) * 4.0) * .14;
     g += vec2(-.1, .99) * cos(dot(p, vec2(-.1, .99)) * 11.0 + t * 5.0) * .05;
-    vec3 nw = normalize(vec3(-g.x * .16, 1.0, -g.y * .16));
-    normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`);
+    gW = g; vec3 nw = normalize(vec3(-g.x * .16, 1.0, -g.y * .16));
+    normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec2 q = vWW.xz * vec2(.11, .03); vec2 ci = floor(q); float n1 = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), n2 = fract(n1 * 17.13);
+    vec3 lc = n2 < .6 ? vec3(1.0, .72, .42) : n2 < .8 ? vec3(.35, .8, 1.0) : vec3(1.0, .35, .6);
+    float streak = step(.62, n1) * (1.0 - smoothstep(.15, .5, abs(fract(q.x) - .5))) * (.55 + .45 * cos(gW.x * 9.0 + gW.y * 7.0 + uTime * 2.0));
+    totalEmissiveRadiance += uNight * (lc * streak * .55 + vec3(.012, .02, .03)); }`);
 };
 // 수면 구멍용 스텐실 마스크
 const stencilMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
@@ -712,6 +717,7 @@ function buildModels() {
   // 전봇대: 콘크리트 기둥 + 완금 2개 + (변압기)
   MODELS.pole = mergeGeoms([[new THREE.CylinderGeometry(.13, .19, 12, 10), MT(0, 6, 0)]]);
   MODELS.arms = mergeGeoms([[new THREE.BoxGeometry(1.8, .1, .1), MT(0, 11.2, 0)], [new THREE.BoxGeometry(1.4, .09, .09), MT(0, 10.3, 0)], [new THREE.BoxGeometry(.5, .5, .06), MT(0, 2.6, .16)]]);
+  MODELS.poleLamp = mergeGeoms([[new THREE.BoxGeometry(1.0, .05, .05), MT(-.5, 6.9, 0)], [new THREE.BoxGeometry(.5, .1, .2), MT(-1.0, 6.82, 0)]]);
   MODELS.trans = mergeGeoms([[new THREE.CylinderGeometry(.3, .3, .95, 12), MT(.42, 8.6, 0)], [new THREE.CylinderGeometry(.26, .26, .8, 12), MT(-.42, 8.5, 0)]]);
   // 가로수: 줄기 + 덩어리 수관
   MODELS.trunk = mergeGeoms([[new THREE.CylinderGeometry(.11, .17, 3.4, 7), MT(0, 1.7, 0)], [new THREE.CylinderGeometry(.06, .08, 1.6, 5), MT(.35, 3.6, 0, 0, 0, -.6)], [new THREE.CylinderGeometry(.06, .08, 1.5, 5), MT(-.3, 3.5, .1, 0, 0, .6)]]);
@@ -913,7 +919,7 @@ async function buildWorld(waterRings) {
         const [x, z, l] = at(v);
         const px = x + l[0] * (r.hw + .3) * sgn, pz = z + l[1] * (r.hw + .3) * sgn;
         const m = lmAt(px, pz); if (m & 5) { prev = null; continue; }
-        const it = { x: px, z: pz, ry: Math.atan2(l[2], l[3]), t: R() < .3 };
+        const it = { x: px, z: pz, ry: Math.atan2(l[2], l[3]) + (sgn < 0 ? Math.PI : 0), t: R() < .3, sg: sgn };
         poleItems.push(it); addCollider(px, pz, .22);
         if (prev && Math.hypot(prev.x - px, prev.z - pz) < 45) wires.push([prev, it]);
         prev = it;
@@ -973,6 +979,31 @@ async function buildWorld(waterRings) {
     if (pp.length) scene.add(meshFromTris(pp, pitchMat, 0, .035)); }
   for (let i = 0; i < O.trees.length; i += 2) treeItems.push({ x: O.trees[i], z: O.trees[i + 1], kind: 1 });
   for (const row of O.rows) for (let k = 1; k < row.length; k++) { const a = row[k - 1], b = row[k]; const d = Math.hypot(X(b) - X(a), Z(b) - Z(a)); for (let t = 0; t < d; t += 8) treeItems.push({ x: X(a) + (X(b) - X(a)) * t / d, z: Z(a) + (Z(b) - Z(a)) * t / d, kind: 1 }); }
+  // ---------- 나카스 야타이(포장마차) 거리: 실제 위치(POI) 주변 강변 도로를 따라 배치
+  { const poi = POIS.find(p => p.id === 'yatai');
+    if (poi) { let best = null;
+      roads.forEach((r, ri) => { if (r.c > 6) return; for (const ni of r.n) { const d = Math.hypot(X(ni) - poi.pos.x, Z(ni) - poi.pos.z); if (!best || d < best.d) best = { d, ri }; } });
+      if (best && best.d < 60) {
+        const r = roads[best.ri]; const p = r.n.map(i => [X(i), Z(i)]); const v = [0]; for (let i = 1; i < p.length; i++) v.push(v[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+        let s0 = 0, bd = 1e9; for (let t = 0; t <= v[v.length - 1]; t += 2) { let i = 1; while (i < v.length - 1 && v[i] < t) i++; const k = (t - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]); const x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, z = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k; const d = Math.hypot(x - poi.pos.x, z - poi.pos.z); if (d < bd) { bd = d; s0 = t; } }
+        const cand = { 1: [], '-1': [] };
+        for (let t = s0 - 50; t <= s0 + 50; t += 7.5) { if (t < 0 || t > v[v.length - 1]) continue; let i = 1; while (i < v.length - 1 && v[i] < t) i++; const k = (t - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]);
+          const a = p[i - 1], b = p[i]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+          for (const sgn of [1, -1]) { const off = r.hw + 2.0; const x = a[0] + (b[0] - a[0]) * k + tz * off * sgn, z = a[1] + (b[1] - a[1]) * k - tx * off * sgn; const m = lmAt(x, z); if ((m & 4) || ((m & 1) && !(m & 2))) continue; cand[sgn].push({ x, z, ry: Math.atan2(-tz * sgn, tx * sgn) }); } }
+        const stalls = cand[1].length >= cand['-1'].length ? cand[1] : cand['-1'];
+        for (const st of stalls) addCollider(st.x, st.z, 1.4);
+        if (stalls.length) {
+          const cart = mergeGeoms([[new THREE.BoxGeometry(2.6, .95, 1.6), MT(0, .55, 0)], [new THREE.BoxGeometry(2.9, .06, 2.4), MT(0, 2.25, .2)], ...[[-1.35, -.7], [1.35, -.7], [-1.35, 1.3], [1.35, 1.3]].map(([x, z]) => [new THREE.BoxGeometry(.08, 2.2, .08), MT(x, 1.1, z)]), [new THREE.BoxGeometry(2.4, .45, .3), MT(0, .23, 1.5)]]);
+          const noren = mergeGeoms([[new THREE.BoxGeometry(2.8, .55, .02), MT(0, 1.95, 1.4)], [new THREE.BoxGeometry(.02, .55, 2.0), MT(-1.4, 1.95, .4)], [new THREE.BoxGeometry(.02, .55, 2.0), MT(1.4, 1.95, .4)]]);
+          const lantern = mergeGeoms([[new THREE.SphereGeometry(.2, 10, 8).scale(1, 1.3, 1), MT(-1.1, 1.55, 1.45)], [new THREE.SphereGeometry(.2, 10, 8).scale(1, 1.3, 1), MT(1.1, 1.55, 1.45)]]);
+          scatter(cart, new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: .8 }), stalls, { cull: 500 });
+          scatter(noren, new THREE.MeshStandardMaterial({ color: 0xb4282a, roughness: .9, side: THREE.DoubleSide }), stalls, { cull: 500 });
+          world.lanternMat = new THREE.MeshStandardMaterial({ color: 0xd8402a, emissive: 0xff5a2a, emissiveIntensity: .3, roughness: .6 });
+          scatter(lantern, world.lanternMat, stalls, { cull: 700 });
+          world.yatai = stalls;
+        }
+      }
+    } }
   // ---------- 인스턴스 배치
   const TREE_COL = [[0x4f6b33, 0x5d7a3a, 0x6b8442], [0x3f5a2c, 0x4a6632, 0x56713a], [0xc9a23a, 0xb98f2e, 0x7a8a3c]]; // 0 느티 1 녹나무 2 은행(가을)
   const trunks = [], crowns = [];
@@ -992,6 +1023,7 @@ async function buildWorld(waterRings) {
   scatter(MODELS.pole, poleConc, poleItems, { cull: 480 });
   scatter(MODELS.arms, darkMetal, poleItems, { cull: 300 });
   scatter(MODELS.trans, greyMetal, poleItems.filter(p => p.t), { cull: 300 });
+  const pl = poleItems.filter((p, i) => i % 2 === 0); pl.forEach(p => p.lamp = true); scatter(MODELS.poleLamp, world.lampsMat, pl, { cull: 400 });
   // 전선 (현수선)
   { const pos = [];
     for (const [a, b] of wires) {
@@ -1251,13 +1283,14 @@ function pointInRing(x, z, ring) { let c = false; for (let i = 0, j = ring.lengt
 // 신호 주기: 그룹0 청(0-9) 황(9-12) 적(12-24) / 그룹1 반대
 let sigPhaseLast = -1;
 const lampLights = [];
-for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffd29a, 0, 26, 1.6); scene.add(l); lampLights.push(l); }
+for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffd29a, 0, 26, 1.6); scene.add(l); lampLights.push(l); }
 function updateLampLights(cx, cz, night) {
   const items = world.props.lampItems; if (!items) return;
   const best = [];
-  for (const it of items) { const dx = it.x - cx, dz = it.z - cz, d = dx * dx + dz * dz; if (d > 14400) continue; best.push([d, it]); }
+  for (const it of items) { const dx = it.x - cx, dz = it.z - cz, d = dx * dx + dz * dz; if (d > 14400) continue; best.push([d, it, 0]); }
+  for (const it of world.props.poleItems) { if (!it.lamp) continue; const dx = it.x - cx, dz = it.z - cz, d = dx * dx + dz * dz; if (d > 6400) continue; best.push([d, it, 1]); }
   best.sort((a, b) => a[0] - b[0]);
-  lampLights.forEach((l, i) => { const b = best[i]; if (!b || night < .5) { l.intensity = 0; return; } const it = b[1]; l.position.set(it.x + Math.sin(it.ry) * 1.85, 7.4, it.z + Math.cos(it.ry) * 1.85); l.intensity = 95; });
+  lampLights.forEach((l, i) => { const b = best[i]; if (!b || night < .5) { l.intensity = 0; return; } const it = b[1]; if (b[2]) { l.position.set(it.x - Math.cos(it.ry) * 1.0, 6.5, it.z + Math.sin(it.ry) * 1.0); l.intensity = 45; } else { l.position.set(it.x + Math.sin(it.ry) * 1.85, 7.4, it.z + Math.cos(it.ry) * 1.85); l.intensity = 95; } });
 }
 const SIG_ON = [new THREE.Color(0x19e3b5), new THREE.Color(0xffb300), new THREE.Color(0xff2a1a)], SIG_OFF = new THREE.Color(0x1a1c1f);
 function updateSignals(t) {
@@ -1577,6 +1610,7 @@ function applyEnv() {
   world.wetU.value = wxIdx === 2 ? 1 : 0;
   if (world.lampsMat) world.lampsMat.emissiveIntensity = t.night > .5 ? 2.5 : t.night > 0 ? 1.2 : 0;
   if (world.vendFront) world.vendFront.emissiveIntensity = t.night ? 1.1 : .15;
+  if (world.lanternMat) world.lanternMat.emissiveIntensity = t.night ? 3 : .3;
   if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
 }
 // 야간: 건물 텍스처를 어둡게 하고 창문 불빛처럼 따뜻한 자체발광을 섞는다
