@@ -421,7 +421,7 @@ const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   if (vWPos.y > uTop) discard;
-  if (uTop < 1e4) { for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vWPos.xz, uLM[i].xy) < uLM[i].z * .85) discard; } }
+  if (uTop < 1e4) { for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vWPos.xz, uLM[i].xy) < uLM[i].z * .9 && vWPos.y > 3.0) discard; } }
   {
   float wall = 1.0 - smoothstep(.45,.7,abs(vWNrm.y)); fWall = wall;
   vec2 nn = normalize(vWNrm.xz + vec2(1e-5));
@@ -1409,7 +1409,7 @@ async function initGoogle() {
     s.traverse(o => {
       if (!o.isMesh) return;
       const old = o.material; const m = new THREE.MeshBasicMaterial({ map: old.map || null, color: googleColor() }); m.map && (m.map.colorSpace = THREE.SRGBColorSpace);
-      m.onBeforeCompile = sh => { sh.uniforms.uCut = googleCut; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGY = (modelMatrix * vec4(position, 1.0)).y;'); sh.uniforms.uLM = lmZones; sh.vertexShader = sh.vertexShader.replace('varying float vGY;', 'varying float vGY; varying vec2 vGXZ;').replace('vGY = (modelMatrix * vec4(position, 1.0)).y;', 'vec4 gw = modelMatrix * vec4(position, 1.0); vGY = gw.y; vGXZ = gw.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut; uniform vec4 uLM[10]; varying float vGY; varying vec2 vGXZ;').replace('void main() {', 'void main() {\n bool inLM = false; for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vGXZ, uLM[i].xy) < uLM[i].z) inLM = true; }\n if (vGY < uCut && !inLM) discard;'); };
+      m.onBeforeCompile = sh => { sh.uniforms.uCut = googleCut; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGY = (modelMatrix * vec4(position, 1.0)).y;'); sh.uniforms.uLM = lmZones; sh.vertexShader = sh.vertexShader.replace('varying float vGY;', 'varying float vGY; varying vec2 vGXZ;').replace('vGY = (modelMatrix * vec4(position, 1.0)).y;', 'vec4 gw = modelMatrix * vec4(position, 1.0); vGY = gw.y; vGXZ = gw.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut; uniform vec4 uLM[10]; varying float vGY; varying vec2 vGXZ;').replace('void main() {', 'void main() {\n bool inLM = false; for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vGXZ, uLM[i].xy) < uLM[i].z) inLM = true; }\n if (vGY < (inLM ? 2.6 : uCut)) discard;'); };
       m.customProgramCacheKey = () => 'gcut';
       o.material = m; google.mats.push(m); old.dispose && old.dispose();
       o.castShadow = false; o.receiveShadow = false;
