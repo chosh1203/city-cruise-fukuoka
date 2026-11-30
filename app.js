@@ -96,7 +96,7 @@ const POIS = [
    todo:['장식 야마카사(가마) 관람','하카타 역사관 방문','카와바타 상점가 산책'],
    addr:'福岡市博多区上川端町1-41', hours:'4:00–22:00 경내', url:'' },
  { id:'canal', area:'NAKASU', ko:'캐널시티 하카타', ja:'キャナルシティ博多', en:'Canal City Hakata', lat:33.589672, lon:130.411141, r:80,
-   photo:'',
+   photo:TH('9/9f','Canal_City_Hakata_2011.jpg'),
    desc:'건물 사이로 인공 운하가 흐르는 대형 복합 상업시설. 쇼핑, 극장, 호텔, 라멘 스타디움이 모여 있고 운하 분수 쇼가 열립니다.',
    todo:['운하 분수 쇼 관람','라멘 스타디움에서 전국 라멘 비교','쇼핑과 영화관'],
    addr:'福岡市博多区住吉1-2', hours:'10:00–21:00 (매장별 상이)', url:'https://canalcity.co.jp/' },
@@ -500,7 +500,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
         fNrmT = vec3((leaf2 - .5) * 1.4, (leaf - .5) * 1.4, 1.0) * (1.0 - ledge * (1.0 - over)) + vec3(0., 0., 1.) * ledge * (1.0 - over); }
       else { alb = mix(vec3(.5, .54, .57), glassC, grid); fGlass = grid * wall; } }
     else if (lmS == 2) { float band = mod(floor(y / 5.0 + h11(vBid) * 3.0), 4.0);
-      vec3 cc = band < 1.0 ? vec3(.62, .25, .17) : band < 2.0 ? vec3(.25, .25, .46) : band < 3.0 ? vec3(.8, .57, .24) : vec3(.56, .21, .3);
+      vec3 cc = band < 1.0 ? vec3(.5, .19, .12) : band < 2.0 ? vec3(.17, .16, .33) : band < 3.0 ? vec3(.66, .46, .15) : vec3(.38, .14, .21); cc *= .9 + .2 * fbm3(vWPos * .7);
       float win = step(.72, fract(y / 2.5)) * step(.1, fract(u / 2.2)); alb = mix(cc, glassC * .8, win * .7); fGlass = win * .6 * wall; }
     else if (lmS == 3) { alb = mix(vec3(.52, .57, .62), glassC, grid); fGlass = grid * wall; }
     else if (lmS == 4) { float pnl = step(.08, fract(u / 1.2)) * step(.04, fract(y / 4.0)); alb = mix(vec3(.78, .78, .76), vec3(.95, .95, .93), pnl); fGlass = 0.0; }
