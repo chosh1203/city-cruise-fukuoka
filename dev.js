@@ -390,7 +390,8 @@ function buildTextures() {
 
 // ------------------------------------------------------------ facade material (텍스처 맵핑)
 // PLATEAU LOD2 실제 형태에 벽면 접선 기준 UV를 만들어 외벽 아틀라스를 입힌다. 1층(0~4.5m)은 상가, 지붕은 콘크리트.
-const facadeUniforms = { uNight: { value: 0 }, uNeon: { value: new THREE.Vector4() }, uTime: { value: 0 } };
+const facadeUniforms = { uNight: { value: 0 }, uNeon: { value: new THREE.Vector4() }, uTime: { value: 0 }, uTop: { value: 1e5 } };
+const googleCut = { value: -1e5 };
 { // 나카스 네온 구역 (로컬 좌표 박스)
   const a = geo(33.5958, 130.4038), b = geo(33.5895, 130.4092);
   facadeUniforms.uNeon.value.set(Math.min(a.x, b.x), Math.max(a.x, b.x), Math.min(a.z, b.z), Math.max(a.z, b.z));
@@ -402,14 +403,14 @@ function makeFacadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 });
   const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uSeed: { value: seed },
+    Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;\nvarying float vBH;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uNight; uniform float uSeed; uniform vec4 uNeon;
+uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop;
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
 varying vec3 vWPos; varying vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
@@ -417,6 +418,7 @@ const vec2 SW[8] = vec2[8](${SW_GLSL});
 const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4, 7, 6); const int ST_LO[5] = int[5](2, 3, 5, 5, 7);
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+  if (vWPos.y > uTop) discard;
   {
   float wall = 1.0 - smoothstep(.45,.7,abs(vWNrm.y)); fWall = wall;
   vec2 nn = normalize(vWNrm.xz + vec2(1e-5));
@@ -532,7 +534,6 @@ for (const url of TILESETS) {
         }
       } catch (e) {}
       o.material = makeFacadeMaterial();
-      if (typeof google !== 'undefined' && google.on) o.visible = false;
       try { o.geometry.computeBoundsTree(); } catch (e) {}
       colliders.push(o);
     });
@@ -1386,9 +1387,9 @@ function buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone) {
 }
 
 // ------------------------------------------------------------ 실사 모드: Google Photorealistic 3D Tiles (Cesium ion)
-const google = { tiles: null, meshes: [], on: false, mats: [] };
+const google = { tiles: null, meshes: [], on: false, mats: [], base: 1.1 };
 let gOffY = 0;
-function dynY() { return google.on ? groundY : 0; }
+function dynY() { return 0; }
 async function initGoogle() {
   let cfg = null; try { cfg = await (await fetch('config.json', { cache: 'no-store' })).json(); } catch (e) { return; }
   const tok = (cfg && cfg.cesiumIonToken || '').trim(); if (!tok || tok.startsWith('PASTE')) return;
@@ -1404,6 +1405,8 @@ async function initGoogle() {
     s.traverse(o => {
       if (!o.isMesh) return;
       const old = o.material; const m = new THREE.MeshBasicMaterial({ map: old.map || null, color: googleColor() }); m.map && (m.map.colorSpace = THREE.SRGBColorSpace);
+      m.onBeforeCompile = sh => { sh.uniforms.uCut = googleCut; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGY = (modelMatrix * vec4(position, 1.0)).y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut; varying float vGY;').replace('void main() {', 'void main() {\n if (vGY < uCut) discard;'); };
+      m.customProgramCacheKey = () => 'gcut';
       o.material = m; google.mats.push(m); old.dispose && old.dispose();
       o.castShadow = false; o.receiveShadow = false;
       try { o.geometry.computeBoundsTree(); } catch (e) {}
@@ -1418,16 +1421,13 @@ async function initGoogle() {
   console.log('google 3D tiles on');
 }
 function toast(msg) { let d = $('cctoast'); if (!d) { d = document.createElement('div'); d.id = 'cctoast'; d.style.cssText = 'position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:60;padding:10px 18px;background:rgba(11,13,16,.82);color:#f3f1ec;font:600 13px Pretendard,sans-serif;letter-spacing:.04em;border-left:3px solid #ff6a2b;transition:opacity .4s;pointer-events:none'; document.body.appendChild(d); } d.textContent = msg; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(() => d.style.opacity = 0, 2200); }
+const GCUT = 6.5; // 이 높이(m) 아래는 자체 거리 모델, 위는 실사 건물
 function setGoogle(on) {
   if (!google.tiles) return;
   google.on = on; google.tiles.group.visible = on;
-  // 실사 모드: 건물·지면·나무·강은 실사 데이터, 차선·횡단보도·신호·표지·가로등은 선명한 자체 모델을 위에 얹는다
-  groundGroup.visible = !on;
-  cityGroup.traverse(o => { const k = o.userData && o.userData.kind; if (k === 'tree' || k === 'grass' || k === 'water') o.visible = !on; });
-  for (const ts of tilesets) ts.group.traverse(o => { if (o.isMesh) o.visible = !on; });
-  if (!on) { groundY = 0; cityGroup.position.y = 0; }
+  googleCut.value = on ? GCUT + google.base : -1e5;
+  facadeUniforms.uTop.value = on ? googleCut.value + .4 : 1e5;
   if ($('gattr')) $('gattr').style.display = on ? 'block' : 'none';
-  world.chunks.forEach(im => { if (im.userData.kind === 'tree') im.userData.hide = on; });
 }
 function googleColor() { const n = cur.night; return new THREE.Color().setRGB(1 - .78 * n, 1 - .76 * n, 1 - .66 * n).multiplyScalar(TIMES[timeIdx].name === 'SUNSET' ? .92 : 1); }
 const gRay = new THREE.Raycaster(); gRay.firstHitOnly = true;
@@ -1662,7 +1662,7 @@ function buildWaterMeshes() {
   const uv = []; for (let i = 0; i < wall.length; i += 3) uv.push((wall[i] + wall[i + 2]) / 3, wall[i + 1] / 3); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const wm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: TEX.concrete, color: 0x9d9a93, roughness: .95, side: THREE.DoubleSide })); wm.receiveShadow = true; wm.userData.kind = 'water'; cityGroup.add(wm);
 }
-Promise.all([loadRoads(), loadWater()]).then(() => { buildWaterMask(); buildWaterMeshes(); return buildWorld(true); }).catch(e => { console.error('world', e); world.ready = true; });
+Promise.all([loadRoads(), loadWater()]).then(() => { buildWaterMask(); buildWaterMeshes(); return buildWorld(true); }).then(() => { if (google.tiles) setGoogle(google.on); }).catch(e => { console.error('world', e); world.ready = true; });
 
 
 // ------------------------------------------------------------ car
@@ -2253,8 +2253,8 @@ function loop() {
   }
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
-  if (google.tiles) { google.tiles.update(); if (state.driving) updateGoogleGround(state.x, state.z); if (frame % 120 === 0) updateGoogleAttr(); }
-  signGroup.position.y = dynY(); cityGroup.position.y = google.on ? groundY + .1 : 0;
+  if (google.tiles) { google.tiles.update(); if (frame % 120 === 0) updateGoogleAttr(); }
+  signGroup.position.y = 0;
   timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; im.visible = !im.userData.hide && Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z) - bs.radius < im.userData.cull; } }
@@ -2278,4 +2278,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, google };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, google, googleCut, facadeUniforms, setGoogle };
