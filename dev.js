@@ -441,7 +441,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   vec4 tc; vec3 tnm;
   if (y < GF) {
     vec2 mc = vec2(u / 6.0, y / 4.5);
-    float sr = h11(floor(mc.x) * 1.7 + vBid * 1.3); float s = 3.0; if (sr < .95) { int k6 = int(floor(sr / .95 * 5.999)); s = float(k6 < 3 ? k6 : k6 + 1); }
+    float sr = h11(floor(mc.x) * 1.7 + vBid * 1.3); int k6 = int(floor(sr * 5.999)); float s = float(k6 < 3 ? k6 : k6 + 1);
     vec2 so = vec2(mod(s, 4.0) * .25, floor(s / 4.0) * .5);
     vec2 lc = clamp(fract(mc), .003, .997);
     vec2 uv = so + vec2(lc.x, 1.0 - lc.y) * vec2(.25, .5);
@@ -1629,6 +1629,21 @@ const TYPE_STYLE = {
   default: [{ bg: '#ffffff', fg: '#1a1a1a' }, { bg: '#1f2a36', fg: '#ffffff' }, { bg: '#f4f0e6', fg: '#2a2a2a' }],
 };
 function enToXZ(e, n) { return [o0.x + E_DIR.x * e + N_DIR.x * n, o0.z + E_DIR.z * e + N_DIR.z * n]; }
+const signRecs = [];
+const sRay = new THREE.Raycaster(); sRay.firstHitOnly = true;
+function adjustSigns(cx, cz) { // 근처 간판을 실제 PLATEAU 벽면에 붙인다 (GSI 외곽선과의 오차 보정)
+  if (!signRecs.length || !colliders.length) return;
+  let n = 0;
+  for (const r of signRecs) {
+    if (r.done || Math.abs(r.x - cx) > 170 || Math.abs(r.z - cz) > 170) continue;
+    sRay.set(new THREE.Vector3(r.x + r.nx * 6, r.y, r.z + r.nz * 6), new THREE.Vector3(-r.nx, 0, -r.nz)); sRay.far = 14;
+    const h = sRay.intersectObjects(tileGroups, true)[0];
+    r.tries = (r.tries || 0) + 1; if (h || r.tries > 4) r.done = true;
+    if (h) { const d = 6 - h.distance - .09; // 양수 = 바깥으로 이동
+      for (const [g, a, b] of r.parts) { const P = g.attributes.position; for (let i = a; i < b; i++) P.setXYZ(i, P.getX(i) + r.nx * d, P.getY(i), P.getZ(i) + r.nz * d); P.needsUpdate = true; } }
+    if (++n > 40) break;
+  }
+}
 async function buildShopSigns() {
   let D; try { D = await (await fetch('data/shops.json')).json(); } catch (e) { console.warn('shops', e); return; }
   if (!bldgRings.length) return;
@@ -1696,13 +1711,14 @@ async function buildShopSigns() {
     const rx = nz, rz = -nx; // 벽을 바라보는 사람의 오른쪽
     const s = (tx * rx + tz * rz) >= 0 ? 1 : -1; const ux = tx * s, uz = tz * s;
     const P = [[cx - ux * w / 2, y - h / 2, cz - uz * w / 2], [cx + ux * w / 2, y - h / 2, cz + uz * w / 2], [cx + ux * w / 2, y + h / 2, cz + uz * w / 2], [cx - ux * w / 2, y + h / 2, cz - uz * w / 2]];
-    tex.a.quads.push({ P, uv: [[tex.u0, tex.v1], [tex.u1, tex.v1], [tex.u1, tex.v0], [tex.u0, tex.v0]], n: [nx, 0, nz] });
+    const rec = { x: cx, y, z: cz, nx, nz, done: false, parts: [] }; signRecs.push(rec);
+    tex.a.quads.push({ P, uv: [[tex.u0, tex.v1], [tex.u1, tex.v1], [tex.u1, tex.v0], [tex.u0, tex.v0]], n: [nx, 0, nz], rec });
     // 나카스 유흥가: 돌출 세로 간판 추가
     if (opt.vert) {
       const vt = drawSign(name.slice(0, 8), st); const vx = cx + nx * .7, vz = cz + nz * .7, vh = 2.4, vw = .5, vy = 5.2;
       // 세로 간판은 벽에 수직: 면의 법선 = 벽 접선(ux,uz), 텍스트는 아래로 흐르도록 uv 회전
       const Q = [[vx - nx * vw, vy - vh / 2, vz - nz * vw], [vx + nx * vw, vy - vh / 2, vz + nz * vw], [vx + nx * vw, vy + vh / 2, vz + nz * vw], [vx - nx * vw, vy + vh / 2, vz - nz * vw]];
-      vt.a.quads.push({ P: Q, uv: [[vt.u1, vt.v1], [vt.u1, vt.v0], [vt.u0, vt.v0], [vt.u0, vt.v1]], n: [ux, 0, uz], both: true });
+      vt.a.quads.push({ P: Q, uv: [[vt.u1, vt.v1], [vt.u1, vt.v0], [vt.u0, vt.v0], [vt.u0, vt.v1]], n: [ux, 0, uz], both: true, rec });
     }
     return true;
   };
@@ -1726,15 +1742,19 @@ async function buildShopSigns() {
   for (const A of atlases) {
     if (!A.quads.length) continue;
     const pos = [], uv = [], nrm = [];
+    const parts = [];
     for (const q of A.quads) {
+      const v0 = pos.length / 3;
       for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...q.P[k]); uv.push(...q.uv[k]); nrm.push(...q.n); }
       if (q.both) for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(...q.P[k]); uv.push(...q.uv[k]); nrm.push(-q.n[0], 0, -q.n[2]); }
+      if (q.rec) parts.push([q.rec, v0, pos.length / 3]);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
     const t = new THREE.CanvasTexture(A.c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .05, roughness: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
     world.signMats = world.signMats || []; world.signMats.push(m);
     const mesh = new THREE.Mesh(g, m); signGroup.add(mesh);
+    for (const [rec, a, b] of parts) rec.parts.push([g, a, b]);
   }
   if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = TIMES[timeIdx].night ? 1.1 : .05);
   console.log('shop signs', placed, 'atlases', atlases.length);
@@ -2528,6 +2548,7 @@ function loop() {
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
   if (google.tiles) { google.tiles.update(); if (frame % 120 === 0) updateGoogleAttr(); }
+  if (frame % 15 === 0) adjustSigns(camera.position.x, camera.position.z);
   signGroup.position.y = 0;
   timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
