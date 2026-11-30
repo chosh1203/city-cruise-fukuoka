@@ -1111,7 +1111,20 @@ async function buildWorld(waterRings) {
   }
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1 });
   const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, vertexColors: true });
-  scatter(MODELS.trunk, trunkMat, trunks, { cull: 420, kind: 'tree' }); scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 480, kind: 'tree' });
+  const oldTrees = [...scatter(MODELS.trunk, trunkMat, trunks, { cull: 420, kind: 'tree' }), ...scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 480, kind: 'tree' })];
+  new GLTFLoader().load('models/elm.glb', g => { // 실제 가로수 모델(느릅나무, 잎 알파카드)로 교체
+    try {
+      const T = normalizeCar(g.scene, { f: '+z', L: 1, H: 7.2 });
+      const items = crowns.map((c, i) => ({ x: c.x, z: c.z, ry: c.ry, s: trunks[i].s * (.85 + (i % 7) * .05), c: c.c }));
+      for (const o of oldTrees) { cityGroup.remove(o); const k = world.chunks.indexOf(o); if (k >= 0) world.chunks.splice(k, 1); }
+      T.parts.forEach(pt => {
+        const leaf = !!(pt.mat.map && (pt.mat.transparent || pt.mat.alphaTest > 0 || /leaf|leav|foli/i.test(pt.mat.name || '')));
+        if (leaf) { pt.mat.transparent = false; pt.mat.alphaTest = .45; pt.mat.side = THREE.DoubleSide; pt.mat.depthWrite = true; }
+        pt.mat.roughness = .9; pt.mat.metalness = 0;
+        scatter(pt.geo, pt.mat, leaf ? items.map(it => ({ ...it, c: new THREE.Color(it.c).lerp(new THREE.Color(0xffffff), .55).getHex() })) : items.map(it => ({ ...it, c: undefined })), { shadow: true, cull: leaf ? 380 : 340, kind: 'tree' });
+      });
+    } catch (e) { console.warn('elm', e); }
+  }, undefined, e => console.warn('elm load', e));
   scatter(MODELS.lampPole, greyMetal, lampItems, { cull: 520 });
   world.lampsMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: .4 });
   scatter(MODELS.lampHead, world.lampsMat, lampItems, { cull: 650 });
@@ -1368,7 +1381,7 @@ function normalizeCar(root, spec) {
   const bb = new THREE.Box3(); keep.forEach(i => bb.union(i.b));
   const ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
   const ax = spec.f[1], sg = spec.f[0] === '-' ? -1 : 1;
-  const len0 = ax === 'x' ? sz.x : sz.z, k = spec.L / len0;
+  const len0 = ax === 'x' ? sz.x : sz.z, k = spec.H ? spec.H / sz.y : spec.L / len0;
   const rotY = ax === 'x' ? (sg > 0 ? Math.PI / 2 : -Math.PI / 2) : (sg > 0 ? 0 : Math.PI);
   const N = new THREE.Matrix4().makeRotationY(rotY).premultiply(new THREE.Matrix4().makeScale(k, k, k));
   N.multiply(new THREE.Matrix4().makeTranslation(-ctr.x, -bb.min.y + .02, -ctr.z));
