@@ -358,7 +358,7 @@ function buildTextures() {
   TEX.asphalt = bakeTile(1024, (g, S, R) => { // 4m
     g.fillStyle = '#4a4c4f'; g.fillRect(0, 0, S, S);
     speckle(g, S, R, 60000, ['#3d3f42', '#57595c', '#606366', '#45474a', '#6b6c6e'], 2.2);
-    g.globalAlpha = .07; for (let i = 0; i < 30; i++) { g.fillStyle = R() > .5 ? '#000' : '#888'; g.beginPath(); g.ellipse(R() * S, R() * S, 40 + R() * 120, 20 + R() * 80, R() * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
+    g.globalAlpha = .025; for (let i = 0; i < 30; i++) { g.fillStyle = R() > .5 ? '#000' : '#888'; g.beginPath(); g.ellipse(R() * S, R() * S, 40 + R() * 120, 20 + R() * 80, R() * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
     g.strokeStyle = 'rgba(25,26,28,.5)'; g.lineWidth = 1.5; for (let i = 0; i < 5; i++) { g.beginPath(); let x = R() * S, y = R() * S; g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (R() - .5) * 60; y += (R() - .5) * 60; g.lineTo(x, y); } g.stroke(); }
   });
   TEX.paver = bakeTile(512, (g, S, R) => { // 2.4m, 30cm 보도블록
@@ -370,7 +370,7 @@ function buildTextures() {
   TEX.concrete = bakeTile(512, (g, S, R) => { // 6m
     g.fillStyle = '#8d8b86'; g.fillRect(0, 0, S, S);
     speckle(g, S, R, 30000, ['#83817c', '#979590', '#7c7a75'], 1.6);
-    g.globalAlpha = .08; for (let i = 0; i < 20; i++) { g.fillStyle = R() > .5 ? '#000' : '#fff'; g.beginPath(); g.ellipse(R() * S, R() * S, 30 + R() * 90, 20 + R() * 60, R() * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
+    g.globalAlpha = .03; for (let i = 0; i < 20; i++) { g.fillStyle = R() > .5 ? '#000' : '#fff'; g.beginPath(); g.ellipse(R() * S, R() * S, 30 + R() * 90, 20 + R() * 60, R() * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
     g.fillStyle = 'rgba(60,58,55,.6)'; g.fillRect(0, 0, S, 2); g.fillRect(0, 0, 2, S);
   });
   TEX.grass = bakeTile(512, (g, S, R) => { // 3m
@@ -579,7 +579,7 @@ float rh2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453)
 float paint = 0.0;`)
     .replace('#include <map_fragment>', `
   vec4 sampledDiffuseColor = texture2D(map, vRW2.xz / 4.0);
-  vec3 asp = sampledDiffuseColor.rgb * (0.92 + .1 * rh2(floor(vRW2.xz * .07)));
+  vec3 asp = sampledDiffuseColor.rgb;
   float u = vR.x, v = vR.y, hw = vR.z, dJ = vR.w, stop = vS.x, L = vS.y, ow = vS.z, cls = vS.w;
   float ad = abs(dJ), cut = abs(stop);
   float open = step(cut, ad);
@@ -686,8 +686,22 @@ function buildModels() {
   // 가로수: 줄기 + 덩어리 수관
   MODELS.trunk = mergeGeoms([[new THREE.CylinderGeometry(.11, .17, 3.4, 7), MT(0, 1.7, 0)], [new THREE.CylinderGeometry(.06, .08, 1.6, 5), MT(.35, 3.6, 0, 0, 0, -.6)], [new THREE.CylinderGeometry(.06, .08, 1.5, 5), MT(-.3, 3.5, .1, 0, 0, .6)]]);
   const blobs = []; const R = rng(5);
-  for (let i = 0; i < 7; i++) { const ico = new THREE.IcosahedronGeometry(1.25 + R() * .6, 2); const p = ico.attributes.position; for (let k = 0; k < p.count; k++) { const s = .82 + R() * .36; p.setXYZ(k, p.getX(k) * s, p.getY(k) * s, p.getZ(k) * s); } ico.computeVertexNormals(); const a = i / 7 * 6.28; blobs.push([ico, MT(Math.cos(a) * 1.1 * (i ? 1 : 0), 4.8 + R() * 1.4 + (i ? 0 : 1), Math.sin(a) * 1.1 * (i ? 1 : 0))]); }
+  const hsh = (x, y, z) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < 8; i++) {
+    const ico = new THREE.IcosahedronGeometry(1, 1); const p = ico.attributes.position; const nr = new Float32Array(p.count * 3);
+    const rad = 1.15 + R() * .55, sq = .78 + R() * .15, seed = R() * 10;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k), y = p.getY(k), z = p.getZ(k);
+      const n = .9 + .22 * hsh(Math.round(x * 6) + seed, Math.round(y * 6), Math.round(z * 6)) + .08 * Math.sin(x * 9 + seed) * Math.sin(z * 9);
+      p.setXYZ(k, x * rad * n, y * rad * n * sq, z * rad * n);
+      const l = Math.hypot(x, y, z); nr[k * 3] = x / l; nr[k * 3 + 1] = y / l; nr[k * 3 + 2] = z / l;
+    }
+    ico.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
+    const a = i / 7 * 6.28, rr = i ? 1.2 + R() * .4 : 0;
+    blobs.push([ico, MT(Math.cos(a) * rr, 4.7 + R() * 1.5 + (i ? 0 : 1.1), Math.sin(a) * rr)]);
+  }
   MODELS.crown = mergeGeoms(blobs);
+  { const p = MODELS.crown.attributes.position, col = new Float32Array(p.count * 3); for (let k = 0; k < p.count; k++) { const t = THREE.MathUtils.clamp((p.getY(k) - 3.4) / 4, 0, 1); const v = .55 + .45 * t + (hsh(p.getX(k) * 3, p.getY(k) * 3, p.getZ(k) * 3) - .5) * .12; col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = v; } MODELS.crown.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
   // 신호등 (일본식 가로형 3구): 기둥 + 도로 위로 뻗은 팔 + 함체 / 램프 3개는 별도
   MODELS.sigPole = mergeGeoms([[new THREE.CylinderGeometry(.11, .14, 6, 10), MT(0, 3, 0)], [new THREE.CylinderGeometry(.06, .07, 4.2, 8), MT(0, 5.6, 2.1, Math.PI / 2, 0, 0)], [new THREE.BoxGeometry(.28, .62, .22), MT(.2, 2.6, 0)]]);
   MODELS.sigHead = mergeGeoms([[new THREE.BoxGeometry(.22, .42, 1.25), MT(0, 5.6, 3.6)], [new THREE.BoxGeometry(.03, .56, 1.45), MT(.13, 5.6, 3.6)], [new THREE.BoxGeometry(.18, .04, .3), MT(-.18, 5.83, 3.2)], [new THREE.BoxGeometry(.18, .04, .3), MT(-.18, 5.83, 3.6)], [new THREE.BoxGeometry(.18, .04, .3), MT(-.18, 5.83, 4.0)]]);
@@ -895,7 +909,7 @@ async function buildWorld(waterRings) {
     addCollider(t.x, t.z, .3);
   }
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1 });
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95 });
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, vertexColors: true });
   scatter(MODELS.trunk, trunkMat, trunks); scatter(MODELS.crown, crownMat, crowns, { shadow: true });
   scatter(MODELS.lampPole, greyMetal, lampItems);
   world.lampsMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: .4 });
@@ -1174,6 +1188,21 @@ function makeCar() {
     const t = new THREE.Mesh(new THREE.BoxGeometry(.5, .07, .05), tailM); t.position.set(x, .86, -2.31); car.add(t);
   }
   car.tailM = tailM; car.lightM = lightM;
+  { // 번호판(일본식) · 사이드미러 · 범퍼
+    const pc = document.createElement('canvas'); pc.width = 256; pc.height = 128; const g = pc.getContext('2d');
+    g.fillStyle = '#f4f4ee'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#2f6b3a'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 120);
+    g.fillStyle = '#2f6b3a'; g.font = '700 30px "Hiragino Sans","Noto Sans JP",sans-serif'; g.textAlign = 'center'; g.fillText('福岡 500', 128, 42);
+    g.font = '700 26px "Hiragino Sans","Noto Sans JP",sans-serif'; g.fillText('さ', 34, 98); g.font = '800 62px "Hiragino Sans",sans-serif'; g.fillText('21-10', 146, 108);
+    const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(.33, .165), new THREE.MeshStandardMaterial({ map: pt, roughness: .5 }));
+    plate.position.set(0, .52, -2.335); plate.rotation.y = Math.PI; car.add(plate);
+    const plateF = plate.clone(); plateF.position.set(0, .45, 2.37); plateF.rotation.y = 0; car.add(plateF);
+    const trim = new THREE.MeshStandardMaterial({ color: 0x1b1d20, roughness: .7 });
+    const bR = new THREE.Mesh(new THREE.BoxGeometry(1.86, .22, .12), trim); bR.position.set(0, .42, -2.28); car.add(bR);
+    const bF = new THREE.Mesh(new THREE.BoxGeometry(1.86, .22, .12), trim); bF.position.set(0, .36, 2.3); car.add(bF);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.0, .16, .04), trim); grille.position.set(0, .62, 2.33); car.add(grille);
+    for (const x of [1.0, -1.0]) { const mr = new THREE.Mesh(new THREE.BoxGeometry(.22, .13, .1), paint); mr.position.set(x, 1.08, .78); car.add(mr); const sk = new THREE.Mesh(new THREE.BoxGeometry(.06, .06, 4.2), trim); sk.position.set(x * .93, .36, 0); car.add(sk); }
+  }
   const hl = new THREE.SpotLight(0xfff1d6, 0, 55, .42, .85, 1.4); hl.position.set(0, .8, 2.2); hl.target.position.set(0, -.6, 16);
   car.add(hl, hl.target); car.headlight = hl;
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }));
