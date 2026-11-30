@@ -397,6 +397,17 @@ function buildTextures() {
 
 // ------------------------------------------------------------ facade material (텍스처 맵핑)
 // PLATEAU LOD2 실제 형태에 벽면 접선 기준 UV를 만들어 외벽 아틀라스를 입힌다. 1층(0~4.5m)은 상가, 지붕은 콘크리트.
+// 건물 아래로 도로가 지나가는 곳(캐널시티 연결동 등): [ax, az, bx, bz, 반폭, 통로 높이] — PLATEAU는 바닥까지 막힌 덩어리라 통로를 뚫음
+const UNDERPASS = [
+  [-471.3, -162.9, -456.7, -156.1, 8.6, 4.6, 4.6], // 캐널시티 2층 연결동 밑 도로(왕복 2방향 합친 폭)
+  [-364.7, -20.3, -380.8, -29.9, 6.4, 4.8, 2],
+];
+const cutA = Array.from({ length: 6 }, (_, i) => UNDERPASS[i] ? new THREE.Vector4(UNDERPASS[i][0], UNDERPASS[i][1], UNDERPASS[i][2], UNDERPASS[i][3]) : new THREE.Vector4());
+const cutB = Array.from({ length: 6 }, (_, i) => UNDERPASS[i] ? new THREE.Vector2(UNDERPASS[i][4], UNDERPASS[i][5]) : new THREE.Vector2(0, 0));
+function inUnderpass(x, y, z) {
+  for (const u of UNDERPASS) { if (y >= u[5]) continue; const bx = u[2] - u[0], bz = u[3] - u[1], px = x - u[0], pz = z - u[1]; const h = Math.max(0, Math.min(1, (px * bx + pz * bz) / (bx * bx + bz * bz))); if (Math.hypot(px - bx * h, pz - bz * h) < u[4]) return true; }
+  return false;
+}
 const facadeUniforms = { uNight: { value: 0 }, uNeon: { value: new THREE.Vector4() }, uTime: { value: 0 }, uTop: { value: 1e5 } };
 const googleCut = { value: -1e5 };
 const lmStyles = { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) };
@@ -465,14 +476,14 @@ function makeFacadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, side: THREE.DoubleSide });
   const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uLMS: lmStyles, uSeed: { value: seed },
+    Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uLMS: lmStyles, uCutA: { value: cutA }, uCutB: { value: cutB }, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete }, tSfInt: { value: TEX.sfInt } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm0;\nvarying float vBid;\nvarying float vBH;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm0 = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12];
+uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12]; uniform vec4 uCutA[6]; uniform vec2 uCutB[6];
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof, tSfInt;
 ${ROOM_GLSL}
 vec3 fIntC = vec3(0.0);
@@ -487,6 +498,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
       .replace('#include <color_fragment>', `#include <color_fragment>
   vWNrm = gl_FrontFacing ? normalize(vWNrm0) : -normalize(vWNrm0);
   if (vWPos.y > uTop) discard;
+  for (int i = 0; i < 6; i++) { if (uCutB[i].x > 0.0 && vWPos.y < uCutB[i].y) { vec2 pa = vWPos.xz - uCutA[i].xy, ba = uCutA[i].zw - uCutA[i].xy; float hh = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); if (length(pa - ba * hh) < uCutB[i].x) discard; } }
   if (uTop < 1e4) { for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vWPos.xz, uLM[i].xy) < uLM[i].z * .9 && vWPos.y > 3.0) discard; } }
   {
   float wall = 1.0 - smoothstep(.45,.7,abs(vWNrm.y)); fWall = wall;
@@ -609,7 +621,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   totalEmissiveRadiance += fIntC * mix(.85, 1.25, uNight);
   }`);
   };
-  m.customProgramCacheKey = () => 'facade5';
+  m.customProgramCacheKey = () => 'facade6';
   return m;
 }
 
@@ -1465,8 +1477,8 @@ function normalizeCar(root, spec) {
     if (g.index) g = g.toNonIndexed();
     for (const nm of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(nm)) g.deleteAttribute(nm);
     if (!spec.H && !(g.groups.length && mats.length > 1)) { // 차체 밖으로 삐져나온 삼각형(스페어타이어 등) 제거
-      const P = g.attributes.position, keepT = [];
-      for (let t = 0; t < P.count; t += 3) { const cx = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3, cz = (P.getZ(t) + P.getZ(t + 1) + P.getZ(t + 2)) / 3; if (cx >= lim.x0 && cx <= lim.x1 && cz >= lim.z0 && cz <= lim.z1) keepT.push(t); }
+      const P = g.attributes.position, keepT = []; const tireM = /tire|wheel|rim/i.test(mats[0].name || '') ? bsz.z * .09 : 0;
+      for (let t = 0; t < P.count; t += 3) { const cx = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3, cz = (P.getZ(t) + P.getZ(t + 1) + P.getZ(t + 2)) / 3; if (cx >= lim.x0 && cx <= lim.x1 && cz >= lim.z0 + tireM && cz <= lim.z1 - tireM) keepT.push(t); }
       if (keepT.length < P.count / 3 && keepT.length > 0) { const ng = new THREE.BufferGeometry(); for (const nm in g.attributes) { const A = g.attributes[nm], sz = A.itemSize, arr = new Float32Array(keepT.length * 3 * sz); keepT.forEach((t, j) => { for (let q = 0; q < 3 * sz; q++) arr[j * 3 * sz + q] = A.array[t * sz + q]; }); ng.setAttribute(nm, new THREE.BufferAttribute(arr, sz)); } g = ng; }
     }
     if (!g.attributes.normal) g.computeVertexNormals();
@@ -2039,6 +2051,7 @@ async function buildShopSigns() {
     if (place(label, st, x, z, { vert: inNeon && /a:(pub|bar|karaoke)/.test(ty) && R() < .7, maxD: isWay ? 35 : 22, ty })) placed++;
   }
   try { buildStorefronts(SF); } catch (e) { console.warn('storefronts', e); }
+  try { buildUnderpasses(); } catch (e) { console.warn('underpass', e); }
   // 랜드마크 이름 간판 (크게)
   const LMN = { acros: ['ACROS FUKUOKA', '#ffffff', '#2e4a2a'], canal: ['CANAL CITY HAKATA', '#7a1f2a', '#ffffff'], jrcity: ['JR博多シティ  AMU PLAZA', '#ffffff', '#1d2b6b'], kitte: ['KITTE 博多', '#ffffff', '#c8102e'],
     parco: ['PARCO', '#ffffff', '#111111'], mitsukoshi: ['福岡三越', '#ffffff', '#c8102e'], daimaru: ['大丸 福岡天神店', '#111111', '#ffffff'], solaria: ['SOLARIA PLAZA', '#111111', '#ffffff'],
@@ -2123,6 +2136,25 @@ function sfInteriorAtlas(frame = true) {
   const R = rng(99);
   for (let k = 0; k < 8; k++) { g.save(); g.translate((k % 4) * CWd, Math.floor(k / 4) * CHt); g.beginPath(); g.rect(0, 0, CWd, CHt); g.clip(); sfDrawInterior(g, k, R, frame); g.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
+}
+// 통로 천장(2층 슬래브 밑면)·양옆 벽·천장 조명
+function buildUnderpasses() {
+  const P = [], C = [], E = [];
+  const col = new THREE.Color();
+  const quad = (arr, a, b, c2, d, cc, ca) => { for (const v of [a, b, c2, a, c2, d]) { arr.push(...v); if (ca) ca.push(cc.r, cc.g, cc.b); } };
+  for (const u of UNDERPASS) {
+    let [ax, az, bx, bz, w, h, pad] = u; const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz, nz = -ux;
+    ax += ux * pad; az += uz * pad; const Li = L - pad * 2;
+    const pt = (s, o, y) => [ax + ux * s + nx * o, y, az + uz * s + nz * o];
+    col.set(0x8c8a86); quad(P, pt(0, -w, h), pt(Li, -w, h), pt(Li, w, h), pt(0, w, h), col, C); // 천장
+    col.set(0x6f6c68); for (const sg of [-1, 1]) quad(P, pt(0, sg * w, 0), pt(Li, sg * w, 0), pt(Li, sg * w, h), pt(0, sg * w, h), col, C); // 옆벽
+    col.set(0x3d3b38); for (const sg of [-1, 1]) quad(P, pt(0, sg * w, h - .45), pt(Li, sg * w, h - .45), pt(Li, sg * (w - .3), h), pt(0, sg * (w - .3), h), col, C); // 보
+    for (let s0 = 1.5; s0 < Li - 1; s0 += 3.2) for (const o of [-w * .45, w * .45]) quad(E, pt(s0, o - .12, h - .02), pt(s0 + 1.4, o - .12, h - .02), pt(s0 + 1.4, o + .12, h - .02), pt(s0, o + .12, h - .02)); // 조명
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })); m.receiveShadow = true; cityGroup.add(m);
+  const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(E, 3));
+  cityGroup.add(new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.DoubleSide })));
 }
 function buildStorefronts(list) {
   if (!list.length) return;
@@ -2630,8 +2662,9 @@ const tileGroups = tilesets.map(t => t.group);
 const DOWN = new THREE.Vector3(0, -1, 0);
 function castHit(origin, dir, far) {
   ray.set(origin, dir); ray.far = far; ray.near = 0;
-  const h = ray.intersectObjects(tileGroups, true);
-  return h.length ? h[0] : null;
+  ray.firstHitOnly = false; const h = ray.intersectObjects(tileGroups, true); ray.firstHitOnly = true;
+  for (const q of h) if (!inUnderpass(q.point.x, q.point.y, q.point.z)) return q; // 통로로 뚫은 부분은 통과
+  return null;
 }
 function insideBuilding(x, z) {
   const h = castHit(new THREE.Vector3(x, groundY + 400, z), DOWN, 398.5);
