@@ -1750,7 +1750,7 @@ async function buildShopSigns() {
       if (q.rec) parts.push([q.rec, v0, pos.length / 3]);
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-    const t = new THREE.CanvasTexture(A.c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const t = new THREE.CanvasTexture(A.c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false;
     const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .05, roughness: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
     world.signMats = world.signMats || []; world.signMats.push(m);
     const mesh = new THREE.Mesh(g, m); signGroup.add(mesh);
@@ -2031,7 +2031,7 @@ function labelSprite(text, sub) {
   g.fillStyle = '#f3f1ec'; g.font = '700 40px Pretendard, sans-serif'; g.fillText(text, 30, 66);
   g.fillStyle = 'rgba(243,241,236,.6)'; g.font = '400 24px "Zen Kaku Gothic New", sans-serif'; g.fillText(sub, 30, 98);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: false, transparent: true, fog: false }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: true, transparent: true, fog: false }));
   sp.scale.set(24, 6, 1); sp.renderOrder = 10;
   return sp;
 }
@@ -2541,7 +2541,7 @@ function loop() {
   // label scaling & visibility
   for (const p of POIS) {
     const d = camera.position.distanceTo(p.pos);
-    p.label.visible = d < 1400; p.label.position.y = state.driving ? Math.min(128, 22 + d * .09) : 128;
+    p.label.visible = d < 700; p.label.position.y = state.driving ? Math.min(128, 22 + d * .09) : 128;
     const s = THREE.MathUtils.clamp(d * .022, 5, 30); p.label.scale.set(s * 4, s, 1);
     p.marker.children[1].scale.setScalar(p.r / 6.4);
   }
