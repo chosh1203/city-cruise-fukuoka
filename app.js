@@ -2061,10 +2061,13 @@ async function buildShopSigns() {
   }
   try { buildStorefronts(SF); } catch (e) { console.warn('storefronts', e); }
   try { buildUnderpasses(); } catch (e) { console.warn('underpass', e); }
+  try { buildOneFukuoka(); } catch (e) { console.warn('one', e); }
   // 랜드마크 이름 간판 (크게)
   const LMN = { acros: ['ACROS FUKUOKA', '#ffffff', '#2e4a2a'], canal: ['CANAL CITY HAKATA', '#7a1f2a', '#ffffff'], jrcity: ['JR博多シティ  AMU PLAZA', '#ffffff', '#1d2b6b'], kitte: ['KITTE 博多', '#ffffff', '#c8102e'],
     parco: ['PARCO', '#ffffff', '#111111'], mitsukoshi: ['福岡三越', '#ffffff', '#c8102e'], daimaru: ['大丸 福岡天神店', '#111111', '#ffffff'], solaria: ['SOLARIA PLAZA', '#111111', '#ffffff'],
     hakataza: ['博多座', '#7a1414', '#ffffff'], riverain: ['博多リバレイン', '#1d2b44', '#ffffff'], one: ['ONE FUKUOKA BLDG.', '#111111', '#ffffff'], station: ['博多駅', '#1d2b6b', '#ffffff'] };
+  { const kp = POIS.find(q => q.id === 'kitte'); if (kp) place('0101 MARUI', { bg: '#ffffff', fg: '#e60012' }, kp.pos.x, kp.pos.z, { y: 7.2, h: 1.5, w: 9, maxD: 70 }); // 하카타 마루이(KITTE 하층)
+    const jp = POIS.find(q => q.id === 'jrcity'); if (jp) place('JR 博多駅  HAKATA STATION', { bg: '#1d2b6b', fg: '#ffffff' }, jp.pos.x, jp.pos.z, { y: 9, h: 1.8, w: 16, maxD: 90 }); }
   for (const id in LMN) { const p = POIS.find(q => q.id === id); if (!p) continue; const [t, bg, fg] = LMN[id];
     place(t, { bg, fg }, p.pos.x, p.pos.z, { y: 11 + (id === 'jrcity' || id === 'station' ? 6 : 0), h: 1.6, w: Math.min(16, t.length * 1.1 + 2), maxD: 70 }); }
   // 메쉬 생성
@@ -2164,6 +2167,61 @@ function buildUnderpasses() {
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })); m.receiveShadow = true; cityGroup.add(m);
   const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(E, 3));
   cityGroup.add(new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.DoubleSide })));
+}
+// ONE FUKUOKA BLDG.(2025 준공, PLATEAU 미수록) — 직접 모델링: 포디움 + 셋백 타워 + 크라운, 수평 루버 파사드, 옥상 녹화, 사인
+let oneGroup = null;
+function buildOneFukuoka() {
+  const P0 = geo(33.590795, 130.399842);
+  // 도로에 닿을 때까지 부지 확장(최대 48m) → 보도 2.5m 남김
+  const ext = (dx, dz) => { let d = 6; while (d < 48 && !(lmAt(P0.x + dx * d, P0.z + dz * d) & 2)) d += 1; return Math.max(18, d - 3.5); };
+  const xp = ext(1, 0), xn = ext(-1, 0), zp = ext(0, 1), zn = ext(0, -1);
+  const x0 = P0.x - xn, x1 = P0.x + xp, z0 = P0.z - zn, z1 = P0.z + zp;
+  // 파사드 텍스처: 층고 4.5m, 수평 흰 루버 + 짙은 유리 + 가는 세로 멀리언
+  const mkTex = (night) => { const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+    for (let f = 0; f < 4; f++) { const y0 = f * 128;
+      const gg = g.createLinearGradient(0, y0, 0, y0 + 128); gg.addColorStop(0, night ? '#2a2f36' : '#25313d'); gg.addColorStop(1, night ? '#1a1d22' : '#3d5163'); g.fillStyle = gg; g.fillRect(0, y0, 512, 128);
+      if (night) for (let i = 0; i < 8; i++) { if ((f * 7 + i * 3) % 5 < 3) { g.fillStyle = 'rgba(255,236,200,.85)'; g.fillRect(i * 64 + 3, y0 + 30, 58, 80); } }
+      g.fillStyle = night ? '#9aa0a6' : '#eef0f0'; g.fillRect(0, y0, 512, 26); g.fillStyle = night ? '#6c7176' : '#cfd3d5'; g.fillRect(0, y0 + 22, 512, 4);
+      for (let k = 0; k < 3; k++) { g.fillStyle = night ? '#4a4e52' : '#dfe2e3'; g.fillRect(0, y0 + 50 + k * 22, 512, 3); }
+      for (let i = 0; i <= 16; i++) { g.fillStyle = '#15191d'; g.fillRect(i * 32 - 1, y0 + 26, 2, 102); } }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const mat = new THREE.MeshStandardMaterial({ map: mkTex(false), emissiveMap: mkTex(true), emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1 : 0, roughness: .3, metalness: .35, envMapIntensity: 1.1 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x9a9c9c, roughness: .9 });
+  const P = [], U = [], R = [];
+  const box = (a0, a1, b0, b1, y0, y1, uvs) => { // 벽 4면 + 지붕
+    const wall = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az);
+      const v = [[ax, y0, az], [bx, y0, bz], [bx, y1, bz], [ax, y1, az]], uv = [[0, y0 / 18], [L / 8, y0 / 18], [L / 8, y1 / 18], [0, y1 / 18]];
+      for (const k of [0, 1, 2, 0, 2, 3]) { P.push(...v[k]); U.push(...uv[k]); } };
+    wall(a1, b1, a0, b1); wall(a0, b0, a1, b0); wall(a0, b1, a0, b0); wall(a1, b0, a1, b1);
+    const r = [[a0, y1, b0], [a0, y1, b1], [a1, y1, b1], [a1, y1, b0]]; for (const k of [0, 1, 2, 0, 2, 3]) R.push(...r[k]);
+  };
+  box(x0, x1, z0, z1, 0, 31.5);                              // 포디움(상업)
+  box(x0 + 6, x1 - 6, z0 + 6, z1 - 6, 31.5, 90);             // 오피스 타워
+  box(x0 + 10, x1 - 10, z0 + 10, z1 - 10, 90, 97.2);         // 호텔 크라운
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals();
+  const gr = new THREE.BufferGeometry(); gr.setAttribute('position', new THREE.Float32BufferAttribute(R, 3)); gr.computeVertexNormals();
+  oneGroup = new THREE.Group(); oneGroup.name = 'ONE';
+  const m1 = new THREE.Mesh(g, mat); m1.castShadow = m1.receiveShadow = true; m1.material.side = THREE.DoubleSide; oneGroup.add(m1);
+  const m2 = new THREE.Mesh(gr, roofMat); m2.material.side = THREE.DoubleSide; m2.receiveShadow = true; oneGroup.add(m2);
+  // 포디움 옥상 녹화 테라스(가장자리 식재)
+  const green = new THREE.MeshStandardMaterial({ color: 0x3f6b2f, roughness: 1 });
+  for (const [ax, az, bx, bz] of [[x0 + .8, z0 + .8, x1 - .8, z0 + 2.6], [x0 + .8, z1 - 2.6, x1 - .8, z1 - .8], [x0 + .8, z0 + .8, x0 + 2.6, z1 - .8], [x1 - 2.6, z0 + .8, x1 - .8, z1 - .8]]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(bx - ax, 1.1, bz - az), green); b.position.set((ax + bx) / 2, 31.5 + .55, (az + bz) / 2); oneGroup.add(b); }
+  // 1층 유리 캐노피
+  const can = new THREE.MeshStandardMaterial({ color: 0xdfe4e8, roughness: .2, metalness: .6 });
+  for (const [cx, cz, w, d] of [[(x0 + x1) / 2, z0 - 1.2, x1 - x0, 2.4], [(x0 + x1) / 2, z1 + 1.2, x1 - x0, 2.4], [x0 - 1.2, (z0 + z1) / 2, 2.4, z1 - z0], [x1 + 1.2, (z0 + z1) / 2, 2.4, z1 - z0]]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, .25, d), can); b.position.set(cx, 4.6, cz); b.castShadow = true; oneGroup.add(b); }
+  // 사인 "ONE FUKUOKA BLDG." (타워 상부, 4면)
+  const sc = document.createElement('canvas'); sc.width = 1024; sc.height = 128; const sg = sc.getContext('2d'); sg.fillStyle = '#ffffff'; sg.font = '700 84px Archivo, Helvetica, Arial, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText('ONE FUKUOKA BLDG.', 512, 66);
+  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
+  const sm = new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false });
+  const tw = [x0 + 6, x1 - 6, z0 + 6, z1 - 6];
+  for (const [cx, cz, ry, w] of [[(tw[0] + tw[1]) / 2, tw[3] + .15, 0, tw[1] - tw[0]], [(tw[0] + tw[1]) / 2, tw[2] - .15, Math.PI, tw[1] - tw[0]], [tw[1] + .15, (tw[2] + tw[3]) / 2, Math.PI / 2, tw[3] - tw[2]], [tw[0] - .15, (tw[2] + tw[3]) / 2, -Math.PI / 2, tw[3] - tw[2]]]) {
+    const sw = Math.min(w * .8, 34); const pl = new THREE.Mesh(new THREE.PlaneGeometry(sw, sw / 8), sm); pl.position.set(cx, 86, cz); pl.rotation.y = ry; oneGroup.add(pl); }
+  scene.add(oneGroup);
+  world.oneMat = mat;
+  const addCol = () => { try { if (!tileGroups.includes(oneGroup)) tileGroups.push(oneGroup); } catch (e) { setTimeout(addCol, 1500); } }; addCol(); // 충돌
+  console.log('ONE FUKUOKA', (x1 - x0).toFixed(0), (z1 - z0).toFixed(0));
 }
 function buildStorefronts(list) {
   if (!list.length) return;
@@ -2608,6 +2666,7 @@ function applyEnv() {
   if (world.sfMats) world.sfMats.forEach(([m, d, n]) => m.emissiveIntensity = t.night ? n : d);
   if (world.carLightMats) world.carLightMats.forEach(m => m.emissiveIntensity = t.night ? 1.6 : 0);
   if (world.sfWinMat) world.sfWinMat.uniforms.uNight.value = t.night ? 1 : 0;
+  if (world.oneMat) world.oneMat.emissiveIntensity = t.night ? 1 : 0;
   if (typeof google !== 'undefined') google.mats.forEach(m => m.color.copy(googleColor()));
   if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
 }
