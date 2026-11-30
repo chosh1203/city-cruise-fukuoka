@@ -717,6 +717,7 @@ function buildModels() {
   // 전봇대: 콘크리트 기둥 + 완금 2개 + (변압기)
   MODELS.pole = mergeGeoms([[new THREE.CylinderGeometry(.13, .19, 12, 10), MT(0, 6, 0)]]);
   MODELS.arms = mergeGeoms([[new THREE.BoxGeometry(1.8, .1, .1), MT(0, 11.2, 0)], [new THREE.BoxGeometry(1.4, .09, .09), MT(0, 10.3, 0)], [new THREE.BoxGeometry(.5, .5, .06), MT(0, 2.6, .16)]]);
+  MODELS.poleLamp = mergeGeoms([[new THREE.BoxGeometry(1.0, .05, .05), MT(-.5, 6.9, 0)], [new THREE.BoxGeometry(.5, .1, .2), MT(-1.0, 6.82, 0)]]);
   MODELS.trans = mergeGeoms([[new THREE.CylinderGeometry(.3, .3, .95, 12), MT(.42, 8.6, 0)], [new THREE.CylinderGeometry(.26, .26, .8, 12), MT(-.42, 8.5, 0)]]);
   // 가로수: 줄기 + 덩어리 수관
   MODELS.trunk = mergeGeoms([[new THREE.CylinderGeometry(.11, .17, 3.4, 7), MT(0, 1.7, 0)], [new THREE.CylinderGeometry(.06, .08, 1.6, 5), MT(.35, 3.6, 0, 0, 0, -.6)], [new THREE.CylinderGeometry(.06, .08, 1.5, 5), MT(-.3, 3.5, .1, 0, 0, .6)]]);
@@ -918,7 +919,7 @@ async function buildWorld(waterRings) {
         const [x, z, l] = at(v);
         const px = x + l[0] * (r.hw + .3) * sgn, pz = z + l[1] * (r.hw + .3) * sgn;
         const m = lmAt(px, pz); if (m & 5) { prev = null; continue; }
-        const it = { x: px, z: pz, ry: Math.atan2(l[2], l[3]), t: R() < .3 };
+        const it = { x: px, z: pz, ry: Math.atan2(l[2], l[3]) + (sgn < 0 ? Math.PI : 0), t: R() < .3, sg: sgn };
         poleItems.push(it); addCollider(px, pz, .22);
         if (prev && Math.hypot(prev.x - px, prev.z - pz) < 45) wires.push([prev, it]);
         prev = it;
@@ -1022,6 +1023,7 @@ async function buildWorld(waterRings) {
   scatter(MODELS.pole, poleConc, poleItems, { cull: 480 });
   scatter(MODELS.arms, darkMetal, poleItems, { cull: 300 });
   scatter(MODELS.trans, greyMetal, poleItems.filter(p => p.t), { cull: 300 });
+  const pl = poleItems.filter((p, i) => i % 2 === 0); pl.forEach(p => p.lamp = true); scatter(MODELS.poleLamp, world.lampsMat, pl, { cull: 400 });
   // 전선 (현수선)
   { const pos = [];
     for (const [a, b] of wires) {
@@ -1281,13 +1283,14 @@ function pointInRing(x, z, ring) { let c = false; for (let i = 0, j = ring.lengt
 // 신호 주기: 그룹0 청(0-9) 황(9-12) 적(12-24) / 그룹1 반대
 let sigPhaseLast = -1;
 const lampLights = [];
-for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffd29a, 0, 26, 1.6); scene.add(l); lampLights.push(l); }
+for (let i = 0; i < 8; i++) { const l = new THREE.PointLight(0xffd29a, 0, 26, 1.6); scene.add(l); lampLights.push(l); }
 function updateLampLights(cx, cz, night) {
   const items = world.props.lampItems; if (!items) return;
   const best = [];
-  for (const it of items) { const dx = it.x - cx, dz = it.z - cz, d = dx * dx + dz * dz; if (d > 14400) continue; best.push([d, it]); }
+  for (const it of items) { const dx = it.x - cx, dz = it.z - cz, d = dx * dx + dz * dz; if (d > 14400) continue; best.push([d, it, 0]); }
+  for (const it of world.props.poleItems) { if (!it.lamp) continue; const dx = it.x - cx, dz = it.z - cz, d = dx * dx + dz * dz; if (d > 6400) continue; best.push([d, it, 1]); }
   best.sort((a, b) => a[0] - b[0]);
-  lampLights.forEach((l, i) => { const b = best[i]; if (!b || night < .5) { l.intensity = 0; return; } const it = b[1]; l.position.set(it.x + Math.sin(it.ry) * 1.85, 7.4, it.z + Math.cos(it.ry) * 1.85); l.intensity = 95; });
+  lampLights.forEach((l, i) => { const b = best[i]; if (!b || night < .5) { l.intensity = 0; return; } const it = b[1]; if (b[2]) { l.position.set(it.x - Math.cos(it.ry) * 1.0, 6.5, it.z + Math.sin(it.ry) * 1.0); l.intensity = 45; } else { l.position.set(it.x + Math.sin(it.ry) * 1.85, 7.4, it.z + Math.cos(it.ry) * 1.85); l.intensity = 95; } });
 }
 const SIG_ON = [new THREE.Color(0x19e3b5), new THREE.Color(0xffb300), new THREE.Color(0xff2a1a)], SIG_OFF = new THREE.Color(0x1a1c1f);
 function updateSignals(t) {
