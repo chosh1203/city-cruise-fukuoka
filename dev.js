@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { TilesRenderer, WGS84_ELLIPSOID, OBJECT_FRAME } from '3d-tiles-renderer/three';
 import { ReorientationPlugin, GLTFExtensionsPlugin, CesiumIonAuthPlugin, TileCompressionPlugin, UnloadTilesPlugin } from '3d-tiles-renderer/three/plugins';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 
@@ -288,10 +289,9 @@ const FACADE_STYLES = [
 const SHOP_STYLES = [
   (D, k) => { // 유리 상점 + 간판
     D.rect(0, 0, 6, 4.5, '#2a2c2f', .6, 0);
-    const sc = ['#f2efe6', '#1f3a5f', '#7a1f24', '#26332b', '#f0c419'][k % 5];
+    const sc = ['#2a2d31', '#34383d', '#23262a', '#3a3632', '#2c3036'][k % 5];
     D.rect(0, 0, 6, 1.05, sc, .85, .5);
     const tc = ['#1d1d1d', '#f4f1e8', '#f4f1e8', '#e8d9a8', '#202020'][k % 5];
-    D.text(JP_SIGNS[(k * 7) % JP_SIGNS.length], .35, .55, .62, tc, 800, .9, .55);
     D.glass(.15, 1.25, 5.7, 2.95, '#2c3a45', '#57697a');
     if (D.mode === 'a') for (let i = 0; i < 9; i++) D.rect(.4 + D.R() * 5, 3.0 + D.R() * .8, .3 + D.R() * .4, .4 + D.R() * .5, ['#b9a37e', '#8c6d55', '#d8d1c0', '#6f7d86'][i % 4], .4, 1);
     for (let x = .15; x < 6; x += 1.425) D.rect(x - .04, 1.25, .08, 2.95, '#1d1f22', .8, 0);
@@ -304,7 +304,7 @@ const SHOP_STYLES = [
     const c = ['#7d2b2b', '#2f5d50', '#2b3f6b', '#5e4a2f'][k % 4];
     for (let x = 0; x < 6; x += .5) D.rect(x, .55, .25, .85, c, .9, 0), D.rect(x + .25, .55, .25, .85, '#efe9dc', .9, 0);
     D.rect(0, 1.38, 6, .1, shade(c, .7), .95, 0);
-    D.rect(0, 0, 6, .5, '#e9e4d8', .7, .5); D.text(JP_SIGNS[(k * 5 + 3) % JP_SIGNS.length], .3, .27, .36, shade(c, .8), 800, .8, .5);
+    D.rect(0, 0, 6, .5, '#e9e4d8', .7, .5);
     D.rect(0, 4.2, 6, .3, '#5b5d60', .7, 0);
   },
   (D, k) => { // 셔터 반쯤 + 출입구
@@ -313,7 +313,7 @@ const SHOP_STYLES = [
     for (let y = 1.0; y < 4.5; y += .09) D.rect(.3, y, 3.4, .03, '#7f8386', .45, 0);
     D.glass(4.1, 1.4, 1.6, 2.8, '#2f3c46', '#5a6b79');
     D.rect(4.86, 1.4, .06, 2.8, '#2d2f32', .8, 0);
-    D.rect(0, 0, 6, .9, '#20252b', .85, .5); D.text(JP_SIGNS[(k * 11 + 5) % JP_SIGNS.length], .4, .47, .5, '#f1e7c9', 700, .9, .55);
+    D.rect(0, 0, 6, .9, '#20252b', .85, .5);
   },
   (D, k) => { // 편의점형 (브랜드 없음)
     D.rect(0, 0, 6, 4.5, '#f4f4f1', .6, 0);
@@ -392,6 +392,7 @@ function buildTextures() {
 // PLATEAU LOD2 실제 형태에 벽면 접선 기준 UV를 만들어 외벽 아틀라스를 입힌다. 1층(0~4.5m)은 상가, 지붕은 콘크리트.
 const facadeUniforms = { uNight: { value: 0 }, uNeon: { value: new THREE.Vector4() }, uTime: { value: 0 }, uTop: { value: 1e5 } };
 const googleCut = { value: -1e5 };
+const lmStyles = { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, 0, 0, 0)) };
 const LM_IDS = ['acros', 'canal', 'kushida', 'hakataza', 'jrcity', 'riverain', 'parco', 'mitsukoshi', 'solaria', 'kitte'];
 const lmZones = { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)) }; // 랜드마크: 실사 데이터를 지면까지 그대로 사용
 { // 나카스 네온 구역 (로컬 좌표 박스)
@@ -405,14 +406,14 @@ function makeFacadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 });
   const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uSeed: { value: seed },
+    Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uLMS: lmStyles, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;\nvarying float vBH;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10];
+uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12];
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
 varying vec3 vWPos; varying vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
@@ -470,6 +471,31 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   // 지붕
   if (wall < .5) { alb = texture2D(tRoof, vWPos.xz / 6.0).rgb * vec3(.95, .94, .92) * (0.85 + .2 * hb); fGlass = 0.0; fSign = 0.0; }
   else fNrmT = tnm * 2.0 - 1.0;
+  // 랜드마크 외관 (건물별 실제 색·재질)
+  int lmS = 0; for (int i = 0; i < 12; i++) { if (uLMS[i].z > 0.0 && distance(vWPos.xz, uLMS[i].xy) < uLMS[i].z) lmS = int(uLMS[i].w + .5); }
+  if (lmS > 0 && y > 4.3) {
+    float up = vWNrm.y; vec2 n2 = normalize(vWNrm.xz + 1e-5);
+    float gy = fract(y / 4.0), gx = fract(u / 1.8);
+    float grid = step(.05, gx) * step(gx, .95) * step(.07, gy) * step(gy, .93);
+    vec3 glassC = mix(vec3(.2, .27, .34), vec3(.46, .56, .64), gy);
+    float nz = h11(floor(vWPos.x * 1.5) + floor(vWPos.z * 1.5) * 7.0 + floor(y * 1.5) * 13.0);
+    fNrmT = vec3(0., 0., 1.);
+    if (lmS == 1) { bool south = n2.y < -.3 || up > .45;
+      if (south) { alb = mix(vec3(.13, .26, .1), vec3(.3, .44, .18), nz) * (.85 + .3 * h11(nz * 9.1)); fGlass = 0.0; fNrmT = vec3((nz - .5) * .9, (h11(nz * 5.3) - .5) * .9, 1.0); }
+      else { alb = mix(vec3(.5, .54, .57), glassC, grid); fGlass = grid * wall; } }
+    else if (lmS == 2) { float band = mod(floor(y / 5.0 + h11(vBid) * 3.0), 4.0);
+      vec3 cc = band < 1.0 ? vec3(.62, .25, .17) : band < 2.0 ? vec3(.25, .25, .46) : band < 3.0 ? vec3(.8, .57, .24) : vec3(.56, .21, .3);
+      float win = step(.72, fract(y / 2.5)) * step(.1, fract(u / 2.2)); alb = mix(cc, glassC * .8, win * .7); fGlass = win * .6 * wall; }
+    else if (lmS == 3) { alb = mix(vec3(.52, .57, .62), glassC, grid); fGlass = grid * wall; }
+    else if (lmS == 4) { float pnl = step(.08, fract(u / 1.2)) * step(.04, fract(y / 4.0)); alb = mix(vec3(.78, .78, .76), vec3(.95, .95, .93), pnl); fGlass = 0.0; }
+    else if (lmS == 5) { float g2 = step(.12, fract(u / 3.0)) * step(.16, fract(y / 3.6)); alb = mix(vec3(.6, .56, .48), vec3(.8, .75, .66), g2); fGlass = (1.0 - g2) * 0.0; }
+    else if (lmS == 6) { alb = mix(vec3(.44, .32, .24), vec3(.62, .48, .36), .5 * nz + .5 * step(.2, fract(y / 3.8))); fGlass = 0.0; }
+    else if (lmS == 7) { alb = vec3(.13, .13, .14) + vec3(.07) * nz; fGlass = 0.0; }
+    else if (lmS == 8) { alb = up > .45 ? vec3(.2, .2, .22) : vec3(.74, .2, .13); fGlass = 0.0; }
+    else if (lmS == 9) { float g3 = grid * step(9.0, y); alb = mix(vec3(.56, .33, .25), glassC, g3); fGlass = g3 * wall; }
+    if (wall < .5 && lmS != 1 && lmS != 8) alb = vec3(.58, .58, .56);
+    fSign = 0.0; fLit = fLit * step(.5, fGlass);
+  }
   alb *= mix(.62, 1.0, smoothstep(0.0, 1.6, y));
   diffuseColor.rgb = alb;
   }`)
@@ -498,7 +524,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   totalEmissiveRadiance += uNight * glow + (1.0 - uNight) * fGlass * fShop * vec3(.05, .05, .045);
   }`);
   };
-  m.customProgramCacheKey = () => 'facade2';
+  m.customProgramCacheKey = () => 'facade3';
   return m;
 }
 
@@ -1086,6 +1112,100 @@ async function buildWorld(waterRings) {
   world.ready = true;
   console.log('world', { roads: roads.length, lamps: lampItems.length, trees: treeItems.length, poles: poleItems.length, signals: sigItems.length, cross: crossDone.length });
 }
+// ------------------------------------------------------------ 일본 차량 모델 (절차적 모델링): 택시·경차·해치백·승합차·버스
+// 측면 프로파일을 압출한 뒤, 루프는 좁히고(텀블홈) 평면 모서리는 둥글게 변형해 곡면 차체를 만든다.
+function sstep(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+function carPart(pts, width, o = {}) {
+  const sh = new THREE.Shape(); pts.forEach(([z, y], i) => i ? sh.lineTo(z, y) : sh.moveTo(z, y));
+  let g = new THREE.ExtrudeGeometry(sh, { depth: width, bevelEnabled: o.bev !== 0, bevelThickness: o.bev ?? .07, bevelSize: o.bev ?? .07, bevelSegments: 3, curveSegments: 6, steps: o.steps || 1 });
+  g.translate(0, 0, -width / 2); g.rotateY(-Math.PI / 2);
+  g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  g = mergeVertices(g, 1e-4);
+  const p = g.attributes.position; let y0 = 1e9, y1 = -1e9, zl = 0;
+  for (let i = 0; i < p.count; i++) { y0 = Math.min(y0, p.getY(i)); y1 = Math.max(y1, p.getY(i)); zl = Math.max(zl, Math.abs(p.getZ(i))); }
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), z = p.getZ(i), h = (y - y0) / (y1 - y0 || 1);
+    const k = 1 - (o.tumble || 0) * sstep(o.from ?? .5, 1, h) - (o.round || 0) * Math.pow(Math.abs(z) / (o.L || zl), 4) - (o.bottom || 0) * (1 - sstep(0, .25, h));
+    p.setX(i, p.getX(i) * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+const JCAR_SPECS = {
+  hatch: { L: 4.3, W: 1.70, body: [[-2.1, .3], [2.08, .3], [2.17, .5], [2.13, .7], [1.6, .86], [1.0, .93], [-1.85, .99], [-2.12, .95], [-2.17, .6]],
+    glass: [[1.0, .9], [.12, 1.41], [-1.2, 1.44], [-1.98, 1.02], [-1.9, .94]], roof: [[.2, 1.37], [-1.18, 1.4], [-1.18, 1.47], [.12, 1.44]], wheelR: .31, wb: [1.32, -1.3], lightY: .74, tailY: .9 },
+  taxi: { L: 4.4, W: 1.69, body: [[-2.15, .3], [2.12, .3], [2.2, .55], [2.17, .8], [1.4, .97], [-2.1, 1.02], [-2.2, .95], [-2.2, .6]],
+    glass: [[1.4, .96], [.78, 1.68], [-1.95, 1.71], [-2.16, 1.06], [-2.1, .99]], roof: [[.82, 1.64], [-1.92, 1.67], [-1.92, 1.74], [.76, 1.71]], wheelR: .31, wb: [1.4, -1.35], lightY: .78, tailY: 1.0 },
+  kei: { L: 3.39, W: 1.47, body: [[-1.68, .28], [1.64, .28], [1.7, .55], [1.67, .82], [1.22, 1.0], [-1.65, 1.02], [-1.7, .6]],
+    glass: [[1.22, .99], [.85, 1.72], [-1.6, 1.76], [-1.68, 1.03]], roof: [[.88, 1.68], [-1.58, 1.72], [-1.58, 1.8], [.82, 1.76]], wheelR: .28, wb: [1.1, -1.08], lightY: .82, tailY: 1.05 },
+  van: { L: 4.7, W: 1.88, body: [[-2.35, .3], [2.3, .3], [2.38, .58], [2.36, 1.02], [2.2, 1.1], [-2.35, 1.12]],
+    glass: [[2.2, 1.08], [2.02, 1.88], [-2.3, 1.93], [-2.36, 1.12]], roof: [[2.0, 1.84], [-2.3, 1.89], [-2.3, 1.98], [1.95, 1.94]], wheelR: .32, wb: [1.55, -1.45], lightY: .95, tailY: .95, panel: [[-2.36, 1.12], [-.2, 1.12], [-.2, 1.9], [-2.32, 1.93]] },
+  bus: { L: 10.5, W: 2.49, body: [[-5.25, .35], [5.2, .35], [5.28, .8], [5.27, 3.0], [5.0, 3.08], [-5.2, 3.08], [-5.27, 2.9]],
+    glass: [[-4.8, 1.35], [5.05, 1.35], [5.25, 1.45], [5.27, 2.72], [-4.9, 2.72]], wheelR: .5, wb: [3.4, -2.6], lightY: .85, tailY: 1.0, gw: 2.53 },
+};
+function buildJCar(type, detail = false) {
+  const S = JCAR_SPECS[type]; const parts = { body: [], glass: [], dark: [], chrome: [], head: [], tail: [], accent: [] };
+  const isBus = type === 'bus';
+  parts.body.push([carPart(S.body, S.W - .14, { tumble: isBus ? .0 : .04, round: isBus ? .05 : .16, L: S.L / 2, bottom: .04, bev: isBus ? .08 : .08 }), MT()]);
+  parts.glass.push([carPart(S.glass, (S.gw || S.W - .3), { tumble: isBus ? 0 : .2, from: .1, round: isBus ? .04 : .12, L: S.L / 2, bev: isBus ? .02 : .05 }), MT()]);
+  if (S.roof) parts.body.push([carPart(S.roof, S.W - .42, { tumble: .06, round: .1, L: S.L / 2, bev: .04 }), MT()]);
+  if (S.panel) parts.body.push([carPart(S.panel, S.W - .26, { tumble: .12, from: .1, bev: .03 }), MT()]);
+  const hw = S.W / 2, fz = S.L / 2;
+  // 범퍼·그릴·하부
+  parts.dark.push([new THREE.BoxGeometry(S.W - .1, .2, .14), MT(0, .38, fz + .02)], [new THREE.BoxGeometry(S.W - .1, .2, .14), MT(0, .4, -fz - .02)], [new THREE.BoxGeometry(S.W * .5, .14, .05), MT(0, S.lightY - .14, fz + .06)]);
+  parts.dark.push([new THREE.BoxGeometry(S.W - .2, .12, S.L - .6), MT(0, .26, 0)]);
+  // 라이트
+  for (const sx of [1, -1]) {
+    parts.head.push([new THREE.BoxGeometry(isBus ? .3 : .34, isBus ? .14 : .1, .06), MT(sx * (hw - .3), S.lightY, fz + .03)]);
+    parts.tail.push([new THREE.BoxGeometry(isBus ? .22 : .3, isBus ? .5 : .12, .05), MT(sx * (hw - .22), S.tailY, -fz - .02)]);
+    if (!isBus) parts.body.push([new THREE.BoxGeometry(.16, .1, .2), MT(sx * (hw + .03), type === 'van' ? 1.2 : 1.0, (S.glass[0][0]) - .15)]);
+  }
+  // 바퀴 (타이어 + 휠)
+  const wheelGeoms = [];
+  for (const z of S.wb) for (const sx of [1, -1]) {
+    const t = new THREE.CylinderGeometry(S.wheelR, S.wheelR, .22, detail ? 28 : 16).rotateZ(Math.PI / 2);
+    const r = new THREE.CylinderGeometry(S.wheelR * .62, S.wheelR * .62, .23, detail ? 20 : 12).rotateZ(Math.PI / 2);
+    const x = sx * (hw - .12);
+    wheelGeoms.push({ x, z, sx });
+    if (!detail) { parts.dark.push([t, MT(x, S.wheelR, z)]); parts.chrome.push([r, MT(x + sx * .006, S.wheelR, z)]); }
+    // 휠 하우스 (어두운 반원통)
+    parts.dark.push([new THREE.CylinderGeometry(S.wheelR + .06, S.wheelR + .06, .26, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), MT(x - sx * .02, S.wheelR, z)]);
+  }
+  // 차종별 장식
+  if (type === 'taxi') { parts.accent.push([new THREE.BoxGeometry(.5, .2, .22), MT(0, 1.84, -.3)]); parts.chrome.push([new THREE.BoxGeometry(S.W - .1, .04, .04), MT(0, .99, 0)]); }
+  if (isBus) { parts.accent.push([new THREE.BoxGeometry(S.W + .005, .22, S.L - .3), MT(0, 1.1, 0)], [new THREE.BoxGeometry(1.6, .3, .03), MT(0, 2.85, fz + .02)]); }
+  const out = {}; for (const k in parts) out[k] = parts[k].length ? mergeGeoms(parts[k]) : null;
+  out.wheels = wheelGeoms; out.spec = S;
+  return out;
+}
+
+// ------------------------------------------------------------ 플레이어 차 (일본 해치백, 고정밀)
+function buildPlayerCar() {
+  const G = buildJCar('hatch', true);
+  const paint = new THREE.MeshPhysicalMaterial({ color: 0xf1efe9, metalness: .25, roughness: .28, clearcoat: 1, clearcoatRoughness: .05 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0c1118, metalness: .2, roughness: .03, clearcoat: 1 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .55 });
+  const chrome = new THREE.MeshStandardMaterial({ color: 0xc9ccd1, metalness: 1, roughness: .25 });
+  const holder = new THREE.Group();
+  const add = (g, m) => { if (!g) return null; const o = new THREE.Mesh(g, m); o.castShadow = true; holder.add(o); return o; };
+  add(G.body, paint); add(G.glass, glass); add(G.dark, dark); add(G.chrome, chrome);
+  add(G.head, car.lightM); add(G.tail, car.tailM);
+  const S = G.spec; const wheels = [];
+  for (const w of G.wheels) {
+    const grp = new THREE.Group(); grp.position.set(w.x, S.wheelR, w.z); grp.rotation.order = 'YXZ';
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(S.wheelR, S.wheelR, .22, 28).rotateZ(Math.PI / 2), dark); tire.castShadow = true;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(S.wheelR * .64, S.wheelR * .64, .232, 20).rotateZ(Math.PI / 2), chrome);
+    grp.add(tire, rim);
+    for (let k = 0; k < 5; k++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(.03, S.wheelR * 1.1, .05), dark); sp.position.x = w.sx * .118; sp.rotation.x = k / 5 * Math.PI; grp.add(sp); }
+    holder.add(grp); wheels.push(grp);
+  }
+  // 번호판
+  const pl = car.children.filter(c => c.material && c.material.map && c.geometry?.type === 'PlaneGeometry' && c.geometry.parameters.width < 1);
+  car.children.forEach(ch => { const keep = ch.isLight || ch === car.headlight.target || (ch.geometry?.type === 'PlaneGeometry' && ch.geometry.parameters.width > 2) || pl.includes(ch); if (!keep) ch.visible = false; });
+  pl.forEach((p, i) => { p.position.z = p.position.z > 0 ? S.L / 2 + .1 : -S.L / 2 - .1; p.position.y = .5; });
+  car.add(holder); car.fw = wheels; car.model = holder;
+}
+
 // ------------------------------------------------------------ 교통: 실제 도로를 따라 달리는 차량 (좌측통행, 신호 준수)
 const traffic = { cars: [], ways: null, meshes: null };
 const CAR_COLS = [0xf2f2ef, 0xf2f2ef, 0x1b1c1e, 0x2a2c30, 0x9da3a8, 0xc3c7cb, 0x7d1e22, 0x22344f, 0xd8d1c0, 0x3a4a3a, 0xf2f2ef, 0x15161a];
@@ -1124,22 +1244,31 @@ function initTraffic() {
     const lane = two ? Math.max(1.5, (r.hw - .4) / Math.max(1, Math.floor(L / 2)) * .5) : 0;
     return { r, p, v, total: v[v.length - 1], lane };
   });
-  const types = buildCarGeoms();
-  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .45 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x14191f, roughness: .12, metalness: .5 });
+  const TYPES = ['taxi', 'kei', 'hatch', 'van', 'bus'], WEIGHT = [.24, .26, .3, .12, .08];
+  const R = rng(4242); const C = new THREE.Color();
+  const assign = []; for (let i = 0; i < N_CARS; i++) { let r = R(), t = 0; while (t < TYPES.length - 1 && r > WEIGHT[t]) { r -= WEIGHT[t]; t++; } assign.push(t); }
+  const counts = TYPES.map((_, t) => assign.filter(a => a === t).length);
+  const bodyMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .32, metalness: .35, clearcoat: .8, clearcoatRoughness: .08 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0d1218, roughness: .05, metalness: .6 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x16181b, roughness: .6 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xbfc3c8, metalness: 1, roughness: .3 });
   traffic.tailMat = new THREE.MeshBasicMaterial({ color: 0x8a1010 });
   traffic.headMat = new THREE.MeshBasicMaterial({ color: 0xd8d6cf });
-  traffic.meshes = types.map(t => {
-    const n = Math.ceil(N_CARS / 2);
-    const m = { body: new THREE.InstancedMesh(t.body, bodyMat, n), dark: new THREE.InstancedMesh(t.dark, darkMat, n), tail: new THREE.InstancedMesh(t.tail, traffic.tailMat, n), head: new THREE.InstancedMesh(t.head, traffic.headMat, n), len: t.len, used: 0 };
-    for (const k of ['body', 'dark', 'tail', 'head']) { m[k].frustumCulled = false; m[k].castShadow = k === 'body'; scene.add(m[k]); }
+  const accentMat = { taxi: new THREE.MeshStandardMaterial({ color: 0xf2c230, emissive: 0x6a4a00, roughness: .5 }), bus: new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: .5 }) };
+  traffic.meshes = TYPES.map((tp, t) => {
+    const G = buildJCar(tp); const n = Math.max(1, counts[t]);
+    const m = { keys: [], len: G.spec.L, type: tp };
+    const mk = (k, geo, mat) => { if (!geo) return; const im = new THREE.InstancedMesh(geo, mat, n); im.frustumCulled = false; im.castShadow = k === 'body'; scene.add(im); m[k] = im; m.keys.push(k); };
+    mk('body', G.body, bodyMat); mk('glass', G.glass, glassMat); mk('dark', G.dark, darkMat); mk('chrome', G.chrome, chromeMat); mk('head', G.head, traffic.headMat); mk('tail', G.tail, traffic.tailMat);
+    if (G.accent) mk('accent', G.accent, accentMat[tp] || chromeMat);
     return m;
   });
-  const R = rng(4242); const C = new THREE.Color();
+  const slots = TYPES.map(() => 0);
+  const COLS = { taxi: [0x1c2742, 0x1c2742, 0x14161a], bus: [0xf2f2ee], van: [0xf2f2ee, 0xf2f2ee, 0xc9ccd0], kei: [0xf2f2ee, 0xe9dcc4, 0x9fb7c9, 0x1b1c1e, 0xb7c4a6, 0xd6d6d2], hatch: CAR_COLS };
   for (let i = 0; i < N_CARS; i++) {
-    const type = i % 2, slot = Math.floor(i / 2);
-    traffic.meshes[type].body.setColorAt(slot, C.set(CAR_COLS[(R() * CAR_COLS.length) | 0]));
-    traffic.cars.push({ type, slot, w: -1, dir: 1, s: 0, v: 0, vmax: 8 + R() * 5, x: 0, z: 0, h: 0, alive: false });
+    const type = assign[i], slot = slots[type]++; const tp = TYPES[type]; const pal = COLS[tp];
+    traffic.meshes[type].body.setColorAt(slot, C.set(pal[(R() * pal.length) | 0]));
+    traffic.cars.push({ type, slot, w: -1, dir: 1, s: 0, v: 0, vmax: (tp === 'bus' ? 7 : 8) + R() * 5, x: 0, z: 0, h: 0, alive: false, len: traffic.meshes[type].len });
   }
   traffic.meshes.forEach(m => m.body.instanceColor.needsUpdate = true);
 }
@@ -1193,7 +1322,7 @@ function updateTraffic(dt) {
   for (const arr of lanes.values()) { arr.sort((a, b) => (a.s - b.s) * a.dir); for (let i = 0; i < arr.length; i++) arr[i].lead = arr[i + 1] || null; }
   for (const car of traffic.cars) {
     const m = traffic.meshes[car.type];
-    if (!car.alive || Math.hypot(car.x - cx, car.z - cz) > 450) { if (!spawnCar(car, cx, cz, car.alive)) { _M.makeScale(0, 0, 0); for (const k of ['body', 'dark', 'tail', 'head']) m[k].setMatrixAt(car.slot, _M); continue; } const [x, z, h] = wayPos(traffic.ways[car.w], car.s, car.dir); car.x = x; car.z = z; car.h = h; }
+    if (!car.alive || Math.hypot(car.x - cx, car.z - cz) > 450) { if (!spawnCar(car, cx, cz, car.alive)) { _M.makeScale(0, 0, 0); for (const k of m.keys) m[k].setMatrixAt(car.slot, _M); continue; } const [x, z, h] = wayPos(traffic.ways[car.w], car.s, car.dir); car.x = x; car.z = z; car.h = h; }
     const W = traffic.ways[car.w], r = W.r;
     const dEnd = car.dir > 0 ? W.total - car.s : car.s;
     let target = car.vmax * (r.c <= 3 ? 1.15 : r.c >= 5 ? .7 : 1);
@@ -1207,7 +1336,7 @@ function updateTraffic(dt) {
       if (st === 2 || (st === 1 && dEnd - stopD > 6)) target = Math.min(target, Math.max(0, (dEnd - stopD) * .6));
     }
     // 앞차
-    if (car.lead) { const gap = Math.abs(car.lead.s - car.s) - 7; target = Math.min(target, Math.max(0, gap * .7)); }
+    if (car.lead) { const gap = Math.abs(car.lead.s - car.s) - (car.lead.len + car.len) / 2 - 2.5; target = Math.min(target, Math.max(0, gap * .7)); }
     // 플레이어 차
     const fx = Math.sin(car.h), fz = Math.cos(car.h); const px = state.x - car.x, pz = state.z - car.z; const ahead = px * fx + pz * fz, side = Math.abs(px * fz - pz * fx);
     if (state.driving && ahead > 0 && ahead < 16 && side < 2.2) target = Math.min(target, Math.max(0, (ahead - 6) * .6));
@@ -1219,14 +1348,14 @@ function updateTraffic(dt) {
     let dh = h - car.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); car.h += dh * Math.min(1, dt * 8);
     const i = car.slot;
     _E.set(0, car.h, 0); _Q.setFromEuler(_E); _P.set(car.x, dynY() + .07, car.z); _M.compose(_P, _Q, _S);
-    m.body.setMatrixAt(i, _M); m.dark.setMatrixAt(i, _M); m.tail.setMatrixAt(i, _M); m.head.setMatrixAt(i, _M);
+    for (const k of m.keys) m[k].setMatrixAt(i, _M);
   }
-  for (const m of traffic.meshes) { for (const k of ['body', 'dark', 'tail', 'head']) m[k].instanceMatrix.needsUpdate = true; }
+  for (const m of traffic.meshes) { for (const k of m.keys) m[k].instanceMatrix.needsUpdate = true; }
 }
 function trafficHit(x, z, r) { // 플레이어 충돌용
   for (const p of peds.list) { if (!p.alive) continue; const dx = x - p.x, dz = z - p.z; if (dx * dx + dz * dz < (r + .35) ** 2) return p; }
   for (const c of traffic.cars) { if (!c.alive) continue; const fx = Math.sin(c.h), fz = Math.cos(c.h);
-    for (const o of [-1.3, 0, 1.3]) { const dx = x - (c.x + fx * o), dz = z - (c.z + fz * o); if (dx * dx + dz * dz < (r + .95) ** 2) return c; } }
+    const hl = c.len / 2 - .9; for (let o = -hl; o <= hl + .01; o += Math.max(.5, hl / 2)) { const dx = x - (c.x + fx * o), dz = z - (c.z + fz * o); if (dx * dx + dz * dz < (r + (c.len > 8 ? 1.25 : .95)) ** 2) return c; } }
   return null;
 }
 
@@ -1475,6 +1604,142 @@ function loadCarModel() {
   }, undefined, e => console.warn('car model', e));
 }
 
+// ------------------------------------------------------------ 실제 가게 간판: OSM에 등록된 가게·식당 이름을 그 위치 건물 벽에 단다
+const BRAND = [
+  [/セブン|7-ELEVEN|7-Eleven/i, { bg: '#ffffff', fg: '#ee7700', label: '7-ELEVEN', stripe: ['#ee7700', '#00a54f', '#e60012'] }],
+  [/ファミリーマート|FamilyMart/i, { bg: '#ffffff', fg: '#0068b6', label: 'FamilyMart', stripe: ['#0068b6', '#00a73c'] }],
+  [/ローソン|LAWSON/i, { bg: '#1e74c2', fg: '#ffffff', label: 'LAWSON' }],
+  [/スターバックス|STARBUCKS/i, { bg: '#00704a', fg: '#ffffff', label: 'STARBUCKS COFFEE' }],
+  [/マクドナルド|McDonald/i, { bg: '#d8261d', fg: '#ffc72c', label: "McDonald's" }],
+  [/マツモトキヨシ/, { bg: '#ffe100', fg: '#00479d' }], [/吉野家/, { bg: '#f08300', fg: '#1a1a1a' }], [/松屋/, { bg: '#f6c300', fg: '#1b3a8a' }],
+  [/ドトール/, { bg: '#f4d313', fg: '#4a2a10' }], [/モスバーガー/, { bg: '#c8102e', fg: '#ffffff' }], [/ダイソー/, { bg: '#e4007f', fg: '#ffffff' }],
+  [/まねきねこ/, { bg: '#ffd400', fg: '#d6001c' }], [/東横/, { bg: '#1d3f8a', fg: '#ffffff' }], [/ドラッグイレブン/, { bg: '#e60012', fg: '#ffffff' }],
+  [/ほっともっと/, { bg: '#e60012', fg: '#ffffff' }], [/ユニクロ|UNIQLO/i, { bg: '#e60012', fg: '#ffffff' }], [/ビックカメラ/, { bg: '#e60012', fg: '#ffffff' }],
+  [/一蘭/, { bg: '#1a1a1a', fg: '#e60012' }], [/一風堂/, { bg: '#111111', fg: '#ffffff' }],
+];
+const TYPE_STYLE = {
+  'a:restaurant': [{ bg: '#2a1f18', fg: '#f3e6cc' }, { bg: '#f2ead8', fg: '#2a1f18' }, { bg: '#7a1d1d', fg: '#ffffff' }],
+  'a:pub': [{ bg: '#7a1414', fg: '#ffffff' }, { bg: '#1a1a1a', fg: '#f5d76e' }, { bg: '#f2ead8', fg: '#8a1a1a' }],
+  'a:bar': [{ bg: '#111111', fg: '#e8c47a' }, { bg: '#2b1a3a', fg: '#f0d0ff' }],
+  'a:cafe': [{ bg: '#efe6d4', fg: '#3b2a1e' }, { bg: '#3b2a1e', fg: '#efe6d4' }],
+  'a:fast_food': [{ bg: '#e83a20', fg: '#ffffff' }, { bg: '#f2b200', fg: '#1a1a1a' }],
+  't:hotel': [{ bg: '#1d2b44', fg: '#ffffff' }, { bg: '#ffffff', fg: '#1d2b44' }],
+  'a:bank': [{ bg: '#ffffff', fg: '#0b3d7a' }], 'a:pharmacy': [{ bg: '#ffffff', fg: '#0a8a3a' }],
+  's:clothes': [{ bg: '#111111', fg: '#ffffff' }, { bg: '#ffffff', fg: '#111111' }],
+  default: [{ bg: '#ffffff', fg: '#1a1a1a' }, { bg: '#1f2a36', fg: '#ffffff' }, { bg: '#f4f0e6', fg: '#2a2a2a' }],
+};
+function enToXZ(e, n) { return [o0.x + E_DIR.x * e + N_DIR.x * n, o0.z + E_DIR.z * e + N_DIR.z * n]; }
+async function buildShopSigns() {
+  let D; try { D = await (await fetch('data/shops.json')).json(); } catch (e) { console.warn('shops', e); return; }
+  if (!bldgRings.length) return;
+  // 건물 외곽선 → 변(edge) 격자
+  const grid = new Map(), CS = 20;
+  for (const ring of bldgRings) {
+    if (ring.length < 3) continue;
+    let area = 0; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) area += (ring[j][0] - ring[i][0]) * (ring[j][1] + ring[i][1]);
+    const ccw = area < 0; // (e,n) 평면에서 반시계
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length]; const de = b[0] - a[0], dn = b[1] - a[1], L = Math.hypot(de, dn); if (L < 2.5) continue;
+      let ne = dn / L, nn = -de / L; if (!ccw) { ne = -ne; nn = -nn; }
+      const ed = { a, b, L, ne, nn, used: [] };
+      const c0 = Math.floor(Math.min(a[0], b[0]) / CS), c1 = Math.floor(Math.max(a[0], b[0]) / CS), r0 = Math.floor(Math.min(a[1], b[1]) / CS), r1 = Math.floor(Math.max(a[1], b[1]) / CS);
+      for (let cx = c0; cx <= c1; cx++) for (let cy = r0; cy <= r1; cy++) { const k = cx + ',' + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(ed); }
+    }
+  }
+  const nearEdges = (e, n) => { const out = new Set(); const cx = Math.floor(e / CS), cy = Math.floor(n / CS); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const a = grid.get((cx + i) + ',' + (cy + j)); if (a) a.forEach(x => out.add(x)); } return [...out]; };
+  // 간판 텍스처 아틀라스
+  const CW = 256, CH = 48, COLS = 8, ROWS = 42, AW = CW * COLS, AH = CH * ROWS;
+  const atlases = []; let cur = null, idx = 0;
+  const newAtlas = () => { const c = document.createElement('canvas'); c.width = AW; c.height = AH; cur = { c, g: c.getContext('2d'), quads: [] }; atlases.push(cur); idx = 0; };
+  newAtlas();
+  const JF = '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif';
+  const drawSign = (text, st, vertical) => {
+    if (idx >= COLS * ROWS) newAtlas();
+    const ox = (idx % COLS) * CW, oy = Math.floor(idx / COLS) * CH, g = cur.g; idx++;
+    g.save(); g.translate(ox, oy); g.beginPath(); g.rect(0, 0, CW, CH); g.clip();
+    g.fillStyle = st.bg; g.fillRect(0, 0, CW, CH);
+    if (st.stripe) st.stripe.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, CH - 6 - i * 5, CW, 4); });
+    g.fillStyle = st.fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let fs = 30; g.font = `800 ${fs}px ${JF}`; const w = g.measureText(text).width; if (w > CW - 16) { fs = Math.max(12, fs * (CW - 16) / w); g.font = `800 ${fs}px ${JF}`; }
+    g.fillText(text, CW / 2, CH / 2 + (st.stripe ? -4 : 1));
+    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, CW - 3, CH - 3);
+    g.restore();
+    return { a: cur, u0: ox / AW, v0: oy / AH, u1: (ox + CW) / AW, v1: (oy + CH) / AH };
+  };
+  const R = rng(2024);
+  const neonBox = facadeUniforms.uNeon.value;
+  const place = (name, st, sx, sz, opt = {}) => {
+    const [e, n] = en(new THREE.Vector3(sx, 0, sz));
+    let best = null, bs = 1e9;
+    for (const ed of nearEdges(e, n)) {
+      const ax = ed.a[0], ay = ed.a[1], dx = ed.b[0] - ax, dy = ed.b[1] - ay; let t = ((e - ax) * dx + (n - ay) * dy) / (ed.L * ed.L); t = Math.min(.9, Math.max(.1, t));
+      const pe = ax + dx * t, pn = ay + dy * t; const d = Math.hypot(pe - e, pn - n); if (d > (opt.maxD || 22)) continue;
+      const [ox, oz] = enToXZ(pe + ed.ne * 3, pn + ed.nn * 3); const m = lmAt(ox, oz); const facesRoad = (m & 2) && !(m & 4);
+      const sc = d + (facesRoad ? 0 : 14) - Math.min(ed.L, 20) * .15;
+      if (sc < bs) { bs = sc; best = { ed, t, pe, pn }; }
+    }
+    if (!best) return false;
+    const { ed } = best; const w = opt.w || Math.min(ed.L * .8, Math.max(1.8, Math.min(5, name.length * .55 + 1)));
+    // 같은 벽면에서 겹치지 않게
+    let tpos = best.t * ed.L; const half = w / 2 + .3;
+    tpos = Math.min(ed.L - half, Math.max(half, tpos));
+    for (let k = 0; k < 6 && ed.used.some(([a, b]) => tpos + half > a && tpos - half < b && (opt.y || 3.3) === (opt.y || 3.3)); k++) tpos += (k % 2 ? -1 : 1) * (k + 1) * w;
+    if (tpos < half || tpos > ed.L - half || ed.used.some(([a, b, y]) => tpos + half > a && tpos - half < b && y === (opt.y || 3.3))) return false;
+    ed.used.push([tpos - half, tpos + half, opt.y || 3.3]);
+    const pe = ed.a[0] + (ed.b[0] - ed.a[0]) * tpos / ed.L + ed.ne * .14, pn = ed.a[1] + (ed.b[1] - ed.a[1]) * tpos / ed.L + ed.nn * .14;
+    const [cx, cz] = enToXZ(pe, pn);
+    const [tx, tz] = (() => { const [x1, z1] = enToXZ(pe + (ed.b[0] - ed.a[0]) / ed.L, pn + (ed.b[1] - ed.a[1]) / ed.L); return [x1 - cx, z1 - cz]; })();
+    const [nx, nz] = (() => { const [x1, z1] = enToXZ(pe + ed.ne, pn + ed.nn); return [x1 - cx, z1 - cz]; })();
+    const y = opt.y || 3.3, h = opt.h || .62;
+    const tex = drawSign(name, st);
+    // 바깥(nx,nz)에서 볼 때 텍스트가 바르게 보이도록 오른쪽 방향 계산
+    const rx = nz, rz = -nx; // 벽을 바라보는 사람의 오른쪽
+    const s = (tx * rx + tz * rz) >= 0 ? 1 : -1; const ux = tx * s, uz = tz * s;
+    const P = [[cx - ux * w / 2, y - h / 2, cz - uz * w / 2], [cx + ux * w / 2, y - h / 2, cz + uz * w / 2], [cx + ux * w / 2, y + h / 2, cz + uz * w / 2], [cx - ux * w / 2, y + h / 2, cz - uz * w / 2]];
+    tex.a.quads.push({ P, uv: [[tex.u0, tex.v1], [tex.u1, tex.v1], [tex.u1, tex.v0], [tex.u0, tex.v0]], n: [nx, 0, nz] });
+    // 나카스 유흥가: 돌출 세로 간판 추가
+    if (opt.vert) {
+      const vt = drawSign(name.slice(0, 8), st); const vx = cx + nx * .7, vz = cz + nz * .7, vh = 2.4, vw = .5, vy = 5.2;
+      // 세로 간판은 벽에 수직: 면의 법선 = 벽 접선(ux,uz), 텍스트는 아래로 흐르도록 uv 회전
+      const Q = [[vx - nx * vw, vy - vh / 2, vz - nz * vw], [vx + nx * vw, vy - vh / 2, vz + nz * vw], [vx + nx * vw, vy + vh / 2, vz + nz * vw], [vx - nx * vw, vy + vh / 2, vz - nz * vw]];
+      vt.a.quads.push({ P: Q, uv: [[vt.u1, vt.v1], [vt.u1, vt.v0], [vt.u0, vt.v0], [vt.u0, vt.v1]], n: [ux, 0, uz], both: true });
+    }
+    return true;
+  };
+  let placed = 0;
+  for (const [name, ty, x, z, brand, isWay] of D) {
+    if (!name || name.length > 22) continue;
+    let st = null, label = name;
+    for (const [re, s] of BRAND) if (re.test(name) || re.test(brand)) { st = s; if (s.label) label = s.label; break; }
+    if (!st) { const arr = TYPE_STYLE[ty] || TYPE_STYLE.default; st = arr[(R() * arr.length) | 0]; }
+    if (ty === 's:department_store' || ty === 's:mall') continue;
+    const inNeon = x > neonBox.x && x < neonBox.y && z > neonBox.z && z < neonBox.w;
+    if (place(label, st, x, z, { vert: inNeon && /a:(pub|bar|karaoke)/.test(ty) && R() < .7, maxD: isWay ? 35 : 22 })) placed++;
+  }
+  // 랜드마크 이름 간판 (크게)
+  const LMN = { acros: ['ACROS FUKUOKA', '#ffffff', '#2e4a2a'], canal: ['CANAL CITY HAKATA', '#7a1f2a', '#ffffff'], jrcity: ['JR博多シティ  AMU PLAZA', '#ffffff', '#1d2b6b'], kitte: ['KITTE 博多', '#ffffff', '#c8102e'],
+    parco: ['PARCO', '#ffffff', '#111111'], mitsukoshi: ['福岡三越', '#ffffff', '#c8102e'], daimaru: ['大丸 福岡天神店', '#111111', '#ffffff'], solaria: ['SOLARIA PLAZA', '#111111', '#ffffff'],
+    hakataza: ['博多座', '#7a1414', '#ffffff'], riverain: ['博多リバレイン', '#1d2b44', '#ffffff'], one: ['ONE FUKUOKA BLDG.', '#111111', '#ffffff'], station: ['博多駅', '#1d2b6b', '#ffffff'] };
+  for (const id in LMN) { const p = POIS.find(q => q.id === id); if (!p) continue; const [t, bg, fg] = LMN[id];
+    place(t, { bg, fg }, p.pos.x, p.pos.z, { y: 11 + (id === 'jrcity' || id === 'station' ? 6 : 0), h: 1.6, w: Math.min(16, t.length * 1.1 + 2), maxD: 70 }); }
+  // 메쉬 생성
+  for (const A of atlases) {
+    if (!A.quads.length) continue;
+    const pos = [], uv = [], nrm = [];
+    for (const q of A.quads) {
+      for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...q.P[k]); uv.push(...q.uv[k]); nrm.push(...q.n); }
+      if (q.both) for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(...q.P[k]); uv.push(...q.uv[k]); nrm.push(-q.n[0], 0, -q.n[2]); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    const t = new THREE.CanvasTexture(A.c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .05, roughness: .5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    world.signMats = world.signMats || []; world.signMats.push(m);
+    const mesh = new THREE.Mesh(g, m); signGroup.add(mesh);
+  }
+  if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = TIMES[timeIdx].night ? 1.1 : .05);
+  console.log('shop signs', placed, 'atlases', atlases.length);
+}
+
 function pointInRing(x, z, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; }
 // 신호 주기: 그룹0 청(0-9) 황(9-12) 적(12-24) / 그룹1 반대
 let sigPhaseLast = -1;
@@ -1668,7 +1933,7 @@ function buildWaterMeshes() {
   const uv = []; for (let i = 0; i < wall.length; i += 3) uv.push((wall[i] + wall[i + 2]) / 3, wall[i + 1] / 3); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const wm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: TEX.concrete, color: 0x9d9a93, roughness: .95, side: THREE.DoubleSide })); wm.receiveShadow = true; wm.userData.kind = 'water'; cityGroup.add(wm);
 }
-Promise.all([loadRoads(), loadWater()]).then(() => { buildWaterMask(); buildWaterMeshes(); return buildWorld(true); }).then(() => { if (google.tiles) setGoogle(google.on); }).catch(e => { console.error('world', e); world.ready = true; });
+Promise.all([loadRoads(), loadWater()]).then(() => { buildWaterMask(); buildWaterMeshes(); return buildWorld(true); }).then(() => { if (google.tiles) setGoogle(google.on); return buildShopSigns(); }).catch(e => console.warn('signs', e)).catch(e => { console.error('world', e); world.ready = true; });
 
 
 // ------------------------------------------------------------ car
@@ -1729,7 +1994,7 @@ function makeCar() {
   return car;
 }
 const car = makeCar();
-loadCarModel();
+try { buildPlayerCar(); } catch (e) { console.warn('player car', e); }
 car.visible = false;
 scene.add(car);
 
@@ -1761,6 +2026,8 @@ for (const p of POIS) {
   p.marker = g; p.label = lbl;
   poiGroup.add(g);
 }
+{ const LMSTYLE = { acros: [1, 58], canal: [2, 95], jrcity: [3, 100], solaria: [3, 38], one: [3, 40], kitte: [3, 45], parco: [4, 42], mitsukoshi: [5, 45], daimaru: [6, 48], hakataza: [7, 40], kushida: [8, 45], riverain: [9, 55] };
+  let i = 0; for (const id in LMSTYLE) { const p = POIS.find(q => q.id === id); if (p && i < 12) lmStyles.value[i++].set(p.pos.x, p.pos.z, LMSTYLE[id][1], LMSTYLE[id][0]); } }
 
 // ------------------------------------------------------------ environment presets
 const TIMES = [
@@ -1809,6 +2076,7 @@ function applyEnv() {
   if (world.lampsMat) world.lampsMat.emissiveIntensity = t.night > .5 ? 2.5 : t.night > 0 ? 1.2 : 0;
   if (world.vendFront) world.vendFront.emissiveIntensity = t.night ? 1.1 : .15;
   if (world.lanternMat) world.lanternMat.emissiveIntensity = t.night ? 3 : .3;
+  if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = t.night ? 1.1 : .05);
   if (typeof google !== 'undefined') google.mats.forEach(m => m.color.copy(googleColor()));
   if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
 }
@@ -1937,7 +2205,6 @@ function checkReady() {
 }
 
 function startDriving() {
-  setTimeout(() => { if (google.tiles) toast('G 키 — 실사 건물(Google 3D) ↔ 일러스트 전환'); }, 2500);
   initAudio(); if (audio && audio.ctx.state === 'suspended') audio.ctx.resume();
   calibrateGround();
   const sp = findSpawn(33.5899, 130.3994);
@@ -2210,9 +2477,9 @@ function updateCamera(dt) {
   const base = new THREE.Vector3(state.x, groundY, state.z);
   let want, look;
   if (state.cam === 0) {
-    const back = 8.5 + Math.abs(state.speed) * .12;
-    want = base.clone().addScaledVector(fwd, -back).add(new THREE.Vector3(0, 3.1 + Math.abs(state.speed) * .02, 0));
-    look = base.clone().addScaledVector(fwd, 5).add(new THREE.Vector3(0, 1.3, 0));
+    const back = 6.2 + Math.abs(state.speed) * .08;
+    want = base.clone().addScaledVector(fwd, -back).add(new THREE.Vector3(0, 1.95 + Math.abs(state.speed) * .012, 0));
+    look = base.clone().addScaledVector(fwd, 8).add(new THREE.Vector3(0, 1.25, 0));
   } else if (state.cam === 1) { // 운전석 (일본 우핸들)
     want = base.clone().addScaledVector(fwd, -.15).addScaledVector(right, .38).add(new THREE.Vector3(0, 1.22, 0));
     look = want.clone().addScaledVector(fwd, 20).add(new THREE.Vector3(0, -.6, 0));
@@ -2279,7 +2546,7 @@ function loop() {
     drawMap(cv, c.x, c.z, Math.max(mpp, 2000 / cv.height), 0, true);
   }
 }
-initGoogle();
+// initGoogle(); // 실사 데이터는 근접 화질 문제로 비활성
 loop();
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
