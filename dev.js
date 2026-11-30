@@ -468,7 +468,9 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   float neon = step(uNeon.x, vWPos.x) * step(vWPos.x, uNeon.y) * step(uNeon.z, vWPos.z) * step(vWPos.z, uNeon.w);
   vec3 warm = mix(vec3(1.0,.62,.3), vec3(1.0,.85,.65), h11(vBid + floor(vWPos.y / 3.5)));
   float shopLit = fShop * step(.15, h11(vBid + floor(dot(vWPos.xz, fTan) / 6.0)));
-  vec3 glow = warm * fGlass * (fLit * .5 + shopLit * .75) + diffuseColor.rgb * fSign * (1.4 + 1.6 * neon);
+  float il = dot(diffuseColor.rgb, vec3(.3, .55, .15));
+  float inner = .25 + 1.6 * il + .35 * h11(vBid * 1.7 + floor(vWPos.y / 3.5) * 2.3 + floor(dot(vWPos.xz, fTan) / 3.0));
+  vec3 glow = warm * fGlass * (fLit * .32 + shopLit * .42) * inner + diffuseColor.rgb * fSign * (1.2 + 1.4 * neon);
   float k = floor(h11(vBid + 19.0) * 4.0);
   vec3 neonC = k < 1.0 ? vec3(1.0,.25,.55) : k < 2.0 ? vec3(.2,.8,1.0) : k < 3.0 ? vec3(1.0,.55,.15) : vec3(.75,.35,1.0);
   float vs = neon * fWall * (1.0 - fShop) * step(fract(dot(vWPos.xz, fTan) / 9.0), .09) * step(vWPos.y, 22.0) * step(.4, h11(vBid * 3.1 + 2.0));
@@ -533,7 +535,7 @@ function calibrateGround() {
 }
 
 // ------------------------------------------------------------ WORLD: 실제 도로(OSM)·횡단보도·신호등·가로등·전봇대·가로수·강
-const world = { ready: false, props: [], signals: [], lampsMat: null, wetU: { value: 0 } };
+const world = { ready: false, props: [], signals: [], lampsMat: null, wetU: { value: 0 }, chunks: [] };
 const timeU = { value: 0 };
 const L_ROAD_Y = c => .05 + (8 - c) * .006;
 // --- 공통 재질
@@ -613,7 +615,7 @@ float paint = 0.0;`)
   roughnessFactor = mix(mix(.93, .78, paint), .22, uWet);`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   if (cls < 4.5) { float vv = mod(v - 10.0, 30.0); float da = min(vv, 30.0 - vv); float dd = length(vec2(da, abs(u) - (hw - 1.0)));
-    totalEmissiveRadiance += uNight * vec3(1., .78, .5) * (1.0 - smoothstep(1.0, 10.0, dd)) * .13; }
+    totalEmissiveRadiance += uNight * vec3(1., .78, .5) * (1.0 - smoothstep(1.0, 10.0, dd)) * .05; }
   totalEmissiveRadiance += uNight * vec3(.02, .022, .03) * paint;`);
 };
 roadMat2.customProgramCacheKey = () => 'road2';
@@ -641,6 +643,9 @@ waterMat.onBeforeCompile = sh => {
     g += vec2(-.5, .9) * cos(dot(p, vec2(-.5, .9)) * 1.7 + t * 1.9) * .3;
     g += vec2(.95, -.3) * cos(dot(p, vec2(.95, -.3)) * 3.1 + t * 2.7) * .18;
     g += vec2(.2, 1.0) * cos(dot(p, vec2(.2, 1.)) * 6.3 + t * 3.6) * .09;
+    g += vec2(-.83, -.55) * cos(dot(p, vec2(-.83, -.55)) * 2.3 + t * 1.6 + sin(p.x * .05) * 3.0) * .25;
+    g += vec2(.6, -.8) * cos(dot(p, vec2(.6, -.8)) * 4.7 + t * 3.1 + sin(p.y * .07) * 4.0) * .14;
+    g += vec2(-.1, .99) * cos(dot(p, vec2(-.1, .99)) * 11.0 + t * 5.0) * .05;
     vec3 nw = normalize(vec3(-g.x * .16, 1.0, -g.y * .16));
     normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`);
 };
@@ -658,6 +663,7 @@ function scatter(geom, mat, list, opts = {}) { // list: [{x,z,ry,s,sy,c}]
     arr.forEach((it, i) => { E.set(0, it.ry || 0, 0); Q.setFromEuler(E); S.set(it.s || 1, it.sy || it.s || 1, it.s || 1); P.set(it.x, it.y || 0, it.z); M.compose(P, Q, S); im.setMatrixAt(i, M); if (it.c !== undefined) im.setColorAt(i, C.set(it.c)); });
     im.castShadow = !!opts.shadow; im.receiveShadow = false;
     im.computeBoundingSphere(); scene.add(im); out.push(im);
+    im.userData.cull = opts.cull || 650; world.chunks.push(im);
     if (opts.keep) im.userData.items = arr;
   }
   return out;
@@ -687,7 +693,7 @@ function buildModels() {
   MODELS.trunk = mergeGeoms([[new THREE.CylinderGeometry(.11, .17, 3.4, 7), MT(0, 1.7, 0)], [new THREE.CylinderGeometry(.06, .08, 1.6, 5), MT(.35, 3.6, 0, 0, 0, -.6)], [new THREE.CylinderGeometry(.06, .08, 1.5, 5), MT(-.3, 3.5, .1, 0, 0, .6)]]);
   const blobs = []; const R = rng(5);
   const hsh = (x, y, z) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 6; i++) {
     const ico = new THREE.IcosahedronGeometry(1, 1); const p = ico.attributes.position; const nr = new Float32Array(p.count * 3);
     const rad = 1.15 + R() * .55, sq = .78 + R() * .15, seed = R() * 10;
     for (let k = 0; k < p.count; k++) {
@@ -697,7 +703,7 @@ function buildModels() {
       const l = Math.hypot(x, y, z); nr[k * 3] = x / l; nr[k * 3 + 1] = y / l; nr[k * 3 + 2] = z / l;
     }
     ico.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
-    const a = i / 7 * 6.28, rr = i ? 1.2 + R() * .4 : 0;
+    const a = i / 5 * 6.28, rr = i ? 1.2 + R() * .4 : 0;
     blobs.push([ico, MT(Math.cos(a) * rr, 4.7 + R() * 1.5 + (i ? 0 : 1.1), Math.sin(a) * rr)]);
   }
   MODELS.crown = mergeGeoms(blobs);
@@ -910,13 +916,13 @@ async function buildWorld(waterRings) {
   }
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1 });
   const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, vertexColors: true });
-  scatter(MODELS.trunk, trunkMat, trunks); scatter(MODELS.crown, crownMat, crowns, { shadow: true });
-  scatter(MODELS.lampPole, greyMetal, lampItems);
+  scatter(MODELS.trunk, trunkMat, trunks, { cull: 420 }); scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 650 });
+  scatter(MODELS.lampPole, greyMetal, lampItems, { cull: 520 });
   world.lampsMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: .4 });
-  scatter(MODELS.lampHead, world.lampsMat, lampItems);
-  scatter(MODELS.pole, poleConc, poleItems, { shadow: false });
-  scatter(MODELS.arms, darkMetal, poleItems);
-  scatter(MODELS.trans, greyMetal, poleItems.filter(p => p.t));
+  scatter(MODELS.lampHead, world.lampsMat, lampItems, { cull: 900 });
+  scatter(MODELS.pole, poleConc, poleItems, { cull: 480 });
+  scatter(MODELS.arms, darkMetal, poleItems, { cull: 300 });
+  scatter(MODELS.trans, greyMetal, poleItems.filter(p => p.t), { cull: 300 });
   // 전선 (현수선)
   { const pos = [];
     for (const [a, b] of wires) {
@@ -970,6 +976,15 @@ async function buildWorld(waterRings) {
 function pointInRing(x, z, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; }
 // 신호 주기: 그룹0 청(0-9) 황(9-12) 적(12-24) / 그룹1 반대
 let sigPhaseLast = -1;
+const lampLights = [];
+for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xffd29a, 0, 26, 1.6); scene.add(l); lampLights.push(l); }
+function updateLampLights(cx, cz, night) {
+  const items = world.props.lampItems; if (!items) return;
+  const best = [];
+  for (const it of items) { const dx = it.x - cx, dz = it.z - cz, d = dx * dx + dz * dz; if (d > 14400) continue; best.push([d, it]); }
+  best.sort((a, b) => a[0] - b[0]);
+  lampLights.forEach((l, i) => { const b = best[i]; if (!b || night < .5) { l.intensity = 0; return; } const it = b[1]; l.position.set(it.x + Math.sin(it.ry) * 1.85, 7.4, it.z + Math.cos(it.ry) * 1.85); l.intensity = 95; });
+}
 const SIG_ON = [new THREE.Color(0x19e3b5), new THREE.Color(0xffb300), new THREE.Color(0xff2a1a)], SIG_OFF = new THREE.Color(0x1a1c1f);
 function updateSignals(t) {
   if (!world.sigLamps) return;
@@ -1247,7 +1262,7 @@ const TIMES = [
   { name:'MORNING', clock:'07:30', top:0x7fa6d6, mid:0xe7d9c7, bot:0x9aa3a8, fog:0xd9d6cf, hemi:[0xe8eef5, 0x6a6256, 1.45], sun:[0xffe2c0, 2.4], el:14, az:100, exp:1.08, night:0 },
   { name:'DAY', clock:'12:40', top:0x3f74c4, mid:0xbfd3e6, bot:0x9aa3a8, fog:0xc9d6e2, hemi:[0xe3edf8, 0x6a6256, 1.7], sun:[0xfffaf0, 2.8], el:58, az:160, exp:1.1, night:0 },
   { name:'SUNSET', clock:'17:20', top:0x34507f, mid:0xe7a982, bot:0x6d6262, fog:0xb9a39a, hemi:[0xd9cfd0, 0x4a4450, 1.3], sun:[0xffa868, 2.3], el:9, az:250, exp:1.05, night:.35 },
-  { name:'NIGHT', clock:'21:10', top:0x070a14, mid:0x2a3350, bot:0x1a1d2a, fog:0x141826, hemi:[0x4a5a80, 0x15121a, .75], sun:[0x9fb4ff, .45], el:40, az:200, exp:1.0, night:1 },
+  { name:'NIGHT', clock:'21:10', top:0x070a14, mid:0x2a3350, bot:0x1a1d2a, fog:0x141826, hemi:[0x5a6a92, 0x2a2420, 1.15], sun:[0x9fb4ff, .45], el:40, az:200, exp:1.0, night:1 },
 ];
 const WX = [{ name:'CLEAR', fogMul:1, dim:1 }, { name:'CLOUDY', fogMul:.55, dim:.72 }, { name:'RAIN', fogMul:.35, dim:.55 }];
 let timeIdx = 1, wxIdx = 0;
@@ -1710,7 +1725,7 @@ function updateCamera(dt) {
 // ------------------------------------------------------------ loop
 applyEnv();
 const clock = new THREE.Clock();
-let frame = 0;
+let frame = 0, perfAcc = 0, perfN = 0;
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), .05);
@@ -1733,6 +1748,9 @@ function loop() {
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
   timeU.value = performance.now() / 1000; updateSignals(timeU.value);
+  if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
+  if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; im.visible = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z) - bs.radius < im.userData.cull; } }
+  perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 32 && pr > .85) { renderer.setPixelRatio(Math.max(.85, pr - .15)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
   if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
   if (state.driving && frame % 3 === 0) {
