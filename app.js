@@ -302,7 +302,7 @@ function addGroundTile(x, y, z) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 1, 1, 0], 2));
     g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
     g.setIndex([0, 1, 2, 2, 1, 3]);
-    const mat = new THREE.MeshLambertMaterial({ color: 0x777777 });
+    const mat = new THREE.MeshStandardMaterial({ color: 0x777777, roughness: 1, metalness: 0 });
     const m = new THREE.Mesh(g, mat);
     m.receiveShadow = true;
     m.position.y = z === 18 ? 0.02 : 0;
@@ -312,10 +312,93 @@ function addGroundTile(x, y, z) {
     groundTotal++;
     texLoader.load(`https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`, tex => {
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-      mat.map = tex; mat.color.set(0xffffff); mat.needsUpdate = true; rec.img = tex.image; groundDone++;
+      mat.map = tex; mat.color.set(0xb4b4b4); mat.needsUpdate = true; rec.img = tex.image; groundDone++;
     }, undefined, () => { groundDone++; });
   }
 }
+
+// ------------------------------------------------------------ roads: PLATEAU 도로 모델(LOD1, MVT) → 실제 차도 면
+const ROAD_MVT = 'https://assets.cms.plateau.reearth.io/assets/91/5013bc-268b-4415-b4e9-10565975ae49/40130_fukuoka-shi_city_2024_citygml_2_op_tran_mvt_lod1/{z}/{x}/{y}.mvt';
+const roadPolys = []; // [{outer:[[e,n],...], holes:[...]}] 지도용
+const roadMat = new THREE.MeshStandardMaterial({ color: 0x45484d, roughness: .92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+roadMat.onBeforeCompile = sh => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = (modelMatrix*vec4(position,1.)).xyz;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;\nfloat rh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}')
+    .replace('#include <color_fragment>', '#include <color_fragment>\n float n = rh(floor(vRW.xz*3.)); float n2 = rh(floor(vRW.xz*.25)); diffuseColor.rgb *= .9 + n*.08 + n2*.07;');
+};
+let roadsReady = 0, roadsTotal = 0;
+const o0 = geo(ORIGIN.lat, ORIGIN.lon);
+function en(p) { const d = p.clone().sub(o0); return [d.dot(E_DIR), d.dot(N_DIR)]; }
+async function loadRoads() {
+  let VectorTile, Pbf;
+  try {
+    VectorTile = (await import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm')).VectorTile;
+    Pbf = (await import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm')).default;
+  } catch (e) { console.warn('road libs', e); return; }
+  const z = 16;
+  const x0 = Math.floor(lon2x(130.3880, z)), x1 = Math.floor(lon2x(130.4300, z));
+  const y0 = Math.floor(lat2y(33.6030, z)), y1 = Math.floor(lat2y(33.5795, z));
+  const jobs = [];
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) jobs.push([x, y]);
+  roadsTotal = jobs.length;
+  await Promise.all(jobs.map(async ([x, y]) => {
+    try {
+      const buf = await (await fetch(ROAD_MVT.replace('{z}', z).replace('{x}', x).replace('{y}', y))).arrayBuffer();
+      const vt = new VectorTile(new Pbf(buf));
+      const L = vt.layers.Road; if (!L) { roadsReady++; return; }
+      const pos = [];
+      for (let i = 0; i < L.length; i++) {
+        const gj = L.feature(i).toGeoJSON(x, y, z);
+        const polys = gj.geometry.type === 'Polygon' ? [gj.geometry.coordinates] : gj.geometry.type === 'MultiPolygon' ? gj.geometry.coordinates : [];
+        for (const poly of polys) {
+          const rings = poly.map(r => (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r.slice(0, -1) : r).map(([lo, la]) => geo(la, lo)));
+          const contour = rings[0].map(p => new THREE.Vector2(p.x, p.z));
+          const holes = rings.slice(1).map(r => r.map(p => new THREE.Vector2(p.x, p.z)));
+          if (contour.length < 3) continue;
+          let tris;
+          try { tris = THREE.ShapeUtils.triangulateShape(contour, holes); } catch (e) { continue; }
+          const all = contour.concat(...holes);
+          for (const t of tris) for (const k of t) pos.push(all[k].x, 0, all[k].y);
+          roadPolys.push({ outer: rings[0].map(en), holes: rings.slice(1).map(r => r.map(en)) });
+        }
+      }
+      if (pos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        const nrm = new Float32Array(pos.length); for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
+        g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+        // 삼각형 방향을 위로 통일
+        const P = g.attributes.position.array;
+        for (let i = 0; i < P.length; i += 9) {
+          const ax = P[i + 3] - P[i], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], bz = P[i + 8] - P[i + 2];
+          if (az * bx - ax * bz < 0) { for (let k = 0; k < 3; k++) { const t = P[i + 3 + k]; P[i + 3 + k] = P[i + 6 + k]; P[i + 6 + k] = t; } }
+        }
+        const m = new THREE.Mesh(g, roadMat); m.position.y = 0.07; m.receiveShadow = true;
+        groundGroup.add(m);
+      }
+    } catch (e) { console.warn('road tile', x, y, e); }
+    roadsReady++;
+  }));
+  buildRoadMapCanvas();
+}
+// 지도용 도로 레이어(한 번만 그림)
+const roadCanvas = document.createElement('canvas');
+const RC = { e0: 0, n0: 0, mpp: 1.25 };
+function buildRoadMapCanvas() {
+  const a = en(geo(33.6030, 130.3880)), b = en(geo(33.5795, 130.4300));
+  RC.e0 = a[0]; RC.n0 = a[1];
+  roadCanvas.width = Math.ceil((b[0] - a[0]) / RC.mpp); roadCanvas.height = Math.ceil((a[1] - b[1]) / RC.mpp);
+  const g = roadCanvas.getContext('2d');
+  g.fillStyle = 'rgba(232,230,224,.92)';
+  const tp = ([e, n]) => [(e - RC.e0) / RC.mpp, (RC.n0 - n) / RC.mpp];
+  for (const p of roadPolys) {
+    g.beginPath();
+    for (const ring of [p.outer, ...p.holes]) { ring.forEach((q, i) => { const [x, y] = tp(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); }
+    g.fill('evenodd');
+  }
+  RC.ready = true;
+}
+loadRoads();
 
 // ------------------------------------------------------------ car
 function makeCar() {
@@ -650,7 +733,8 @@ function drawMap(cv, cx, cz, metersPerPx, rotate, full) {
     if (Math.max(a.x, b.x) < -W || Math.min(a.x, b.x) > W || Math.max(a.y, b.y) < -H || Math.min(a.y, b.y) > H) continue;
     g.drawImage(t.img, a.x, a.y, b.x - a.x + .6, b.y - a.y + .6);
   }
-  g.fillStyle = 'rgba(11,13,16,.35)'; g.fillRect(-W, -H, W * 2, H * 2);
+  g.fillStyle = 'rgba(11,13,16,.62)'; g.fillRect(-W, -H, W * 2, H * 2);
+  if (RC.ready) { const a = toS(geo(33.6030, 130.3880)); g.globalAlpha = .55; g.drawImage(roadCanvas, a.x, a.y, roadCanvas.width * RC.mpp / metersPerPx, roadCanvas.height * RC.mpp / metersPerPx); g.globalAlpha = 1; }
   // bounds
   const bnw = toS(geo(BOUNDS.n, BOUNDS.w)), bse = toS(geo(BOUNDS.s, BOUNDS.e));
   g.strokeStyle = 'rgba(255,106,43,.7)'; g.setLineDash([6, 5]); g.lineWidth = full ? 2 : 1.5; g.strokeRect(bnw.x, bnw.y, bse.x - bnw.x, bse.y - bnw.y); g.setLineDash([]);
