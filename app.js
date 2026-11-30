@@ -206,14 +206,15 @@ vec3 FAC[6];`)
   c *= mix(.55, 1.0, smoothstep(0.0, 7.0, vWPos.y));
   diffuseColor.rgb *= c;
   float cellId = floor(u / fw) * 13.1 + floor(fy) * 7.3 + vBid;
-  float lit = step(.5, h11(cellId)) * win;
+  float rowOn = step(.35, h11(floor(fy) * 3.7 + vBid * 1.3));
+  float lit = step(.62, h11(cellId)) * rowOn * win;
   float shopLit = shop * step(.3, h11(vBid + floor(u/6.0)));
   float neon = step(uNeon.x, vWPos.x) * step(vWPos.x, uNeon.y) * step(uNeon.z, vWPos.z) * step(vWPos.z, uNeon.w);
   vec3 warm = mix(vec3(1.0,.55,.22), vec3(1.0,.78,.55), h11(cellId+5.0));
   float k = floor(h11(vBid+19.0)*4.0);
   vec3 neonC = k < 1.0 ? vec3(1.0,.25,.55) : k < 2.0 ? vec3(.2,.8,1.0) : k < 3.0 ? vec3(1.0,.55,.15) : vec3(.75,.35,1.0);
   float signLit = neon * wall * step(4.0, vWPos.y) * step(vWPos.y, 4.0 + 3.0*fh) * step(.62, h11(floor(vWPos.y/2.2) + vBid*3.1)) * (1.0 - win);
-  vec3 nightGlow = warm * lit * (.07 + .12*h11(cellId+2.0)) + vec3(1.0,.7,.4) * shopLit * .22 + neonC * signLit * .9 + neonC * shopLit * neon * .35;
+  vec3 nightGlow = warm * lit * (.045 + .075*h11(cellId+2.0)) + vec3(1.0,.7,.4) * shopLit * .22 + neonC * signLit * .9 + neonC * shopLit * neon * .35;
   diffuseColor.rgb *= mix(1.0, .45, uNight);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += uNight * nightGlow;`);
@@ -413,7 +414,51 @@ function buildRoadMapCanvas() {
   }
   RC.ready = true;
 }
-loadRoads();
+// 강·바다 차단 마스크 (GSI 벡터타일 waterarea − 도로/교량)
+const waterPolys = [];
+const WM = { mpp: 2.5, w: 0, h: 0, data: null, e0: 0, n0: 0 };
+async function loadWater() {
+  try {
+    const VectorTile = (await import('https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@2.0.3/+esm')).VectorTile;
+    const Pbf = (await import('https://cdn.jsdelivr.net/npm/pbf@4.0.1/+esm')).default;
+    const z = 16, jobs = [];
+    for (let x = Math.floor(lon2x(130.3880, z)); x <= Math.floor(lon2x(130.4300, z)); x++)
+      for (let y = Math.floor(lat2y(33.6030, z)); y <= Math.floor(lat2y(33.5795, z)); y++) jobs.push([x, y]);
+    await Promise.all(jobs.map(async ([x, y]) => {
+      try {
+        const vt = new VectorTile(new Pbf(await (await fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_bvmap/${z}/${x}/${y}.pbf`)).arrayBuffer()));
+        const L = vt.layers.waterarea; if (!L) return;
+        for (let i = 0; i < L.length; i++) {
+          const gj = L.feature(i).toGeoJSON(x, y, z);
+          const polys = gj.geometry.type === 'Polygon' ? [gj.geometry.coordinates] : gj.geometry.type === 'MultiPolygon' ? gj.geometry.coordinates : [];
+          for (const poly of polys) waterPolys.push(poly.map(r => r.map(([lo, la]) => en(geo(la, lo)))));
+        }
+      } catch (e) {}
+    }));
+  } catch (e) { console.warn('water', e); }
+}
+function buildWaterMask() {
+  if (!waterPolys.length) return;
+  const a = en(geo(33.6030, 130.3880)), b = en(geo(33.5795, 130.4300));
+  WM.e0 = a[0]; WM.n0 = a[1];
+  WM.w = Math.ceil((b[0] - a[0]) / WM.mpp); WM.h = Math.ceil((a[1] - b[1]) / WM.mpp);
+  const c = document.createElement('canvas'); c.width = WM.w; c.height = WM.h;
+  const g = c.getContext('2d');
+  const tp = ([e, n]) => [(e - WM.e0) / WM.mpp, (WM.n0 - n) / WM.mpp];
+  const fillRings = rings => { g.beginPath(); for (const ring of rings) { ring.forEach((q, i) => { const [x, y] = tp(q); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); } g.fill('evenodd'); };
+  g.fillStyle = '#f00'; for (const p of waterPolys) fillRings(p);
+  g.fillStyle = '#0f0'; for (const p of roadPolys) fillRings([p.outer, ...p.holes]);
+  const d = g.getImageData(0, 0, WM.w, WM.h).data;
+  WM.data = new Uint8Array(WM.w * WM.h); for (let i = 0; i < WM.data.length; i++) WM.data[i] = d[i * 4] > 128 ? 1 : 0;
+}
+function isWater(x, z) {
+  if (!WM.data) return false;
+  const [e, n] = en(new THREE.Vector3(x, 0, z));
+  const px = Math.floor((e - WM.e0) / WM.mpp), py = Math.floor((WM.n0 - n) / WM.mpp);
+  if (px < 0 || py < 0 || px >= WM.w || py >= WM.h) return false;
+  return WM.data[py * WM.w + px] === 1;
+}
+Promise.all([loadRoads(), loadWater()]).then(buildWaterMask);
 
 // ------------------------------------------------------------ car
 function makeCar() {
@@ -450,7 +495,7 @@ function makeCar() {
     const t = new THREE.Mesh(new THREE.BoxGeometry(.5, .07, .05), tailM); t.position.set(x, .86, -2.31); car.add(t);
   }
   car.tailM = tailM; car.lightM = lightM;
-  const hl = new THREE.SpotLight(0xfff1d6, 0, 70, .5, .6, 1.2); hl.position.set(0, .8, 2.2); hl.target.position.set(0, 0, 18);
+  const hl = new THREE.SpotLight(0xfff1d6, 0, 55, .42, .85, 1.4); hl.position.set(0, .8, 2.2); hl.target.position.set(0, -.6, 16);
   car.add(hl, hl.target); car.headlight = hl;
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }));
   shadow.position.y = .03; car.add(shadow);
@@ -494,7 +539,7 @@ const TIMES = [
   { name:'MORNING', clock:'07:30', top:0x7fa6d6, mid:0xe7d9c7, bot:0x9aa3a8, fog:0xd9d6cf, hemi:[0xe8eef5, 0x6a6256, 1.45], sun:[0xffe2c0, 2.4], el:14, az:100, exp:1.08, night:0 },
   { name:'DAY', clock:'12:40', top:0x3f74c4, mid:0xbfd3e6, bot:0x9aa3a8, fog:0xc9d6e2, hemi:[0xe3edf8, 0x6a6256, 1.7], sun:[0xfffaf0, 2.8], el:58, az:160, exp:1.1, night:0 },
   { name:'SUNSET', clock:'17:20', top:0x34507f, mid:0xe7a982, bot:0x6d6262, fog:0xb9a39a, hemi:[0xd9cfd0, 0x4a4450, 1.3], sun:[0xffa868, 2.3], el:9, az:250, exp:1.05, night:.35 },
-  { name:'NIGHT', clock:'21:10', top:0x05070d, mid:0x1b2135, bot:0x0d0f14, fog:0x141826, hemi:[0x4a5a80, 0x15121a, .75], sun:[0x9fb4ff, .45], el:40, az:200, exp:1.0, night:1 },
+  { name:'NIGHT', clock:'21:10', top:0x070a14, mid:0x2a3350, bot:0x1a1d2a, fog:0x141826, hemi:[0x4a5a80, 0x15121a, .75], sun:[0x9fb4ff, .45], el:40, az:200, exp:1.0, night:1 },
 ];
 const WX = [{ name:'CLEAR', fogMul:1, dim:1 }, { name:'CLOUDY', fogMul:.55, dim:.72 }, { name:'RAIN', fogMul:.35, dim:.55 }];
 let timeIdx = 1, wxIdx = 0;
@@ -514,7 +559,7 @@ function applyEnv() {
   sun.userData.dir = sd;
   renderer.toneMappingExposure = t.exp;
   cur.night = t.night;
-  car.headlight.intensity = t.night > .5 ? 220 : (t.night > 0 || wxIdx === 2 ? 90 : 0);
+  car.headlight.intensity = t.night > .5 ? 120 : (t.night > 0 || wxIdx === 2 ? 60 : 0);
   car.lightM.emissiveIntensity = t.night > 0 ? 3 : 1.2;
   car.tailM.emissiveIntensity = t.night > 0 ? 2.2 : .8;
   beamMat.opacity = t.night ? .55 : .3;
@@ -754,14 +799,29 @@ function drawMap(cv, cx, cz, metersPerPx, rotate, full) {
   const bnw = toS(geo(BOUNDS.n, BOUNDS.w)), bse = toS(geo(BOUNDS.s, BOUNDS.e));
   g.strokeStyle = 'rgba(255,106,43,.7)'; g.setLineDash([6, 5]); g.lineWidth = full ? 2 : 1.5; g.strokeRect(bnw.x, bnw.y, bse.x - bnw.x, bse.y - bnw.y); g.setLineDash([]);
   // POIs
+  const placed = full ? POIS.map(p => { const s = toS(p.pos); return { x: s.x - 8, y: s.y - 8, w: 16, h: 16 }; }) : [];
   for (const p of POIS) {
     const s = toS(p.pos); const v = log.visited[p.id];
     g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate);
     g.fillStyle = state.target === p ? '#ff6a2b' : v ? '#f3f1ec' : 'rgba(243,241,236,.0)';
     g.strokeStyle = state.target === p ? '#ff6a2b' : '#f3f1ec'; g.lineWidth = 2;
     g.beginPath(); g.arc(0, 0, full ? 7 : 5, 0, 7); g.fill(); g.stroke();
-    if (full) { g.fillStyle = '#f3f1ec'; g.font = '600 13px Pretendard, sans-serif'; g.fillText(p.ko, 11, 4); }
     g.restore();
+    if (full) {
+      g.font = '600 13px Pretendard, sans-serif';
+      const tw = g.measureText(p.ko).width + 12, th = 20;
+      const cands = [[12, -10], [-12 - tw, -10], [-tw / 2, -32], [-tw / 2, 12], [12, -30], [12, 10], [-12 - tw, -30], [-12 - tw, 10]];
+      let best = cands[0], bestHit = 1e9;
+      for (const [ox, oy] of cands) {
+        const r = { x: s.x + ox, y: s.y + oy, w: tw, h: th };
+        let hit = 0;
+        for (const q of placed) { const ix = Math.max(0, Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x)), iy = Math.max(0, Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y)); hit += ix * iy; }
+        if (hit < bestHit) { bestHit = hit; best = [ox, oy]; if (!hit) break; }
+      }
+      const r = { x: s.x + best[0], y: s.y + best[1], w: tw, h: th }; placed.push(r);
+      g.fillStyle = 'rgba(11,13,16,.78)'; g.fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle = state.target === p ? '#ff6a2b' : '#f3f1ec'; g.fillText(p.ko, r.x + 6, r.y + 14.5);
+    }
   }
   // area labels (full)
   if (full) {
@@ -837,6 +897,7 @@ function updateCar(dt) {
       }
     }
   }
+  if (!blocked && Math.abs(v) > .05 && isWater(state.x + moveDir.x * (HALF + step), state.z + moveDir.z * (HALF + step))) blocked = true;
   if (blocked) { if (Math.abs(v) > 6) shake = .5; v = -v * .15; }
   else { state.x += moveDir.x * step; state.z += moveDir.z * step; }
   // side push (회전 중 벽 통과 방지)
@@ -965,4 +1026,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer));
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon };
