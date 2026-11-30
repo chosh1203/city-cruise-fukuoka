@@ -404,15 +404,16 @@ function makeFacadeMaterial() {
     Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;');
+      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;\nvarying float vBH;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uNight; uniform float uSeed; uniform vec4 uNeon;
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
-varying vec3 vWPos; varying vec3 vWNrm; varying float vBid;
+varying vec3 vWPos; varying vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
 const vec2 SW[8] = vec2[8](${SW_GLSL});
+const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4, 7, 6); const int ST_LO[5] = int[5](2, 3, 5, 5, 7);
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
   {
@@ -422,7 +423,12 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   float u = dot(vWPos.xz, tn);
   float y = vWPos.y;
   float hb = h11(vBid + 1.0);
-  int st = int(floor(h11(vBid + 2.0) * 7.999));
+  float hr = h11(vBid + 2.0);
+  int st;
+  if (vBH > 42.0) st = ST_HI[int(floor(hr * 3.999))];
+  else if (vBH > 16.0) st = ST_MID[int(floor(hr * 5.999))];
+  else if (vBH > 0.5) st = ST_LO[int(floor(hr * 4.999))];
+  else st = int(floor(hr * 7.999));
   vec2 msz = SW[st];
   const float GF = 4.5;
   vec4 tc; vec3 tnm;
@@ -514,6 +520,16 @@ for (const url of TILESETS) {
       if (!o.isMesh) return;
       o.castShadow = true; o.receiveShadow = true;
       if (o.material && o.material.dispose) o.material.dispose();
+      try { // 건물(batch)별 높이 → 높이에 맞는 외벽 스타일
+        o.updateWorldMatrix(true, false);
+        const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid;
+        if (B && !g.attributes.aBH) {
+          const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
+          for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const wy = e[1] * x + e[5] * y + e[9] * z + e[13]; const b = B.getX(i); if (!(top.get(b) >= wy)) top.set(b, wy); if (!(bot.get(b) <= wy)) bot.set(b, wy); }
+          const a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const b = B.getX(i); a[i] = top.get(b) - Math.min(bot.get(b), 0); }
+          g.setAttribute('aBH', new THREE.BufferAttribute(a, 1));
+        }
+      } catch (e) {}
       o.material = makeFacadeMaterial();
       try { o.geometry.computeBoundsTree(); } catch (e) {}
       colliders.push(o);
@@ -924,10 +940,10 @@ async function buildWorld(waterRings) {
   }
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1 });
   const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, vertexColors: true });
-  scatter(MODELS.trunk, trunkMat, trunks, { cull: 420 }); scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 650 });
+  scatter(MODELS.trunk, trunkMat, trunks, { cull: 420 }); scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 480 });
   scatter(MODELS.lampPole, greyMetal, lampItems, { cull: 520 });
   world.lampsMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: .4 });
-  scatter(MODELS.lampHead, world.lampsMat, lampItems, { cull: 900 });
+  scatter(MODELS.lampHead, world.lampsMat, lampItems, { cull: 650 });
   scatter(MODELS.pole, poleConc, poleItems, { cull: 480 });
   scatter(MODELS.arms, darkMetal, poleItems, { cull: 300 });
   scatter(MODELS.trans, greyMetal, poleItems.filter(p => p.t), { cull: 300 });
@@ -1126,15 +1142,16 @@ const N_PEDS = 160;
 function initPeds() {
   const torso = mergeGeoms([[new THREE.CylinderGeometry(.19, .17, .62, 8), MT(0, 1.17, 0)], [new THREE.CylinderGeometry(.06, .05, .55, 5), MT(.24, 1.12, 0, 0, 0, .08)], [new THREE.CylinderGeometry(.06, .05, .55, 5), MT(-.24, 1.12, 0, 0, 0, -.08)]]);
   const legs = mergeGeoms([[new THREE.BoxGeometry(.14, .84, .16), MT(.09, .44, 0)], [new THREE.BoxGeometry(.14, .84, .16), MT(-.09, .44, 0)]]);
-  const head = mergeGeoms([[new THREE.SphereGeometry(.12, 10, 8), MT(0, 1.62, 0)], [new THREE.SphereGeometry(.125, 10, 8, 0, 6.3, 0, 1.6), MT(0, 1.65, -.01)]]);
+  const head = mergeGeoms([[new THREE.SphereGeometry(.12, 10, 8), MT(0, 1.62, 0)]]);
+  const hair = mergeGeoms([[new THREE.SphereGeometry(.128, 10, 8, 0, 6.3, 0, 1.5), MT(0, 1.64, -.015)]]);
   const mk = (g, mat) => { const m = new THREE.InstancedMesh(g, mat, N_PEDS); m.frustumCulled = false; scene.add(m); return m; };
-  peds.meshes = { torso: mk(torso, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 })), legs: mk(legs, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 })), head: mk(head, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8 })) };
+  peds.meshes = { torso: mk(torso, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 })), legs: mk(legs, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9 })), head: mk(head, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8 })), hair: mk(hair, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .7 })) };
   const TOP = [0x2b2f36, 0xe8e4dc, 0x4a5a6e, 0x8b6f52, 0x1f2124, 0xb9b2a5, 0x6d2f34, 0x3e5a48, 0xd8c7a8, 0x252a3a];
   const BOT = [0x1d1f24, 0x2c3242, 0x4b4740, 0x1a1a1a, 0x5d6470];
   const SKIN = [0xe8c6a8, 0xdcb594, 0xf0d2b8, 0xc99d7c];
   const R = rng(777), C = new THREE.Color();
   for (let i = 0; i < N_PEDS; i++) {
-    peds.meshes.torso.setColorAt(i, C.set(TOP[(R() * TOP.length) | 0])); peds.meshes.legs.setColorAt(i, C.set(BOT[(R() * BOT.length) | 0])); peds.meshes.head.setColorAt(i, C.set(SKIN[(R() * SKIN.length) | 0]));
+    peds.meshes.torso.setColorAt(i, C.set(TOP[(R() * TOP.length) | 0])); peds.meshes.legs.setColorAt(i, C.set(BOT[(R() * BOT.length) | 0])); peds.meshes.head.setColorAt(i, C.set(SKIN[(R() * SKIN.length) | 0])); peds.meshes.hair.setColorAt(i, C.set([0x16120f, 0x241b15, 0x3b2a1e, 0x0e0e0e, 0x6b5a4a][(R() * 5) | 0]));
     peds.list.push({ w: -1, dir: 1, s: 0, side: 1, v: 1.1 + R() * .5, alive: false, x: 0, z: 0, h: 0, ph: R() * 6, sc: .92 + R() * .16 });
   }
   for (const k in peds.meshes) peds.meshes[k].instanceColor.needsUpdate = true;
@@ -1160,7 +1177,7 @@ function updatePeds(dt) {
         const m = lmAt(x, z); if (m & 5) continue;
         Object.assign(p, { w: wi, s, side, dir: Math.random() < .5 ? 1 : -1, alive: true, x, z });
       }
-      if (!p.alive) { _M.makeScale(0, 0, 0); M.torso.setMatrixAt(i, _M); M.legs.setMatrixAt(i, _M); M.head.setMatrixAt(i, _M); return; }
+      if (!p.alive) { _M.makeScale(0, 0, 0); M.torso.setMatrixAt(i, _M); M.legs.setMatrixAt(i, _M); M.head.setMatrixAt(i, _M); M.hair.setMatrixAt(i, _M); return; }
     }
     const W = ways[p.w];
     p.s += p.v * dt * p.dir;
@@ -1171,7 +1188,7 @@ function updatePeds(dt) {
     p.ph += dt * p.v * 5.5;
     const bob = Math.abs(Math.sin(p.ph)) * .04;
     _E.set(0, p.h, Math.sin(p.ph) * .03); _Q.setFromEuler(_E); _P.set(p.x, .03 + bob, p.z); _S.set(p.sc, p.sc, p.sc); _M.compose(_P, _Q, _S);
-    M.torso.setMatrixAt(i, _M); M.head.setMatrixAt(i, _M);
+    M.torso.setMatrixAt(i, _M); M.head.setMatrixAt(i, _M); M.hair.setMatrixAt(i, _M);
     _E.set(Math.sin(p.ph) * .12, p.h, 0); _Q.setFromEuler(_E); _M.compose(_P, _Q, _S); M.legs.setMatrixAt(i, _M);
   });
   _S.set(1, 1, 1);
