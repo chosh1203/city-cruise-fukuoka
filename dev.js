@@ -403,24 +403,25 @@ buildTextures();
 const SW_GLSL = FACADE_STYLES.map(s => `vec2(${s.W.toFixed(2)},${s.H.toFixed(2)})`).join(',');
 let facadeSeed = 0;
 function makeFacadeMaterial() {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, side: THREE.DoubleSide });
   const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uLMS: lmStyles, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm;\nvarying float vBid;\nvarying float vBH;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
+      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm0;\nvarying float vBid;\nvarying float vBH;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm0 = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12];
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
-varying vec3 vWPos; varying vec3 vWNrm; varying float vBid; varying float vBH;
+varying vec3 vWPos; varying vec3 vWNrm0; vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
 const vec2 SW[8] = vec2[8](${SW_GLSL});
 const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4, 7, 6); const int ST_LO[5] = int[5](2, 3, 5, 5, 7);
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+  vWNrm = gl_FrontFacing ? normalize(vWNrm0) : -normalize(vWNrm0);
   if (vWPos.y > uTop) discard;
   if (uTop < 1e4) { for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vWPos.xz, uLM[i].xy) < uLM[i].z * .9 && vWPos.y > 3.0) discard; } }
   {
@@ -500,9 +501,9 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   diffuseColor.rgb = alb;
   }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  roughnessFactor = mix(.86, .07, fGlass);`)
+  roughnessFactor = mix(.86, .2, fGlass);`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-  metalnessFactor = mix(0.0, .55, fGlass) * (1.0 - .6 * uNight);`)
+  metalnessFactor = mix(0.0, .22, fGlass) * (1.0 - .6 * uNight);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   if (fWall > .5) {
     vec3 N = normalize(vWNrm), T = normalize(vec3(fTan.x, 0.0, fTan.y)), B = vec3(0.0, 1.0, 0.0);
@@ -524,7 +525,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   totalEmissiveRadiance += uNight * glow + (1.0 - uNight) * fGlass * fShop * vec3(.05, .05, .045);
   }`);
   };
-  m.customProgramCacheKey = () => 'facade3';
+  m.customProgramCacheKey = () => 'facade4';
   return m;
 }
 
@@ -558,7 +559,17 @@ for (const url of TILESETS) {
         if (B && !g.attributes.aBH) {
           const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
           for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const wy = e[1] * x + e[5] * y + e[9] * z + e[13]; const b = B.getX(i); if (!(top.get(b) >= wy)) top.set(b, wy); if (!(bot.get(b) <= wy)) bot.set(b, wy); }
-          const a = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { const b = B.getX(i); a[i] = top.get(b) - Math.min(bot.get(b), 0); }
+          // 건물(batch)별로 바닥면을 지면(y=0)에 내려앉힘 — PLATEAU 표고 차로 떠 보이는 문제 해결
+          const inv = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().copy(o.matrixWorld).invert());
+          const dl = new THREE.Vector3(0, 1, 0).applyMatrix3(inv); // 월드 +1m Y 에 해당하는 로컬 벡터
+          const a = new Float32Array(P.count);
+          for (let i = 0; i < P.count; i++) {
+            const b = B.getX(i), bt = bot.get(b), tp = top.get(b);
+            let sh = -bt; if (Math.abs(sh) > 25) sh = 0;
+            if (sh) P.setXYZ(i, P.getX(i) + dl.x * sh, P.getY(i) + dl.y * sh, P.getZ(i) + dl.z * sh);
+            a[i] = sh ? tp - bt : tp - Math.min(bt, 0);
+          }
+          P.needsUpdate = true; g.computeBoundingBox(); g.computeBoundingSphere();
           g.setAttribute('aBH', new THREE.BufferAttribute(a, 1));
         }
       } catch (e) {}
@@ -1656,6 +1667,7 @@ async function buildShopSigns() {
     for (let i = 0; i < ring.length; i++) {
       const a = ring[i], b = ring[(i + 1) % ring.length]; const de = b[0] - a[0], dn = b[1] - a[1], L = Math.hypot(de, dn); if (L < 2.5) continue;
       let ne = dn / L, nn = -de / L; if (!ccw) { ne = -ne; nn = -nn; }
+      { const mx = (a[0] + b[0]) / 2 + ne * .8, my = (a[1] + b[1]) / 2 + nn * .8; if (pointInRing(mx, my, ring)) { ne = -ne; nn = -nn; } }
       const ed = { a, b, L, ne, nn, used: [] };
       const c0 = Math.floor(Math.min(a[0], b[0]) / CS), c1 = Math.floor(Math.max(a[0], b[0]) / CS), r0 = Math.floor(Math.min(a[1], b[1]) / CS), r1 = Math.floor(Math.max(a[1], b[1]) / CS);
       for (let cx = c0; cx <= c1; cx++) for (let cy = r0; cy <= r1; cy++) { const k = cx + ',' + cy; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(ed); }
