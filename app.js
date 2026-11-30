@@ -370,6 +370,7 @@ function buildTextures() {
   TEX.facade = bakeAtlas(4, 4, 512, fac);
   const shops = []; for (let k = 0; k < 8; k++) shops.push({ W: 6, H: 4.5, draw: D => SHOP_STYLES[k % 4](D, k + (k >> 2) * 2) });
   TEX.shop = bakeAtlas(4, 2, 512, shops);
+  TEX.sfInt = sfInteriorAtlas(false);
   TEX.asphalt = bakeTile(1024, (g, S, R) => { // 4m
     g.fillStyle = '#4a4c4f'; g.fillRect(0, 0, S, S);
     speckle(g, S, R, 60000, ['#3d3f42', '#57595c', '#606366', '#45474a', '#6b6c6e'], 2.2);
@@ -408,19 +409,73 @@ const lmZones = { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0
 buildTextures();
 const SW_GLSL = FACADE_STYLES.map(s => `vec2(${s.W.toFixed(2)},${s.H.toFixed(2)})`).join(',');
 let facadeSeed = 0;
+const ROOM_GLSL = `
+vec3 sRGBl(vec3 c){ return pow(c, vec3(2.2)); }
+void roomCols(int k, out vec3 w, out vec3 f, out vec3 c){
+  if (k == 0) { c = vec3(.96,.96,.97); w = vec3(.93,.94,.95); f = vec3(.85,.86,.86); }
+  else if (k == 1) { c = vec3(.23,.16,.12); w = vec3(.66,.47,.3); f = vec3(.42,.29,.2); }
+  else if (k == 2) { c = vec3(.08,.05,.04); w = vec3(.23,.13,.09); f = vec3(.14,.08,.06); }
+  else if (k == 3) { c = vec3(.91,.86,.8); w = vec3(.79,.65,.49); f = vec3(.6,.45,.32); }
+  else if (k == 4) { c = vec3(.98,.98,.98); w = vec3(.95,.94,.93); f = vec3(.85,.82,.79); }
+  else if (k == 5) { c = vec3(.94,.94,.93); w = vec3(.9,.89,.87); f = vec3(.81,.8,.77); }
+  else if (k == 6) { c = vec3(.95,.95,.96); w = vec3(.87,.89,.9); f = vec3(.79,.81,.82); }
+  else { c = vec3(.16,.15,.13); w = vec3(.35,.31,.28); f = vec3(.23,.2,.18); }
+  w = sRGBl(w); f = sRGBl(f); c = sRGBl(c);
+}
+vec3 roomShade(vec3 ro, vec3 rd, vec3 rsz, float kind, float flip, sampler2D tex){
+  vec3 inv = 1.0 / max(abs(rd), vec3(1e-4));
+  float tx = (rd.x > 0.0 ? rsz.x - ro.x : ro.x) * inv.x;
+  float ty = (rd.y > 0.0 ? rsz.y - ro.y : ro.y) * inv.y;
+  float tz = rsz.z * inv.z;
+  float t = min(min(tx, ty), tz);
+  vec3 p = ro + rd * t;
+  int k = int(kind + .5); vec3 cW, cF, cC; roomCols(k, cW, cF, cC);
+  vec3 col;
+  if (t == tz) {
+    vec2 q = vec2(clamp(p.x / rsz.x, 0., 1.), clamp(p.y / rsz.y, 0., 1.)); if (flip > .5) q.x = 1.0 - q.x;
+    vec2 uv = vec2(mod(kind, 4.0) * .25 + (.02 + q.x * .96) * .25, floor(kind / 4.0) * .5 + (.12 + (1.0 - q.y) * .8) * .5);
+    col = texture2D(tex, uv).rgb;
+  } else if (t == ty) {
+    if (rd.y < 0.0) { vec2 g = fract(p.xz / .6); col = cF * (.9 + .1 * step(.04, g.x) * step(.04, g.y)); }
+    else { col = cC * .9; float L = step(fract(p.z / 1.3), .14) * step(.12, fract(p.x / 1.8)) * step(fract(p.x / 1.8), .88); col = mix(col, vec3(1.6, 1.52, 1.35), L); }
+  } else {
+    col = cW * .82; { float pz = fract(p.z / 1.6), py = p.y; if (k != 0 && k != 5 && k != 4 && pz > .25 && pz < .75 && py > 1.2 && py < 2.0) col = mix(col, sRGBl(vec3(.85, .8, .7)) * (k == 2 ? .5 : 1.0), .8); if (py < .9) col *= .7; }
+    if (k == 0 || k == 5 || k == 4) { float band = step(.62, fract(p.y / .42)) * step(p.y, 1.95) * step(.25, p.y); float h = fract(sin(floor(p.z * 5.0) * 12.9898 + floor(p.y / .42) * 78.233) * 43758.5); col = mix(col, sRGBl(vec3(.35 + .6 * h, .3 + .5 * fract(h * 7.1), .3 + .55 * fract(h * 3.3))), band * .8); }
+  }
+  float dz = clamp(p.z / rsz.z, 0.0, 1.0);
+  // 실내 집기 레이어(시점에 따라 깊이감): 진열대·테이블·카운터·사람 실루엣
+  for (int L = 0; L < 2; L++) {
+    float zl = rsz.z * (L == 0 ? .3 : .58);
+    float tl = zl / max(rd.z, 1e-4);
+    if (tl >= t) continue;
+    vec3 q = ro + rd * tl; if (q.x < 0.0 || q.x > rsz.x) continue;
+    float cx = q.x / 1.5, ci = floor(cx), fx = fract(cx);
+    float hsh = fract(sin(ci * 91.7 + float(L) * 13.1 + kind * 7.3) * 43758.5);
+    float hgt = 0.0; vec3 fc = vec3(.3);
+    if (k == 0 || k == 5) { if (L == 1 && fx > .1 && fx < .9) { hgt = 1.45; float row = floor(q.y / .32); float hh = fract(sin(floor(q.x * 6.0) * 12.9 + row * 7.7) * 4375.5); fc = step(.18, fract(q.y / .32)) > .5 ? sRGBl(vec3(.3 + .65 * hh, .25 + .6 * fract(hh * 5.3), .25 + .6 * fract(hh * 9.1))) : vec3(.55); } }
+    else if (k == 4) { if (L == 1 && fx > .15 && fx < .85) { hgt = 1.55; fc = sRGBl(vec3(.2 + .6 * hsh, .2 + .4 * fract(hsh * 3.0), .25 + .5 * fract(hsh * 7.0))); } }
+    else if (k == 1 || k == 3) { if (L == 1 && fx > .2 && fx < .8) { hgt = .74; fc = k == 1 ? vec3(.22, .13, .08) : vec3(.3, .2, .12); } if (L == 0 && hsh > .55 && abs(fx - .5) < .12) { hgt = 1.35 + .15 * hsh; fc = vec3(.05, .05, .06) + .1 * hsh; } }
+    else if (k == 2 || k == 6) { if (L == 1) { hgt = 1.05; fc = k == 2 ? vec3(.12, .06, .03) : vec3(.45, .5, .55); } if (L == 0 && hsh > .6 && abs(fx - .5) < .1) { hgt = 1.3; fc = vec3(.03); } }
+    else { if (L == 1 && fx > .1 && fx < .9 && hsh > .4) { hgt = .8; fc = vec3(.2, .16, .12); } }
+    if (q.y < hgt) { col = fc * mix(1.1, .7, q.y < hgt - .05 ? 0.0 : 1.0) * (.75 + .25 * (1.0 - float(L) * .3)); dz = zl / rsz.z; break; }
+  }
+  return col * mix(1.0, .62, dz);
+}`;
 function makeFacadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, side: THREE.DoubleSide });
   const seed = (facadeSeed++ * 0.6180339) % 1 * 100;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uLMS: lmStyles, uSeed: { value: seed },
-      tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete } });
+      tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete }, tSfInt: { value: TEX.sfInt } });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm0;\nvarying float vBid;\nvarying float vBH;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm0 = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12];
-uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
+uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof, tSfInt;
+${ROOM_GLSL}
+vec3 fIntC = vec3(0.0);
 varying vec3 vWPos; varying vec3 vWNrm0; vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
 float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -481,6 +536,18 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   // 지붕
   if (wall < .5) { alb = texture2D(tRoof, vWPos.xz / 6.0).rgb * vec3(.95, .94, .92) * (0.85 + .2 * hb); fGlass = 0.0; fSign = 0.0; }
   else fNrmT = tnm * 2.0 - 1.0;
+  // 1층 유리 너머 실내: 인테리어 매핑(시점에 따라 바닥·천장·옆벽·안쪽 벽이 입체로 보임)
+  if (wall > .5 && y < 4.5 && msk > .78 && msk < .86) {
+    vec3 rdW = normalize(vWPos - cameraPosition);
+    vec3 rd = vec3(dot(rdW.xz, tn), rdW.y, -dot(rdW.xz, nn));
+    if (rd.z > .02) {
+      float mx = u / 6.0, cid = floor(mx);
+      float kind = floor(h11(cid * 3.7 + vBid * 1.9) * 7.999);
+      vec3 ic = roomShade(vec3(fract(mx) * 6.0, clamp(y - .3, 0.0, 3.0), 0.0), rd, vec3(6.0, 3.0, 4.2), kind, 0.0, tSfInt);
+      float fr = pow(1.0 - rd.z, 4.0);
+      fIntC = ic * (1.0 - fr * .6); alb = ic * .18; fGlass = .12 + fr * .5; fNrmT = vec3(0., 0., 1.);
+    }
+  }
   // 랜드마크 외관 (건물별 실제 색·재질)
   int lmS = 0; for (int i = 0; i < 12; i++) { if (uLMS[i].z > 0.0 && distance(vWPos.xz, uLMS[i].xy) < uLMS[i].z) lmS = int(uLMS[i].w + .5); }
   if (lmS > 0 && y > 4.3) {
@@ -539,9 +606,10 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   glow += neonC * vs * 1.6;
   glow += diffuseColor.rgb * shopLit * smoothstep(.08, .3, fGlass) * 1.25; // 1층 가게 실내 조명
   totalEmissiveRadiance += uNight * glow + (1.0 - uNight) * fGlass * fShop * vec3(.05, .05, .045);
+  totalEmissiveRadiance += fIntC * mix(.85, 1.25, uNight);
   }`);
   };
-  m.customProgramCacheKey = () => 'facade4';
+  m.customProgramCacheKey = () => 'facade5';
   return m;
 }
 
@@ -1379,20 +1447,28 @@ function normalizeCar(root, spec) {
   const info = meshes.map(o => { const b = new THREE.Box3().setFromObject(o); const sz = b.getSize(new THREE.Vector3()); return { o, b, c: b.getCenter(new THREE.Vector3()), vol: Math.max(sz.x, .01) * Math.max(sz.y, .01) * Math.max(sz.z, .01) }; });
   info.sort((a, b) => b.vol - a.vol);
   const body = info[0]; const bs = body.b.getSize(new THREE.Vector3()); const R0 = Math.max(bs.x, bs.z) * .75;
-  const keep = info.filter(i => Math.hypot(i.c.x - body.c.x, i.c.z - body.c.z) < R0 && Math.abs(i.c.y - body.c.y) < R0);
+  const bx = body.b.clone().expandByVector(bs.clone().multiplyScalar(.04));
+  const keep = info.filter(i => Math.hypot(i.c.x - body.c.x, i.c.z - body.c.z) < R0 && Math.abs(i.c.y - body.c.y) < R0 && (spec.H || (i.c.x >= bx.min.x && i.c.x <= bx.max.x && i.c.z >= bx.min.z && i.c.z <= bx.max.z))); // 차체 밖에 떠 있는 부품(스페어타이어 등) 제거
   const bb = new THREE.Box3(); keep.forEach(i => bb.union(i.b));
   const ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
   const ax = spec.f[1], sg = spec.f[0] === '-' ? -1 : 1;
   const len0 = ax === 'x' ? sz.x : sz.z, k = spec.H ? spec.H / sz.y : spec.L / len0;
-  const rotY = ax === 'x' ? (sg > 0 ? Math.PI / 2 : -Math.PI / 2) : (sg > 0 ? 0 : Math.PI);
+  const rotY = ax === 'x' ? (sg > 0 ? -Math.PI / 2 : Math.PI / 2) : (sg > 0 ? 0 : Math.PI); // 모델 전방축 → +Z
   const N = new THREE.Matrix4().makeRotationY(rotY).premultiply(new THREE.Matrix4().makeScale(k, k, k));
   N.multiply(new THREE.Matrix4().makeTranslation(-ctr.x, -bb.min.y + .02, -ctr.z));
   const byMat = new Map();
+  const BB = body.b.clone().applyMatrix4(N); const bsz = BB.getSize(new THREE.Vector3());
+  const lim = { x0: BB.min.x - bsz.x * .1, x1: BB.max.x + bsz.x * .1, z0: BB.min.z - bsz.z * .025, z1: BB.max.z + bsz.z * .025 };
   for (const i of keep) {
     const o = i.o; const mats = Array.isArray(o.material) ? o.material : [o.material];
     let g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(N, o.matrixWorld));
     if (g.index) g = g.toNonIndexed();
     for (const nm of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(nm)) g.deleteAttribute(nm);
+    if (!spec.H && !(g.groups.length && mats.length > 1)) { // 차체 밖으로 삐져나온 삼각형(스페어타이어 등) 제거
+      const P = g.attributes.position, keepT = []; const tireM = /tire|wheel|rim/i.test(mats[0].name || '') ? bsz.z * .09 : 0;
+      for (let t = 0; t < P.count; t += 3) { const cx = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3, cz = (P.getZ(t) + P.getZ(t + 1) + P.getZ(t + 2)) / 3; if (cx >= lim.x0 && cx <= lim.x1 && cz >= lim.z0 + tireM && cz <= lim.z1 - tireM) keepT.push(t); }
+      if (keepT.length < P.count / 3 && keepT.length > 0) { const ng = new THREE.BufferGeometry(); for (const nm in g.attributes) { const A = g.attributes[nm], sz = A.itemSize, arr = new Float32Array(keepT.length * 3 * sz); keepT.forEach((t, j) => { for (let q = 0; q < 3 * sz; q++) arr[j * 3 * sz + q] = A.array[t * sz + q]; }); ng.setAttribute(nm, new THREE.BufferAttribute(arr, sz)); } g = ng; }
+    }
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     const groups = g.groups.length && mats.length > 1 ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
@@ -1866,7 +1942,7 @@ function adjustSigns(cx, cz) { // 근처 간판을 실제 PLATEAU 벽면에 붙�
     sRay.set(new THREE.Vector3(r.x + r.nx * 6, r.y, r.z + r.nz * 6), new THREE.Vector3(-r.nx, 0, -r.nz)); sRay.far = 14;
     const h = sRay.intersectObjects(tileGroups, true)[0];
     r.tries = (r.tries || 0) + 1; if (h || r.tries > 4) r.done = true;
-    if (h) { const d = 6 - h.distance - .09; // 양수 = 바깥으로 이동
+    if (h) { const d = 6 - h.distance + .12; if (Math.abs(d) > 4) continue; // 양수 = 바깥으로 이동 (벽 바깥 12cm에 붙임)
       for (const [g, a, b] of r.parts) { const P = g.attributes.position; for (let i = a; i < b; i++) P.setXYZ(i, P.getX(i) + r.nx * d, P.getY(i), P.getZ(i) + r.nz * d); P.needsUpdate = true; } }
     if (++n > 40) break;
   }
@@ -2042,16 +2118,16 @@ function sfDrawInterior(g, k, R, frame = true) { // 512x400 좌표계에 실내 
     if (k !== 2 && k !== 7) { g.fillStyle = '#ffffff'; g.font = '700 15px sans-serif'; g.fillText(['自動ドア', '営業中', 'OPEN', 'OPEN', 'SALE', '営業中', 'ATM', ''][k], x0 + CWd * .5 - 26, CHt * .5); } }
   }
 }
-function sfInteriorAtlas() {
+function sfInteriorAtlas(frame = true) {
   const CWd = 512, CHt = 400, c = document.createElement('canvas'); c.width = CWd * 4; c.height = CHt * 2; const g = c.getContext('2d');
   const R = rng(99);
-  for (let k = 0; k < 8; k++) { g.save(); g.translate((k % 4) * CWd, Math.floor(k / 4) * CHt); g.beginPath(); g.rect(0, 0, CWd, CHt); g.clip(); sfDrawInterior(g, k, R, true); g.restore(); }
+  for (let k = 0; k < 8; k++) { g.save(); g.translate((k % 4) * CWd, Math.floor(k / 4) * CHt); g.beginPath(); g.rect(0, 0, CWd, CHt); g.clip(); sfDrawInterior(g, k, R, frame); g.restore(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
 }
 function buildStorefronts(list) {
   if (!list.length) return;
   const tex = sfInteriorAtlas();
-  const G = { win: { p: [], u: [], n: [] }, frm: { p: [], c: [], n: [] }, awn: { p: [], c: [], n: [], u: [] }, lan: { p: [], c: [], n: [] } };
+  const G = { win: { p: [], u: [], n: [], pan: [], room: [], tan: [] }, frm: { p: [], c: [], n: [] }, awn: { p: [], c: [], n: [], u: [] }, lan: { p: [], c: [], n: [] } };
   const C = new THREE.Color(), R = rng(4242);
   const push = (B, P, N, col, uv) => { for (let i = 0; i < P.length; i++) { B.p.push(...P[i]); B.n.push(...N); if (B.c) B.c.push(col.r, col.g, col.b); if (uv && B.u) B.u.push(...uv[i]); } };
   const quad = (B, a, b, c2, d, N, col, uv) => push(B, [a, b, c2, a, c2, d], N, col, uv ? [uv[0], uv[1], uv[2], uv[0], uv[2], uv[3]] : null);
@@ -2075,7 +2151,8 @@ function buildStorefronts(list) {
     const nPan = Math.max(1, Math.round(w / 2.9));
     for (let q = 0; q < nPan; q++) { const s0 = -w / 2 + q * w / nPan, s1 = s0 + w / nPan;
       const flip = R() < .5; const ua = flip ? u1 : u0, ub = flip ? u0 : u1;
-      quad(G.win, pt(s0, .08), pt(s1, .08), pt(s1, 2.72), pt(s0, 2.72), [nx, 0, nz], null, [[ua, v1], [ub, v1], [ub, v0], [ua, v0]]); }
+      quad(G.win, pt(s0, .08), pt(s1, .08), pt(s1, 2.72), pt(s0, 2.72), [nx, 0, nz], null, [[ua, v1], [ub, v1], [ub, v0], [ua, v0]]);
+      for (const [a0, b0] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { G.win.pan.push(a0, b0); G.win.room.push(s1 - s0, k, 0); G.win.tan.push(ux, 0, uz); } }
     // 프레임: 상부 파사드 띠(간판 받침) · 양옆 기둥 · 하부 걸레받이
     const bg = new THREE.Color(f.st && f.st.bg ? f.st.bg : '#333');
     C.copy(bg).multiplyScalar(.55); box(G.frm, ox, 2.72, oz, ux, uz, nx, nz, w + .3, .32, .16, C);
@@ -2112,13 +2189,38 @@ function buildStorefronts(list) {
     ranges.push([f.rec, st0]);
   }
   const mk = (B, mat, hasC, hasU) => { if (!B.p.length) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.n, 3)); if (hasC) g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); if (hasU) g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2)); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; signGroup.add(m); return g; };
-  const winMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .32, roughness: .15, metalness: .1, envMapIntensity: .9, polygonOffset: true, polygonOffsetFactor: -1 });
+  // 쇼윈도: 인테리어 매핑 셰이더 — 유리 뒤에 실제 깊이가 있는 방(바닥·천장 조명·옆벽 진열대·안쪽 벽)이 시점에 따라 입체로 보임
+  const winMat = new THREE.ShaderMaterial({
+    uniforms: { tInt: { value: TEX.sfInt || tex }, uNight: { value: TIMES[timeIdx].night ? 1 : 0 }, uSky: { value: new THREE.Color(0x9fb4c8) } },
+    vertexShader: `attribute vec2 aPan; attribute vec3 aRoom; attribute vec3 aTan; varying vec3 vW; varying vec2 vPan; varying vec3 vRoom; varying vec3 vT; varying vec3 vN;
+      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vPan = aPan; vRoom = aRoom; vT = aTan; vN = normal; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform sampler2D tInt; uniform float uNight; uniform vec3 uSky; varying vec3 vW; varying vec2 vPan; varying vec3 vRoom; varying vec3 vT; varying vec3 vN;
+      ${ROOM_GLSL}
+      void main(){
+        vec3 rdW = normalize(vW - cameraPosition);
+        vec3 rd = vec3(dot(rdW, normalize(vT)), rdW.y, -dot(rdW, normalize(vN)));
+        rd.z = max(rd.z, .03);
+        float W = vRoom.x, H = 2.64;
+        vec3 col = roomShade(vec3(vPan.x * W, vPan.y * H, 0.0), rd, vec3(W, H, 3.4), vRoom.y, vRoom.z, tInt);
+        col *= mix(.95, 1.2, uNight);
+        float fr = pow(1.0 - clamp(rd.z, 0.0, 1.0), 4.0) * .65 + .05;
+        col = mix(col, sRGBl(uSky) * mix(1.0, .08, uNight), fr);
+        float ex = vPan.x * W, ey = vPan.y * H;
+        float frm = step(ex, .05) + step(W - .05, ex) + step(ey, .06) + step(H - .05, ey) + step(abs(ex - W * .5), .025) * step(.25, vPan.y);
+        col = mix(col, vec3(.02), clamp(frm, 0.0, 1.0));
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    polygonOffset: true, polygonOffsetFactor: -1 });
   const frmMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .6, metalness: .2, side: THREE.DoubleSide });
   const awTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, 32, 64); g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, 58, 64, 6); for (let i = 0; i < 64; i += 8) { g.fillStyle = '#ddd'; g.beginPath(); g.arc(i + 4, 60, 4, 0, 3.14); g.fill(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const awnMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: awTex, roughness: .85, side: THREE.DoubleSide });
   const lanMat = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: 0xff5533, emissiveIntensity: .25, roughness: .7, side: THREE.DoubleSide });
   const gs = { win: mk(G.win, winMat, false, true), frm: mk(G.frm, frmMat, true, false), awn: mk(G.awn, awnMat, true, true), lan: mk(G.lan, lanMat, true, false) };
-  world.sfMats = [[winMat, .32, 1.25], [lanMat, .25, 1.6]];
+  if (gs.win) { gs.win.setAttribute('aPan', new THREE.Float32BufferAttribute(G.win.pan, 2)); gs.win.setAttribute('aRoom', new THREE.Float32BufferAttribute(G.win.room, 3)); gs.win.setAttribute('aTan', new THREE.Float32BufferAttribute(G.win.tan, 3)); }
+  world.sfWinMat = winMat;
+  world.sfMats = [[lanMat, .25, 1.6]];
   if (TIMES[timeIdx].night) world.sfMats.forEach(([m, d, n]) => m.emissiveIntensity = n);
   // 간판 벽면 스냅(adjustSigns)과 함께 움직이도록 정점 범위 등록
   for (let i = 0; i < ranges.length; i++) { const [rec, st0] = ranges[i], nx2 = ranges[i + 1] ? ranges[i + 1][1] : { win: G.win.p.length / 3, frm: G.frm.p.length / 3, awn: G.awn.p.length / 3, lan: G.lan.p.length / 3 };
@@ -2464,6 +2566,7 @@ function applyEnv() {
   if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = t.night ? 1.1 : .05);
   if (world.sfMats) world.sfMats.forEach(([m, d, n]) => m.emissiveIntensity = t.night ? n : d);
   if (world.carLightMats) world.carLightMats.forEach(m => m.emissiveIntensity = t.night ? 1.6 : 0);
+  if (world.sfWinMat) world.sfWinMat.uniforms.uNight.value = t.night ? 1 : 0;
   if (typeof google !== 'undefined') google.mats.forEach(m => m.color.copy(googleColor()));
   if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
 }
@@ -2675,14 +2778,26 @@ function toggleMap(v) {
 function renderPoiList() {
   $('poiList').innerHTML = ['TENJIN', 'NAKASU', 'HAKATA'].map(a => `<p class="sub" style="margin:18px 0 4px;color:var(--ink);font:700 11px Archivo,sans-serif;letter-spacing:.14em">${a}</p>` +
     POIS.filter(p => p.area === a).map(p => `<button class="poi ${log.visited[p.id] ? 'v' : ''} ${state.target === p ? 't' : ''}" data-id="${p.id}"><span>${p.ko}<small class="jp">${p.ja}</small></span><i>${state.target === p ? 'TARGET' : log.visited[p.id] ? 'VISITED' : ''}</i></button>`).join('')).join('');
-  $('poiList').querySelectorAll('.poi').forEach(b => b.onclick = () => { const p = POIS.find(q => q.id === b.dataset.id); state.target = state.target === p ? null : p; renderPoiList(); });
+  $('poiList').querySelectorAll('.poi').forEach(b => b.onclick = () => { const p = POIS.find(q => q.id === b.dataset.id); state.target = p; teleportTo(p.pos.x, p.pos.z); });
 }
+{ const mn = $('mini'); mn.style.pointerEvents = 'auto'; mn.style.cursor = 'pointer'; mn.title = '지도 열기'; mn.addEventListener('click', () => toggleMap(true)); }
+$('mapC').style.cursor = 'crosshair'; { const sb = document.querySelector('#map aside .sub'); if (sb) sb.innerHTML = '지도에서 가고 싶은 곳을 누르거나 아래 장소를 선택하면 <b style="color:var(--ink)">그 위치로 바로 이동</b>합니다. <span style="color:var(--ink)">M</span> 키로 닫기'; }
 $('mapC').addEventListener('click', e => {
   const r = e.target.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top;
   let best = null, bd = 26;
   for (const p of POIS) { const s = mapView.toScreen(p.pos); const d = Math.hypot(s.x - mx, s.y - my); if (d < bd) { bd = d; best = p; } }
-  if (best) { state.target = state.target === best ? null : best; renderPoiList(); }
+  // 지도에서 누른 곳으로 바로 이동 (명소 근처면 그 명소로)
+  let dest = best ? best.pos.clone() : (mapView.toWorld ? mapView.toWorld(mx, my) : null);
+  if (!dest) return;
+  if (best) state.target = best;
+  teleportTo(dest.x, dest.z);
 });
+function teleportTo(x, z) {
+  const s = roadSnap(x, z); if (!s) return;
+  toggleMap(false);
+  if (!state.driving && typeof startDriving === 'function') startDriving();
+  fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h; state.speed = 0; state.lastSafe = { x: s.x, z: s.z, h: s.h }; });
+}
 
 // 지도 그리기 (항공사진 타일 재사용) — 북쪽이 위
 const mapView = { toScreen: () => ({ x: 0, y: 0 }) };
@@ -2745,6 +2860,7 @@ function drawMap(cv, cx, cz, metersPerPx, rotate, full) {
   g.restore();
   g.restore();
   if (full) mapView.toScreen = p => { const s = toS(p); const k = cv.clientWidth / W; return { x: (s.x + W / 2) * k, y: (s.y + H / 2) * k }; };
+  if (full) mapView.toWorld = (mx, my) => { const k = cv.clientWidth / W; const e = (mx / k - W / 2) * metersPerPx, n = -(my / k - H / 2) * metersPerPx; const c0 = new THREE.Vector3(cx, 0, cz); return c0.addScaledVector(E_DIR, e).addScaledVector(N_DIR, n); };
   return ang;
 }
 
