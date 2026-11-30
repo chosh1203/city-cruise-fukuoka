@@ -985,10 +985,12 @@ async function buildWorld(waterRings) {
       if (best && best.d < 60) {
         const r = roads[best.ri]; const p = r.n.map(i => [X(i), Z(i)]); const v = [0]; for (let i = 1; i < p.length; i++) v.push(v[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
         let s0 = 0, bd = 1e9; for (let t = 0; t <= v[v.length - 1]; t += 2) { let i = 1; while (i < v.length - 1 && v[i] < t) i++; const k = (t - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]); const x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, z = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k; const d = Math.hypot(x - poi.pos.x, z - poi.pos.z); if (d < bd) { bd = d; s0 = t; } }
-        const stalls = [];
-        for (let t = s0 - 35; t <= s0 + 35; t += 7.5) { if (t < 0 || t > v[v.length - 1]) continue; let i = 1; while (i < v.length - 1 && v[i] < t) i++; const k = (t - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]);
+        const cand = { 1: [], '-1': [] };
+        for (let t = s0 - 50; t <= s0 + 50; t += 7.5) { if (t < 0 || t > v[v.length - 1]) continue; let i = 1; while (i < v.length - 1 && v[i] < t) i++; const k = (t - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]);
           const a = p[i - 1], b = p[i]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
-          for (const sgn of [1]) { const off = r.hw + 2.2; const x = a[0] + (b[0] - a[0]) * k + tz * off * sgn, z = a[1] + (b[1] - a[1]) * k - tx * off * sgn; if (lmAt(x, z) & 4) continue; stalls.push({ x, z, ry: Math.atan2(-tz * sgn, tx * sgn) }); addCollider(x, z, 1.4); } }
+          for (const sgn of [1, -1]) { const off = r.hw + 2.0; const x = a[0] + (b[0] - a[0]) * k + tz * off * sgn, z = a[1] + (b[1] - a[1]) * k - tx * off * sgn; const m = lmAt(x, z); if ((m & 4) || ((m & 1) && !(m & 2))) continue; cand[sgn].push({ x, z, ry: Math.atan2(-tz * sgn, tx * sgn) }); } }
+        const stalls = cand[1].length >= cand['-1'].length ? cand[1] : cand['-1'];
+        for (const st of stalls) addCollider(st.x, st.z, 1.4);
         if (stalls.length) {
           const cart = mergeGeoms([[new THREE.BoxGeometry(2.6, .95, 1.6), MT(0, .55, 0)], [new THREE.BoxGeometry(2.9, .06, 2.4), MT(0, 2.25, .2)], ...[[-1.35, -.7], [1.35, -.7], [-1.35, 1.3], [1.35, 1.3]].map(([x, z]) => [new THREE.BoxGeometry(.08, 2.2, .08), MT(x, 1.1, z)]), [new THREE.BoxGeometry(2.4, .45, .3), MT(0, .23, 1.5)]]);
           const noren = mergeGeoms([[new THREE.BoxGeometry(2.8, .55, .02), MT(0, 1.95, 1.4)], [new THREE.BoxGeometry(.02, .55, 2.0), MT(-1.4, 1.95, .4)], [new THREE.BoxGeometry(.02, .55, 2.0), MT(1.4, 1.95, .4)]]);
