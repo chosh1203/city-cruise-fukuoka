@@ -423,6 +423,9 @@ uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTo
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof;
 varying vec3 vWPos; varying vec3 vWNrm0; vec3 vWNrm; varying float vBid; varying float vBH;
 float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
+float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float vnz(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm3(vec3 p){ return vnz(p) * .5 + vnz(p * 2.1) * .3 + vnz(p * 4.3) * .2; }
 const vec2 SW[8] = vec2[8](${SW_GLSL});
 const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4, 7, 6); const int ST_LO[5] = int[5](2, 3, 5, 5, 7);
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
@@ -488,7 +491,13 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
     float nz = h11(floor(vWPos.x * 1.5) + floor(vWPos.z * 1.5) * 7.0 + floor(y * 1.5) * 13.0);
     fNrmT = vec3(0., 0., 1.);
     if (lmS == 1) { bool south = n2.y < -.3 || up > .45;
-      if (south) { alb = mix(vec3(.13, .26, .1), vec3(.3, .44, .18), nz) * (.85 + .3 * h11(nz * 9.1)); fGlass = 0.0; fNrmT = vec3((nz - .5) * .9, (h11(nz * 5.3) - .5) * .9, 1.0); }
+      if (south) { // 스텝 가든: 층마다 콘크리트 테라스 턱 + 덩어리진 수목(부드러운 노이즈)
+        float fy = fract(y / 4.2); float ledge = step(fy, .14);
+        float leaf = fbm3(vWPos * vec3(.9, 1.3, .9)); float leaf2 = fbm3(vWPos * 3.1 + 7.0);
+        vec3 g1 = mix(vec3(.10, .21, .08), vec3(.27, .42, .16), smoothstep(.3, .75, leaf)); g1 = mix(g1, vec3(.36, .47, .2), smoothstep(.62, .9, leaf2) * .5);
+        float over = smoothstep(.35, .6, leaf + (fy - .14) * 1.2); // 턱 위로 늘어진 잎
+        alb = mix(vec3(.62, .62, .6), g1, max(1.0 - ledge, over)); fGlass = 0.0;
+        fNrmT = vec3((leaf2 - .5) * 1.4, (leaf - .5) * 1.4, 1.0) * (1.0 - ledge * (1.0 - over)) + vec3(0., 0., 1.) * ledge * (1.0 - over); }
       else { alb = mix(vec3(.5, .54, .57), glassC, grid); fGlass = grid * wall; } }
     else if (lmS == 2) { float band = mod(floor(y / 5.0 + h11(vBid) * 3.0), 4.0);
       vec3 cc = band < 1.0 ? vec3(.62, .25, .17) : band < 2.0 ? vec3(.25, .25, .46) : band < 3.0 ? vec3(.8, .57, .24) : vec3(.56, .21, .3);
@@ -528,6 +537,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   vec3 neonC = k < 1.0 ? vec3(1.0,.25,.55) : k < 2.0 ? vec3(.2,.8,1.0) : k < 3.0 ? vec3(1.0,.55,.15) : vec3(.75,.35,1.0);
   float vs = neon * fWall * (1.0 - fShop) * step(fract(dot(vWPos.xz, fTan) / 9.0), .09) * step(vWPos.y, 22.0) * step(.65, h11(vBid * 3.1 + 2.0));
   glow += neonC * vs * 1.6;
+  glow += diffuseColor.rgb * shopLit * smoothstep(.08, .3, fGlass) * 1.25; // 1층 가게 실내 조명
   totalEmissiveRadiance += uNight * glow + (1.0 - uNight) * fGlass * fShop * vec3(.05, .05, .045);
   }`);
   };
@@ -1382,6 +1392,8 @@ function normalizeCar(root, spec) {
   for (const [mat, gs] of byMat) {
     const geo = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (!geo) continue;
     const m = mat.clone(); if (m.map) m.map.anisotropy = 4; m.envMapIntensity = 1.0;
+    if (/light|lamp|head|brake|tail|blink|reverse|lp\b/i.test(mat.name || '') && !/glass/i.test(mat.name || '') || /light/i.test(mat.name || '') && m.map) { // 야간 점등
+      if (m.emissive) { m.emissive.set(0xffffff); if (m.map) m.emissiveMap = m.map; m.emissiveIntensity = TIMES[timeIdx].night ? 1.6 : 0; (world.carLightMats = world.carLightMats || []).push(m); } }
     if (m.transparent && m.opacity > .9) m.opacity = .85;
     parts.push({ geo, mat: m, tris: geo.attributes.position.count / 3 });
   }
@@ -2432,6 +2444,7 @@ function applyEnv() {
   if (world.lanternMat) world.lanternMat.emissiveIntensity = t.night ? 3 : .3;
   if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = t.night ? 1.1 : .05);
   if (world.sfMats) world.sfMats.forEach(([m, d, n]) => m.emissiveIntensity = t.night ? n : d);
+  if (world.carLightMats) world.carLightMats.forEach(m => m.emissiveIntensity = t.night ? 1.6 : 0);
   if (typeof google !== 'undefined') google.mats.forEach(m => m.color.copy(googleColor()));
   if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
 }
@@ -2579,8 +2592,16 @@ function startDriving() {
 $('btnStart').onclick = startDriving;
 $('btnLog').onclick = () => { renderMenuStats(); toggleMenu(true); };
 
+function roadSnap(x0, z0) { // 가장 가까운 차도 위 차선(좌측통행)으로
+  const W = traffic.ways; if (!W) return null; let best = null, bd = 1e12;
+  for (const w of W) { if (!w || w.r.hw < 2.5) continue; const p = w.p;
+    for (let i = 1; i < p.length; i++) { const ax = p[i - 1][0], az = p[i - 1][1], dx = p[i][0] - ax, dz = p[i][1] - az, L2 = dx * dx + dz * dz; if (L2 < 1) continue;
+      const t = Math.max(.05, Math.min(.95, ((x0 - ax) * dx + (z0 - az) * dz) / L2)); const px = ax + dx * t, pz = az + dz * t; const d = (px - x0) ** 2 + (pz - z0) ** 2;
+      if (d < bd) { bd = d; const L = Math.sqrt(L2), ux = dx / L, uz = dz / L, off = w.r.o ? 0 : w.r.hw * .42; best = { x: px + uz * off, z: pz - ux * off, h: Math.atan2(ux, uz) }; } } }
+  return best;
+}
 function resetCar() {
-  const s = state.lastSafe || findSpawn(33.5899, 130.3994);
+  const s = roadSnap(state.x, state.z) || state.lastSafe || findSpawn(33.5899, 130.3994);
   fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h ?? state.heading; state.speed = 0; });
 }
 function fadeTo(fn) {
