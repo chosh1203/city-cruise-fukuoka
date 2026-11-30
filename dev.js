@@ -532,6 +532,7 @@ for (const url of TILESETS) {
         }
       } catch (e) {}
       o.material = makeFacadeMaterial();
+      if (typeof google !== 'undefined' && google.on) o.visible = false;
       try { o.geometry.computeBoundsTree(); } catch (e) {}
       colliders.push(o);
     });
@@ -695,7 +696,7 @@ function scatter(geom, mat, list, opts = {}) { // list: [{x,z,ry,s,sy,c}]
     arr.forEach((it, i) => { E.set(0, it.ry || 0, 0); Q.setFromEuler(E); S.set(it.s || 1, it.sy || it.s || 1, it.s || 1); P.set(it.x, it.y || 0, it.z); M.compose(P, Q, S); im.setMatrixAt(i, M); if (it.c !== undefined) im.setColorAt(i, C.set(it.c)); });
     im.castShadow = !!opts.shadow; im.receiveShadow = false;
     im.computeBoundingSphere(); (opts.group || cityGroup).add(im); out.push(im);
-    im.userData.cull = opts.cull || 650; world.chunks.push(im);
+    im.userData.cull = opts.cull || 650; im.userData.kind = opts.kind || ''; world.chunks.push(im);
     if (opts.keep) im.userData.items = arr;
   }
   return out;
@@ -978,8 +979,8 @@ async function buildWorld(waterRings) {
         const area = (maxx - minx) * (maxz - minz); const n = Math.min(400, area / (a.k === 'wood' ? 45 : 140));
         for (let k = 0; k < n; k++) { const x = minx + R() * (maxx - minx), z = minz + R() * (maxz - minz); if (pointInRing(x, z, ring) && !(lmAt(x, z) & 7)) treeItems.push({ x, z, kind: 2 }); }
       } }
-    if (gp.length) cityGroup.add(meshFromTris(gp, grassMat, 3, .035));
-    if (pp.length) cityGroup.add(meshFromTris(pp, pitchMat, 0, .035)); }
+    if (gp.length) { const gm = meshFromTris(gp, grassMat, 3, .035); gm.userData.kind = 'grass'; cityGroup.add(gm); }
+    if (pp.length) { const pm = meshFromTris(pp, pitchMat, 0, .035); pm.userData.kind = 'grass'; cityGroup.add(pm); } }
   for (let i = 0; i < O.trees.length; i += 2) treeItems.push({ x: O.trees[i], z: O.trees[i + 1], kind: 1 });
   for (const row of O.rows) for (let k = 1; k < row.length; k++) { const a = row[k - 1], b = row[k]; const d = Math.hypot(X(b) - X(a), Z(b) - Z(a)); for (let t = 0; t < d; t += 8) treeItems.push({ x: X(a) + (X(b) - X(a)) * t / d, z: Z(a) + (Z(b) - Z(a)) * t / d, kind: 1 }); }
   // ---------- 나카스 야타이(포장마차) 거리: 실제 위치(POI) 주변 강변 도로를 따라 배치
@@ -1019,7 +1020,7 @@ async function buildWorld(waterRings) {
   }
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5a4a3c, roughness: 1 });
   const crownMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .95, vertexColors: true });
-  scatter(MODELS.trunk, trunkMat, trunks, { cull: 420 }); scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 480 });
+  scatter(MODELS.trunk, trunkMat, trunks, { cull: 420, kind: 'tree' }); scatter(MODELS.crown, crownMat, crowns, { shadow: true, cull: 480, kind: 'tree' });
   scatter(MODELS.lampPole, greyMetal, lampItems, { cull: 520 });
   world.lampsMat = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, emissive: 0xffd9a0, emissiveIntensity: 0, roughness: .4 });
   scatter(MODELS.lampHead, world.lampsMat, lampItems, { cull: 650 });
@@ -1397,7 +1398,7 @@ async function initGoogle() {
   t.registerPlugin(new TileCompressionPlugin());
   t.registerPlugin(new UnloadTilesPlugin());
   t.registerPlugin(new ReorientationPlugin({ lat: ORIGIN.lat * D2R, lon: ORIGIN.lon * D2R, height: ORIGIN.h, recenter: true }));
-  t.errorTarget = 10;
+  t.errorTarget = 6;
   t.setCamera(camera); t.setResolutionFromRenderer(camera, renderer);
   t.addEventListener('load-model', ({ scene: s }) => {
     s.traverse(o => {
@@ -1411,13 +1412,22 @@ async function initGoogle() {
   });
   t.addEventListener('dispose-model', ({ scene: s }) => { s.traverse(o => { if (!o.isMesh) return; const i = google.meshes.indexOf(o); if (i >= 0) google.meshes.splice(i, 1); const j = google.mats.indexOf(o.material); if (j >= 0) google.mats.splice(j, 1); try { o.geometry.disposeBoundsTree(); } catch (e) {} }); });
   t.addEventListener('load-error', e => console.warn('google tiles', e));
-  scene.add(t.group); google.tiles = t; google.on = true;
-  // 자체 지형·도로·소품은 숨기고(실사 데이터에 이미 있음), PLATEAU 건물은 충돌용으로만 남긴다
-  cityGroup.visible = false; groundGroup.visible = false;
-  for (const ts of tilesets) ts.group.traverse(o => { if (o.isMesh) o.visible = false; });
-  lampLights.forEach(l => l.visible = false);
+  scene.add(t.group); google.tiles = t;
+  setGoogle(true);
   { const d = document.createElement('div'); d.id = 'gattr'; d.style.cssText = 'position:fixed;left:20px;bottom:6px;z-index:40;font:500 10px/1.3 Pretendard,sans-serif;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;max-width:60vw'; d.textContent = 'Google'; document.body.appendChild(d); }
   console.log('google 3D tiles on');
+}
+function toast(msg) { let d = $('cctoast'); if (!d) { d = document.createElement('div'); d.id = 'cctoast'; d.style.cssText = 'position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:60;padding:10px 18px;background:rgba(11,13,16,.82);color:#f3f1ec;font:600 13px Pretendard,sans-serif;letter-spacing:.04em;border-left:3px solid #ff6a2b;transition:opacity .4s;pointer-events:none'; document.body.appendChild(d); } d.textContent = msg; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(() => d.style.opacity = 0, 2200); }
+function setGoogle(on) {
+  if (!google.tiles) return;
+  google.on = on; google.tiles.group.visible = on;
+  // 실사 모드: 건물·지면·나무·강은 실사 데이터, 차선·횡단보도·신호·표지·가로등은 선명한 자체 모델을 위에 얹는다
+  groundGroup.visible = !on;
+  cityGroup.traverse(o => { const k = o.userData && o.userData.kind; if (k === 'tree' || k === 'grass' || k === 'water') o.visible = !on; });
+  for (const ts of tilesets) ts.group.traverse(o => { if (o.isMesh) o.visible = !on; });
+  if (!on) { groundY = 0; cityGroup.position.y = 0; }
+  if ($('gattr')) $('gattr').style.display = on ? 'block' : 'none';
+  world.chunks.forEach(im => { if (im.userData.kind === 'tree') im.userData.hide = on; });
 }
 function googleColor() { const n = cur.night; return new THREE.Color().setRGB(1 - .78 * n, 1 - .76 * n, 1 - .66 * n).multiplyScalar(TIMES[timeIdx].name === 'SUNSET' ? .92 : 1); }
 const gRay = new THREE.Raycaster(); gRay.firstHitOnly = true;
@@ -1446,7 +1456,7 @@ function loadCarModel() {
     set('body', body); for (const n of ['rim_fl', 'rim_fr', 'rim_rr', 'rim_rl', 'trim']) set(n, detail); set('glass', glass);
     const box = new THREE.Box3().setFromObject(m); const size = box.getSize(new THREE.Vector3());
     const len = Math.max(size.x, size.z), k = 4.45 / len; m.scale.multiplyScalar(k);
-    if (size.x > size.z) m.rotation.y = Math.PI / 2;
+    m.rotation.y = (size.x > size.z ? Math.PI / 2 : 0) + Math.PI;
     const box2 = new THREE.Box3().setFromObject(m); const c = box2.getCenter(new THREE.Vector3());
     m.position.x -= c.x; m.position.z -= c.z; m.position.y -= box2.min.y;
     const holder = new THREE.Group(); holder.add(m);
@@ -1646,11 +1656,11 @@ function buildWaterMeshes() {
       for (let k = 0; k < 6; k++) wn.push(nx, 0, nz);
     }
   }
-  const sm = meshFromTris(surf, waterMat, 0, -1.7); sm.receiveShadow = true; cityGroup.add(sm);
-  const st = meshFromTris(surf, stencilMat, 0, .0); st.renderOrder = -2; st.receiveShadow = false; cityGroup.add(st);
+  const sm = meshFromTris(surf, waterMat, 0, -1.7); sm.receiveShadow = true; sm.userData.kind = 'water'; cityGroup.add(sm);
+  const st = meshFromTris(surf, stencilMat, 0, .0); st.renderOrder = -2; st.receiveShadow = false; st.userData.kind = 'water'; cityGroup.add(st);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wall, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(wn, 3));
   const uv = []; for (let i = 0; i < wall.length; i += 3) uv.push((wall[i] + wall[i + 2]) / 3, wall[i + 1] / 3); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const wm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: TEX.concrete, color: 0x9d9a93, roughness: .95, side: THREE.DoubleSide })); wm.receiveShadow = true; cityGroup.add(wm);
+  const wm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: TEX.concrete, color: 0x9d9a93, roughness: .95, side: THREE.DoubleSide })); wm.receiveShadow = true; wm.userData.kind = 'water'; cityGroup.add(wm);
 }
 Promise.all([loadRoads(), loadWater()]).then(() => { buildWaterMask(); buildWaterMeshes(); return buildWorld(true); }).catch(e => { console.error('world', e); world.ready = true; });
 
@@ -1707,7 +1717,8 @@ function makeCar() {
   }
   const hl = new THREE.SpotLight(0xfff1d6, 0, 55, .42, .85, 1.4); hl.position.set(0, .8, 2.2); hl.target.position.set(0, -.6, 16);
   car.add(hl, hl.target); car.headlight = hl;
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.9).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .35, depthWrite: false }));
+  const sc = document.createElement('canvas'); sc.width = 64; sc.height = 128; { const g = sc.getContext('2d'); const gr = g.createRadialGradient(32, 64, 4, 32, 64, 62); gr.addColorStop(0, 'rgba(0,0,0,.85)'); gr.addColorStop(.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.save(); g.scale(1, 1); g.fillRect(0, 0, 64, 128); g.restore(); }
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), color: 0xffffff, transparent: true, opacity: .7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -8 }));
   shadow.position.y = .03; car.add(shadow);
   return car;
 }
@@ -1878,7 +1889,7 @@ function inBounds(x, z, pad = 0) {
 }
 
 // ------------------------------------------------------------ input
-const CODEMAP = { KeyW:'w', KeyA:'a', KeyS:'s', KeyD:'d', KeyC:'c', KeyM:'m', KeyT:'t', KeyR:'r', Space:' ', ShiftLeft:'shift', ShiftRight:'shift', Escape:'escape', Enter:'enter', ArrowUp:'arrowup', ArrowDown:'arrowdown', ArrowLeft:'arrowleft', ArrowRight:'arrowright' };
+const CODEMAP = { KeyW:'w', KeyA:'a', KeyS:'s', KeyD:'d', KeyC:'c', KeyM:'m', KeyT:'t', KeyR:'r', KeyG:'g', Space:' ', ShiftLeft:'shift', ShiftRight:'shift', Escape:'escape', Enter:'enter', ArrowUp:'arrowup', ArrowDown:'arrowdown', ArrowLeft:'arrowleft', ArrowRight:'arrowright' };
 const keyOf = e => CODEMAP[e.code] || (e.key || '').toLowerCase();
 addEventListener('keydown', e => {
   const k = keyOf(e);
@@ -1891,6 +1902,7 @@ addEventListener('keydown', e => {
   if (k === 'm') toggleMap();
   if (k === 't') { timeIdx = (timeIdx + 1) % 4; applyEnv(); }
   if (k === 'r' && !state.panel) resetCar();
+  if (k === 'g' && google.tiles) { setGoogle(!google.on); toast(google.on ? '실사 모드 (Google 3D)' : '일러스트 모드 (PLATEAU)'); }
   if (k === 'enter' && state.panel) closePanel();
 });
 addEventListener('keyup', e => { keys[keyOf(e)] = false; });
@@ -2242,10 +2254,10 @@ function loop() {
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
   if (google.tiles) { google.tiles.update(); if (state.driving) updateGoogleGround(state.x, state.z); if (frame % 120 === 0) updateGoogleAttr(); }
-  signGroup.position.y = dynY();
+  signGroup.position.y = dynY(); cityGroup.position.y = google.on ? groundY + .1 : 0;
   timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
-  if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; im.visible = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z) - bs.radius < im.userData.cull; } }
+  if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; im.visible = !im.userData.hide && Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z) - bs.radius < im.userData.cull; } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
   if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
