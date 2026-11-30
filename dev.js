@@ -439,10 +439,27 @@ vec3 roomShade(vec3 ro, vec3 rd, vec3 rsz, float kind, float flip, sampler2D tex
     if (rd.y < 0.0) { vec2 g = fract(p.xz / .6); col = cF * (.9 + .1 * step(.04, g.x) * step(.04, g.y)); }
     else { col = cC * .9; float L = step(fract(p.z / 1.3), .14) * step(.12, fract(p.x / 1.8)) * step(fract(p.x / 1.8), .88); col = mix(col, vec3(1.6, 1.52, 1.35), L); }
   } else {
-    col = cW * .82;
+    col = cW * .82; { float pz = fract(p.z / 1.6), py = p.y; if (k != 0 && k != 5 && k != 4 && pz > .25 && pz < .75 && py > 1.2 && py < 2.0) col = mix(col, sRGBl(vec3(.85, .8, .7)) * (k == 2 ? .5 : 1.0), .8); if (py < .9) col *= .7; }
     if (k == 0 || k == 5 || k == 4) { float band = step(.62, fract(p.y / .42)) * step(p.y, 1.95) * step(.25, p.y); float h = fract(sin(floor(p.z * 5.0) * 12.9898 + floor(p.y / .42) * 78.233) * 43758.5); col = mix(col, sRGBl(vec3(.35 + .6 * h, .3 + .5 * fract(h * 7.1), .3 + .55 * fract(h * 3.3))), band * .8); }
   }
-  return col * mix(1.0, .6, clamp(p.z / rsz.z, 0.0, 1.0));
+  float dz = clamp(p.z / rsz.z, 0.0, 1.0);
+  // 실내 집기 레이어(시점에 따라 깊이감): 진열대·테이블·카운터·사람 실루엣
+  for (int L = 0; L < 2; L++) {
+    float zl = rsz.z * (L == 0 ? .3 : .58);
+    float tl = zl / max(rd.z, 1e-4);
+    if (tl >= t) continue;
+    vec3 q = ro + rd * tl; if (q.x < 0.0 || q.x > rsz.x) continue;
+    float cx = q.x / 1.5, ci = floor(cx), fx = fract(cx);
+    float hsh = fract(sin(ci * 91.7 + float(L) * 13.1 + kind * 7.3) * 43758.5);
+    float hgt = 0.0; vec3 fc = vec3(.3);
+    if (k == 0 || k == 5) { if (L == 1 && fx > .1 && fx < .9) { hgt = 1.45; float row = floor(q.y / .32); float hh = fract(sin(floor(q.x * 6.0) * 12.9 + row * 7.7) * 4375.5); fc = step(.18, fract(q.y / .32)) > .5 ? sRGBl(vec3(.3 + .65 * hh, .25 + .6 * fract(hh * 5.3), .25 + .6 * fract(hh * 9.1))) : vec3(.55); } }
+    else if (k == 4) { if (L == 1 && fx > .15 && fx < .85) { hgt = 1.55; fc = sRGBl(vec3(.2 + .6 * hsh, .2 + .4 * fract(hsh * 3.0), .25 + .5 * fract(hsh * 7.0))); } }
+    else if (k == 1 || k == 3) { if (L == 1 && fx > .2 && fx < .8) { hgt = .74; fc = k == 1 ? vec3(.22, .13, .08) : vec3(.3, .2, .12); } if (L == 0 && hsh > .55 && abs(fx - .5) < .12) { hgt = 1.35 + .15 * hsh; fc = vec3(.05, .05, .06) + .1 * hsh; } }
+    else if (k == 2 || k == 6) { if (L == 1) { hgt = 1.05; fc = k == 2 ? vec3(.12, .06, .03) : vec3(.45, .5, .55); } if (L == 0 && hsh > .6 && abs(fx - .5) < .1) { hgt = 1.3; fc = vec3(.03); } }
+    else { if (L == 1 && fx > .1 && fx < .9 && hsh > .4) { hgt = .8; fc = vec3(.2, .16, .12); } }
+    if (q.y < hgt) { col = fc * mix(1.1, .7, q.y < hgt - .05 ? 0.0 : 1.0) * (.75 + .25 * (1.0 - float(L) * .3)); dz = zl / rsz.z; break; }
+  }
+  return col * mix(1.0, .62, dz);
 }`;
 function makeFacadeMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, side: THREE.DoubleSide });
@@ -526,7 +543,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
     if (rd.z > .02) {
       float mx = u / 6.0, cid = floor(mx);
       float kind = floor(h11(cid * 3.7 + vBid * 1.9) * 7.999);
-      vec3 ic = roomShade(vec3(fract(mx) * 6.0, clamp(y - .3, 0.0, 3.0), 0.0), rd, vec3(6.0, 3.0, 4.2), kind, step(.5, h11(cid + vBid * .7)), tSfInt);
+      vec3 ic = roomShade(vec3(fract(mx) * 6.0, clamp(y - .3, 0.0, 3.0), 0.0), rd, vec3(6.0, 3.0, 4.2), kind, 0.0, tSfInt);
       float fr = pow(1.0 - rd.z, 4.0);
       fIntC = ic * (1.0 - fr * .6); alb = ic * .18; fGlass = .12 + fr * .5; fNrmT = vec3(0., 0., 1.);
     }
@@ -2128,7 +2145,7 @@ function buildStorefronts(list) {
     for (let q = 0; q < nPan; q++) { const s0 = -w / 2 + q * w / nPan, s1 = s0 + w / nPan;
       const flip = R() < .5; const ua = flip ? u1 : u0, ub = flip ? u0 : u1;
       quad(G.win, pt(s0, .08), pt(s1, .08), pt(s1, 2.72), pt(s0, 2.72), [nx, 0, nz], null, [[ua, v1], [ub, v1], [ub, v0], [ua, v0]]);
-      for (const [a0, b0] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { G.win.pan.push(a0, b0); G.win.room.push(s1 - s0, k, flip ? 1 : 0); G.win.tan.push(ux, 0, uz); } }
+      for (const [a0, b0] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { G.win.pan.push(a0, b0); G.win.room.push(s1 - s0, k, 0); G.win.tan.push(ux, 0, uz); } }
     // 프레임: 상부 파사드 띠(간판 받침) · 양옆 기둥 · 하부 걸레받이
     const bg = new THREE.Color(f.st && f.st.bg ? f.st.bg : '#333');
     C.copy(bg).multiplyScalar(.55); box(G.frm, ox, 2.72, oz, ux, uz, nx, nz, w + .3, .32, .16, C);
