@@ -139,13 +139,21 @@ const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.8, 90
 scene.fog = new THREE.Fog(0xc9d3dc, 600, 2600);
 
 // sky dome
-const skyUniforms = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() } };
+const skyUniforms = { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, bot: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3() }, sunCol: { value: new THREE.Color() }, cloudCol: { value: new THREE.Color(1, 1, 1) }, cloudAmt: { value: .45 }, sTime: { value: 0 } };
 const sky = new THREE.Mesh(new THREE.SphereGeometry(8000, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyUniforms,
   vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position.z = gl_Position.w; }`,
-  fragmentShader: `uniform vec3 top,mid,bot,sunDir,sunCol; varying vec3 vP;
-    void main(){ float h=vP.y; vec3 c = h>0. ? mix(mid, top, pow(clamp(h,0.,1.),.55)) : mix(mid, bot, clamp(-h*6.,0.,1.));
-      float s = max(dot(normalize(vP), normalize(sunDir)),0.); c += sunCol*(pow(s,600.)*2.5 + pow(s,8.)*.25);
+  fragmentShader: `uniform vec3 top,mid,bot,sunDir,sunCol,cloudCol; uniform float cloudAmt, sTime; varying vec3 vP;
+    float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hs(i), hs(i+vec2(1,0)), f.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ float a = .5, r = 0.; for (int i = 0; i < 5; i++) { r += a * vn(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; } return r; }
+    void main(){ vec3 d = normalize(vP); float h=d.y; vec3 c = h>0. ? mix(mid, top, pow(clamp(h,0.,1.),.55)) : mix(mid, bot, clamp(-h*6.,0.,1.));
+      float s = max(dot(d, normalize(sunDir)),0.); c += sunCol*(pow(s,600.)*2.5 + pow(s,8.)*.25);
+      if (h > 0.0) { vec2 p = d.xz / (h + .12) * 1.6 + vec2(sTime * .004, sTime * .0015);
+        float n = fbm(p) * .75 + fbm(p * 3.1 + 4.0) * .25;
+        float cl = smoothstep(1.0 - cloudAmt, 1.0 - cloudAmt + .28, n) * smoothstep(.0, .18, h);
+        vec3 cc = cloudCol * (.82 + .3 * fbm(p * 2.0 + 7.0)) + sunCol * pow(s, 6.) * .25;
+        c = mix(c, cc, cl * .92); }
       gl_FragColor = vec4(c,1.); }`
 }));
 sky.renderOrder = -1;
@@ -535,7 +543,7 @@ function calibrateGround() {
 }
 
 // ------------------------------------------------------------ WORLD: 실제 도로(OSM)·횡단보도·신호등·가로등·전봇대·가로수·강
-const world = { ready: false, props: [], signals: [], lampsMat: null, wetU: { value: 0 }, chunks: [] };
+const world = { ready: false, props: [], signals: [], lampsMat: null, wetU: { value: 0 }, chunks: [], sigRef: new Map() };
 const timeU = { value: 0 };
 const L_ROAD_Y = c => .05 + (8 - c) * .006;
 // --- 공통 재질
@@ -962,6 +970,7 @@ async function buildWorld(waterRings) {
         addCollider(px, pz, .22);
       }
     }
+    if (ref.length) world.sigRef.set(c, { ref: ref[0], ph: (c * 7.3) % 1 });
   }
   scatter(MODELS.sigPole, darkMetal, sigItems.map(s => ({ ...s })));
   const headMat = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: .6, metalness: .3 });
@@ -970,9 +979,146 @@ async function buildWorld(waterRings) {
   world.sigLamps = MODELS.sigLamp.map((g, i) => scatter(g, lampMatS, sigItems.map(s => ({ ...s, c: 0x222222 })), { keep: true }));
   world.sigItems = sigItems;
   world.props = { lampItems, treeItems, poleItems };
+  world.roads = roads; world.arms = arms; world.jR = jR; world.X = X; world.Z = Z;
+  initTraffic();
   world.ready = true;
   console.log('world', { roads: roads.length, lamps: lampItems.length, trees: treeItems.length, poles: poleItems.length, signals: sigItems.length, cross: crossDone.length });
 }
+// ------------------------------------------------------------ 교통: 실제 도로를 따라 달리는 차량 (좌측통행, 신호 준수)
+const traffic = { cars: [], ways: null, meshes: null };
+const CAR_COLS = [0xf2f2ef, 0xf2f2ef, 0x1b1c1e, 0x2a2c30, 0x9da3a8, 0xc3c7cb, 0x7d1e22, 0x22344f, 0xd8d1c0, 0x3a4a3a, 0xf2f2ef, 0x15161a];
+function buildCarGeoms() {
+  const body = [], dark = [], tail = [], head = [];
+  // 세단
+  const sedanBody = mergeGeoms([[new THREE.BoxGeometry(1.72, .62, 4.45), MT(0, .62, 0)], [new THREE.BoxGeometry(1.6, .12, 1.0), MT(0, .97, 1.45)], [new THREE.BoxGeometry(1.6, .1, .9), MT(0, .97, -1.6)], [new THREE.BoxGeometry(1.42, .06, 1.9), MT(0, 1.43, -.25)]]);
+  const sedanDark = mergeGeoms([[new THREE.BoxGeometry(1.46, .42, 2.0), MT(0, 1.2, -.25)], [new THREE.BoxGeometry(1.76, .16, 4.5), MT(0, .33, 0)],
+    ...[[.78, 1.38], [-.78, 1.38], [.78, -1.38], [-.78, -1.38]].map(([x, z]) => [new THREE.CylinderGeometry(.32, .32, .22, 12).rotateZ(Math.PI / 2), MT(x, .32, z)])]);
+  const sedanTail = mergeGeoms([[new THREE.BoxGeometry(.42, .1, .04), MT(.6, .78, -2.24)], [new THREE.BoxGeometry(.42, .1, .04), MT(-.6, .78, -2.24)]]);
+  const sedanHead = mergeGeoms([[new THREE.BoxGeometry(.38, .1, .04), MT(.6, .72, 2.24)], [new THREE.BoxGeometry(.38, .1, .04), MT(-.6, .72, 2.24)]]);
+  // 경차(박스형)
+  const keiBody = mergeGeoms([[new THREE.BoxGeometry(1.48, 1.0, 3.38), MT(0, .82, 0)], [new THREE.BoxGeometry(1.4, .08, 2.3), MT(0, 1.84, -.3)]]);
+  const keiDark = mergeGeoms([[new THREE.BoxGeometry(1.5, .5, 2.4), MT(0, 1.55, -.25)], [new THREE.BoxGeometry(1.4, .45, .1), MT(0, 1.5, 1.2)],
+    ...[[.66, 1.05], [-.66, 1.05], [.66, -1.05], [-.66, -1.05]].map(([x, z]) => [new THREE.CylinderGeometry(.28, .28, .2, 12).rotateZ(Math.PI / 2), MT(x, .28, z)])]);
+  const keiTail = mergeGeoms([[new THREE.BoxGeometry(.18, .32, .04), MT(.62, 1.0, -1.7)], [new THREE.BoxGeometry(.18, .32, .04), MT(-.62, 1.0, -1.7)]]);
+  const keiHead = mergeGeoms([[new THREE.BoxGeometry(.3, .14, .04), MT(.5, .82, 1.7)], [new THREE.BoxGeometry(.3, .14, .04), MT(-.5, .82, 1.7)]]);
+  return [{ body: sedanBody, dark: sedanDark, tail: sedanTail, head: sedanHead, len: 4.45 }, { body: keiBody, dark: keiDark, tail: keiTail, head: keiHead, len: 3.4 }];
+}
+const N_CARS = 110;
+function initTraffic() {
+  const roads = world.roads, X = world.X, Z = world.Z;
+  traffic.ways = roads.map(r => {
+    if (r.c > 5 || r.s === 'parking_aisle') return null;
+    const p = r.n.map(i => [X(i), Z(i)]); const v = [0];
+    for (let i = 1; i < p.length; i++) v.push(v[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+    const L = r.L, two = !r.o;
+    const lane = two ? Math.max(1.5, (r.hw - .4) / Math.max(1, Math.floor(L / 2)) * .5) : 0;
+    return { r, p, v, total: v[v.length - 1], lane };
+  });
+  const types = buildCarGeoms();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .35, metalness: .45 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111316, roughness: .3, metalness: .2 });
+  traffic.tailMat = new THREE.MeshBasicMaterial({ color: 0x8a1010 });
+  traffic.headMat = new THREE.MeshBasicMaterial({ color: 0xd8d6cf });
+  traffic.meshes = types.map(t => {
+    const n = Math.ceil(N_CARS / 2);
+    const m = { body: new THREE.InstancedMesh(t.body, bodyMat, n), dark: new THREE.InstancedMesh(t.dark, darkMat, n), tail: new THREE.InstancedMesh(t.tail, traffic.tailMat, n), head: new THREE.InstancedMesh(t.head, traffic.headMat, n), len: t.len, used: 0 };
+    for (const k of ['body', 'dark', 'tail', 'head']) { m[k].frustumCulled = false; m[k].castShadow = k === 'body'; scene.add(m[k]); }
+    return m;
+  });
+  const R = rng(4242); const C = new THREE.Color();
+  for (let i = 0; i < N_CARS; i++) {
+    const type = i % 2, slot = Math.floor(i / 2);
+    traffic.meshes[type].body.setColorAt(slot, C.set(CAR_COLS[(R() * CAR_COLS.length) | 0]));
+    traffic.cars.push({ type, slot, w: -1, dir: 1, s: 0, v: 0, vmax: 8 + R() * 5, x: 0, z: 0, h: 0, alive: false });
+  }
+  traffic.meshes.forEach(m => m.body.instanceColor.needsUpdate = true);
+}
+function sigStateAt(jn, ox, oz) { // 교차점 jn 에 바깥방향(ox,oz)에서 진입하는 차량의 신호: 0 청 1 황 2 적 / -1 신호없음
+  const sr = world.sigRef.get(jn); if (!sr) return -1;
+  const ang = Math.atan2(ox, oz); const grp = Math.abs(Math.cos(ang - sr.ref)) > .7 ? 0 : 1;
+  const t = timeU.value; const tt = ((t / 24 + sr.ph) % 1) * 24; const tg = grp ? (tt + 12) % 24 : tt;
+  return tg < 9 ? 0 : tg < 12 ? 1 : 2;
+}
+function wayPos(W, s, dir) {
+  const v = W.v, p = W.p; let i = 1; while (i < v.length - 1 && v[i] < s) i++;
+  const a = p[i - 1], b = p[i], t = THREE.MathUtils.clamp((s - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]), 0, 1);
+  let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+  const fx = tx * dir, fz = tz * dir; // 진행 방향
+  const lx = fz, lz = -fx; // 진행 방향 왼쪽 (좌측통행)
+  const off = W.lane;
+  return [a[0] + (b[0] - a[0]) * t + lx * off, a[1] + (b[1] - a[1]) * t + lz * off, Math.atan2(fx, fz)];
+}
+function spawnCar(car, cx, cz, near) {
+  const ways = traffic.ways; const R = Math.random;
+  for (let tries = 0; tries < 40; tries++) {
+    const wi = (R() * ways.length) | 0; const W = ways[wi]; if (!W || W.total < 30) continue;
+    const s = R() * W.total; const [x, z] = wayPos(W, s, 1);
+    const d = Math.hypot(x - cx, z - cz); if (d < (near ? 60 : 30) || d > 380) continue;
+    const r = W.r; let dir = r.o === -1 ? -1 : r.o === 1 ? 1 : (R() < .5 ? 1 : -1);
+    Object.assign(car, { w: wi, dir, s, v: car.vmax * .7, alive: true });
+    return true;
+  }
+  car.alive = false; return false;
+}
+function nextWay(car) {
+  const W = traffic.ways[car.w], r = W.r;
+  const endK = car.dir > 0 ? r.n.length - 1 : 0; const jn = r.n[endK];
+  const cand = [];
+  for (const [rj, k] of world.arms.get(jn) || []) {
+    if (rj === car.w) continue; const W2 = traffic.ways[rj]; if (!W2) continue; const r2 = W2.r;
+    if (k < r2.n.length - 1 && r2.o !== -1) cand.push([rj, 1, W2.v[k]]);
+    if (k > 0 && r2.o !== 1) cand.push([rj, -1, W2.v[k]]);
+  }
+  if (!cand.length) { car.dir *= -1; return; } // 막다른 길: 유턴
+  const c = cand[(Math.random() * cand.length) | 0];
+  car.w = c[0]; car.dir = c[1]; car.s = c[2];
+}
+const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _P = new THREE.Vector3(), _S = new THREE.Vector3(1, 1, 1), _E = new THREE.Euler();
+function updateTraffic(dt) {
+  if (!traffic.ways) return;
+  const cx = state.driving ? state.x : camera.position.x, cz = state.driving ? state.z : camera.position.z;
+  // 같은 도로·방향 차량 정렬 (차간거리)
+  const lanes = new Map();
+  for (const c of traffic.cars) { if (!c.alive) continue; const k = c.w * 2 + (c.dir > 0 ? 1 : 0); if (!lanes.has(k)) lanes.set(k, []); lanes.get(k).push(c); }
+  for (const arr of lanes.values()) { arr.sort((a, b) => (a.s - b.s) * a.dir); for (let i = 0; i < arr.length; i++) arr[i].lead = arr[i + 1] || null; }
+  for (const car of traffic.cars) {
+    const m = traffic.meshes[car.type];
+    if (!car.alive || Math.hypot(car.x - cx, car.z - cz) > 450) { if (!spawnCar(car, cx, cz, car.alive)) { _M.makeScale(0, 0, 0); for (const k of ['body', 'dark', 'tail', 'head']) m[k].setMatrixAt(car.slot, _M); continue; } const [x, z, h] = wayPos(traffic.ways[car.w], car.s, car.dir); car.x = x; car.z = z; car.h = h; }
+    const W = traffic.ways[car.w], r = W.r;
+    const dEnd = car.dir > 0 ? W.total - car.s : car.s;
+    let target = car.vmax * (r.c <= 3 ? 1.15 : r.c >= 5 ? .7 : 1);
+    // 신호
+    const jn = r.n[car.dir > 0 ? r.n.length - 1 : 0];
+    const stopD = (world.jR.get(jn) || 4) + 3.5;
+    if (world.sigRef.has(jn) && dEnd > stopD - 1.5 && dEnd < 60) {
+      const k2 = car.dir > 0 ? r.n.length - 2 : 1; const X = world.X, Z = world.Z;
+      let ox = X(r.n[k2]) - X(jn), oz = Z(r.n[k2]) - Z(jn); const ol = Math.hypot(ox, oz) || 1;
+      const st = sigStateAt(jn, ox / ol, oz / ol);
+      if (st === 2 || (st === 1 && dEnd - stopD > 6)) target = Math.min(target, Math.max(0, (dEnd - stopD) * .6));
+    }
+    // 앞차
+    if (car.lead) { const gap = Math.abs(car.lead.s - car.s) - 7; target = Math.min(target, Math.max(0, gap * .7)); }
+    // 플레이어 차
+    const fx = Math.sin(car.h), fz = Math.cos(car.h); const px = state.x - car.x, pz = state.z - car.z; const ahead = px * fx + pz * fz, side = Math.abs(px * fz - pz * fx);
+    if (state.driving && ahead > 0 && ahead < 16 && side < 2.2) target = Math.min(target, Math.max(0, (ahead - 6) * .6));
+    car.v += THREE.MathUtils.clamp(target - car.v, -7 * dt, 2.6 * dt);
+    car.s += car.v * dt * car.dir;
+    if (car.s > W.total || car.s < 0) { nextWay(car); }
+    const [x, z, h] = wayPos(traffic.ways[car.w], THREE.MathUtils.clamp(car.s, 0, traffic.ways[car.w].total), car.dir);
+    car.x = x; car.z = z;
+    let dh = h - car.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); car.h += dh * Math.min(1, dt * 8);
+    const i = car.slot;
+    _E.set(0, car.h, 0); _Q.setFromEuler(_E); _P.set(car.x, .07, car.z); _M.compose(_P, _Q, _S);
+    m.body.setMatrixAt(i, _M); m.dark.setMatrixAt(i, _M); m.tail.setMatrixAt(i, _M); m.head.setMatrixAt(i, _M);
+  }
+  for (const m of traffic.meshes) { for (const k of ['body', 'dark', 'tail', 'head']) m[k].instanceMatrix.needsUpdate = true; }
+}
+function trafficHit(x, z, r) { // 플레이어 충돌용
+  for (const c of traffic.cars) { if (!c.alive) continue; const fx = Math.sin(c.h), fz = Math.cos(c.h);
+    for (const o of [-1.3, 0, 1.3]) { const dx = x - (c.x + fx * o), dz = z - (c.z + fz * o); if (dx * dx + dz * dz < (r + .95) ** 2) return c; } }
+  return null;
+}
+
 function pointInRing(x, z, ring) { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, zi] = ring[i], [xj, zj] = ring[j]; if (((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / (zj - zi) + xi)) c = !c; } return c; }
 // 신호 주기: 그룹0 청(0-9) 황(9-12) 적(12-24) / 그룹1 반대
 let sigPhaseLast = -1;
@@ -1278,6 +1424,7 @@ function applyEnv() {
   const mixW = c => new THREE.Color(c).lerp(grey.clone().multiplyScalar(t.night ? .25 : 1), 1 - w.dim);
   skyUniforms.top.value.copy(mixW(t.top)); skyUniforms.mid.value.copy(mixW(t.mid)); skyUniforms.bot.value.copy(mixW(t.bot));
   const sd = sunDirFrom(t.el, t.az);
+  skyUniforms.cloudAmt.value = [.42, .72, .9][wxIdx]; skyUniforms.cloudCol.value.copy(t.night ? new THREE.Color(0x262b38) : new THREE.Color(t.sun[0]).lerp(new THREE.Color(0xffffff), .6).multiplyScalar(w.dim * (timeIdx === 2 ? .95 : 1.02)));
   skyUniforms.sunDir.value.copy(sd); skyUniforms.sunCol.value.set(t.sun[0]).multiplyScalar(t.night ? 0 : w.dim * w.dim);
   scene.fog.color.copy(mixW(t.fog));
   scene.fog.near = 500 * w.fogMul; scene.fog.far = (t.night ? 1800 : 2800) * w.fogMul;
@@ -1301,6 +1448,7 @@ function applyEnv() {
   scene.environmentIntensity = t.night ? .35 : .85;
   world.wetU.value = wxIdx === 2 ? 1 : 0;
   if (world.lampsMat) world.lampsMat.emissiveIntensity = t.night > .5 ? 2.5 : t.night > 0 ? 1.2 : 0;
+  if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
 }
 // 야간: 건물 텍스처를 어둡게 하고 창문 불빛처럼 따뜻한 자체발광을 섞는다
 function applyNightToMesh(o) {
@@ -1631,7 +1779,7 @@ function updateCar(dt) {
   }
   if (!blocked && Math.abs(v) > .05) {
     const fx = state.x + moveDir.x * (HALF - .6 + step), fz = state.z + moveDir.z * (HALF - .6 + step);
-    if (propHit(fx, fz, .95) || propHit(state.x + moveDir.x * step, state.z + moveDir.z * step, .95)) blocked = true;
+    if (propHit(fx, fz, .95) || propHit(state.x + moveDir.x * step, state.z + moveDir.z * step, .95) || trafficHit(fx, fz, .9)) blocked = true;
   }
   if (!blocked && Math.abs(v) > .05 && isWater(state.x + moveDir.x * (HALF + step), state.z + moveDir.z * (HALF + step))) { blocked = true; state.waterT = performance.now(); }
   if (blocked) { if (Math.abs(v) > 6) shake = .5; v = -v * .15; }
@@ -1747,10 +1895,10 @@ function loop() {
   }
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
-  timeU.value = performance.now() / 1000; updateSignals(timeU.value);
+  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) updateTraffic(dt); skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; im.visible = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z) - bs.radius < im.userData.cull; } }
-  perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 32 && pr > .85) { renderer.setPixelRatio(Math.max(.85, pr - .15)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
+  perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
   if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
   if (state.driving && frame % 3 === 0) {
