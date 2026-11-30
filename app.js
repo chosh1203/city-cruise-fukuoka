@@ -2309,7 +2309,7 @@ function buildHakataStation() {
   const cw = 96, cd = 15; const cmid = at(L / 2, 8.2, cd / 2 + .3);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(cw, .45, cd), can); roof.position.copy(cmid); roof.rotation.y = face.rotation.y + Math.PI / 2; roof.castShadow = true; grp.add(roof);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(cw, .9, .35), colM); edge.position.copy(at(L / 2, 8.2, cd + .3)); edge.rotation.y = face.rotation.y; grp.add(edge);
-  for (let s = -cw / 2 + 6; s <= cw / 2 - 6; s += 12) { const col = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, 8.2, 12), colM); col.position.copy(at(L / 2 + s, 4.1, cd - .5)); col.castShadow = true; grp.add(col); }
+  for (let s = -cw / 2 + 6; s <= cw / 2 - 6; s += 12) { const cp = at(L / 2 + s, 4.1, cd - .5); if (lmAt(cp.x, cp.z) & 2) continue; /* 도로 위 기둥 금지 */ const col = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, 8.2, 12), colM); col.position.copy(cp); col.castShadow = true; grp.add(col); }
   scene.add(grp); world.hakMat = mat;
 }
 function buildStorefronts(list) {
