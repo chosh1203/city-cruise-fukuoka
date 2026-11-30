@@ -1457,11 +1457,18 @@ function normalizeCar(root, spec) {
   const N = new THREE.Matrix4().makeRotationY(rotY).premultiply(new THREE.Matrix4().makeScale(k, k, k));
   N.multiply(new THREE.Matrix4().makeTranslation(-ctr.x, -bb.min.y + .02, -ctr.z));
   const byMat = new Map();
+  const BB = body.b.clone().applyMatrix4(N); const bsz = BB.getSize(new THREE.Vector3());
+  const lim = { x0: BB.min.x - bsz.x * .1, x1: BB.max.x + bsz.x * .1, z0: BB.min.z - bsz.z * .025, z1: BB.max.z + bsz.z * .025 };
   for (const i of keep) {
     const o = i.o; const mats = Array.isArray(o.material) ? o.material : [o.material];
     let g = o.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(N, o.matrixWorld));
     if (g.index) g = g.toNonIndexed();
     for (const nm of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(nm)) g.deleteAttribute(nm);
+    if (!spec.H && !(g.groups.length && mats.length > 1)) { // 차체 밖으로 삐져나온 삼각형(스페어타이어 등) 제거
+      const P = g.attributes.position, keepT = [];
+      for (let t = 0; t < P.count; t += 3) { const cx = (P.getX(t) + P.getX(t + 1) + P.getX(t + 2)) / 3, cz = (P.getZ(t) + P.getZ(t + 1) + P.getZ(t + 2)) / 3; if (cx >= lim.x0 && cx <= lim.x1 && cz >= lim.z0 && cz <= lim.z1) keepT.push(t); }
+      if (keepT.length < P.count / 3 && keepT.length > 0) { const ng = new THREE.BufferGeometry(); for (const nm in g.attributes) { const A = g.attributes[nm], sz = A.itemSize, arr = new Float32Array(keepT.length * 3 * sz); keepT.forEach((t, j) => { for (let q = 0; q < 3 * sz; q++) arr[j * 3 * sz + q] = A.array[t * sz + q]; }); ng.setAttribute(nm, new THREE.BufferAttribute(arr, sz)); } g = ng; }
+    }
     if (!g.attributes.normal) g.computeVertexNormals();
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
     const groups = g.groups.length && mats.length > 1 ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
