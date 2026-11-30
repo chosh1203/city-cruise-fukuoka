@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CITY CRUISE — FUKUOKA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+/*
+VOICE  — 심야 드라이브의 차분함. 자동차 인포테인먼트처럼 정밀하고 조용한 UI.
+IDEA   — 실제 후쿠오카 위를 달리는 차의 계기판과, 여행 잡지의 한 페이지.
+PICTURE— 화면 전체가 PLATEAU 3D 도시. UI는 가장자리에 얇게만.
+COLOUR — 먹색 유리(#0b0d10 / 72%), 종이 흰색, 단 하나의 강조색: 하카타 야경의 주황 #ff6a2b.
+TYPE   — Archivo(확장폭) 로고·숫자 / Pretendard 본문 / Zen Kaku Gothic 일본어.
+*/
+:root{--ink:#f3f1ec;--dim:rgba(243,241,236,.56);--glass:rgba(11,13,16,.72);--line:rgba(243,241,236,.16);--acc:#ff6a2b;--paper:#f5f3ee;--paperInk:#15171a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b0d10;color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.jp{font-family:"Zen Kaku Gothic New",sans-serif}
+.wide{font-family:Archivo,sans-serif;font-stretch:125%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.hidden{display:none!important}
+
+/* ---------- title ---------- */
+#title{position:fixed;inset:0;display:grid;grid-template-rows:1fr auto;padding:clamp(28px,5vw,72px);background:linear-gradient(180deg,rgba(8,9,12,.15) 0%,rgba(8,9,12,0) 35%,rgba(8,9,12,.78) 100%);z-index:20;transition:opacity .9s ease}
+#title .top{display:flex;justify-content:space-between;align-items:flex-start;font-size:12px;letter-spacing:.02em;color:var(--dim)}
+#title h1{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;font-size:clamp(56px,9vw,148px);line-height:.88;letter-spacing:-.02em}
+#title h1 span{display:block;font-weight:300;font-stretch:100%;font-size:.34em;letter-spacing:.32em;margin-top:.5em;color:var(--acc)}
+#title .row{display:flex;gap:48px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-top:28px}
+#title p.lead{max-width:440px;font-size:16px;line-height:1.65;color:rgba(243,241,236,.82);word-break:keep-all}
+#title p.lead em{font-style:normal;font-family:Archivo,sans-serif;font-stretch:110%;font-weight:600;color:var(--ink);display:block;margin-bottom:8px;font-size:15px;letter-spacing:.01em}
+.cta{display:flex;gap:12px;align-items:center}
+.btn{height:52px;padding:0 26px;border:1px solid var(--line);font-size:14px;font-weight:600;letter-spacing:.04em;transition:background .2s,border-color .2s,color .2s}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:#0b0d10;border-color:var(--ink);font-family:Archivo,sans-serif;font-stretch:118%;font-weight:700;padding:0 34px}
+.btn.primary:hover{background:var(--acc);border-color:var(--acc);color:#0b0d10}
+.btn[disabled]{opacity:.35;pointer-events:none}
+#loadbar{position:relative;height:1px;background:var(--line);margin-top:22px;width:min(440px,100%)}
+#loadbar i{position:absolute;left:0;top:0;bottom:0;background:var(--acc);width:0;transition:width .3s}
+#loadtxt{font-size:12px;color:var(--dim);margin-top:8px;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:12px;color:var(--dim);align-items:center}
+.keys b{font-family:Archivo,sans-serif;font-stretch:110%;font-weight:600;color:var(--ink);border:1px solid var(--line);padding:2px 7px;font-size:11px;text-align:center;min-width:30px}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;transition:opacity .8s}
+#hud.on{opacity:1}
+.glass{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line)}
+#area{position:absolute;left:28px;top:24px}
+#area .en{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;font-size:30px;letter-spacing:.02em;line-height:1}
+#area .ja{font-family:"Zen Kaku Gothic New",sans-serif;font-size:13px;color:var(--dim);margin-top:6px;letter-spacing:.2em}
+#env{position:absolute;right:28px;top:24px;text-align:right;font-size:12px;color:var(--dim);line-height:1.7}
+#env b{color:var(--ink);font-family:Archivo,sans-serif;font-stretch:115%;font-weight:600;letter-spacing:.04em}
+#speedo{position:absolute;right:28px;bottom:26px;text-align:right}
+#speedo .v{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:300;font-size:84px;line-height:.9;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#speedo .u{font-size:12px;color:var(--dim);margin-top:6px;letter-spacing:.06em}
+#speedo .gear{display:inline-flex;gap:10px;margin-right:14px;font-family:Archivo,sans-serif;font-weight:600}
+#speedo .gear span{opacity:.3}#speedo .gear span.on{opacity:1;color:var(--acc)}
+#mini{position:absolute;left:28px;bottom:26px;width:220px;height:220px;padding:0}
+#mini canvas{width:100%;height:100%;display:block}
+#mini .n{position:absolute;top:6px;left:50%;transform:translateX(-50%);font:600 10px Archivo,sans-serif;color:var(--ink)}
+#guide{position:absolute;left:50%;top:24px;transform:translateX(-50%);text-align:center;font-size:13px;padding:9px 16px;opacity:0;transition:opacity .4s;white-space:nowrap}
+#guide.on{opacity:1}
+#guide b{font-family:Archivo,sans-serif;font-weight:700;color:var(--acc);margin-right:6px}
+#prompt{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);padding:12px 18px;font-size:13px;opacity:0;transition:opacity .35s;text-align:center;white-space:nowrap}
+#prompt.on{opacity:1}
+#prompt .p{display:inline-block;background:var(--acc);color:#0b0d10;font:800 12px Archivo,sans-serif;width:20px;height:20px;line-height:20px;text-align:center;margin-right:10px;vertical-align:-4px}
+#hint{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);font-size:12px;color:var(--dim);transition:opacity 1s;text-align:center;white-space:nowrap}
+#hint b{color:var(--ink);font-family:Archivo,sans-serif;font-weight:600;border:1px solid var(--line);padding:1px 6px;margin:0 3px}
+#navarrow{position:absolute;left:50%;top:76px;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .3s}
+#navarrow.on{opacity:1}
+#navarrow svg{width:34px;height:34px;display:block;margin:0 auto 4px;transition:transform .1s linear}
+#navarrow div{font-size:12px;color:var(--dim)}
+#navarrow div b{color:var(--ink);font-family:Archivo,sans-serif;font-variant-numeric:tabular-nums}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:40}
+
+/* ---------- info panel ---------- */
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,92vw);background:var(--paper);color:var(--paperInk);z-index:30;transform:translateX(104%);transition:transform .55s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:-24px 0 60px rgba(0,0,0,.35)}
+#panel.on{transform:none}
+#panel .ph{position:relative;aspect-ratio:4/3;background:#1d2024 center/cover no-repeat;flex:none}
+#panel .ph .cap{position:absolute;left:12px;bottom:10px;font-size:10px;color:rgba(255,255,255,.8);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#panel .ph .area{position:absolute;left:24px;top:20px;font:800 12px Archivo,sans-serif;font-stretch:125%;letter-spacing:.12em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+#panel .ph .stamp{position:absolute;right:20px;bottom:-30px;width:78px;height:78px;border-radius:50%;border:2px solid var(--acc);color:var(--acc);display:grid;place-items:center;text-align:center;font:800 10px/1.15 Archivo,sans-serif;letter-spacing:.06em;background:var(--paper);transform:rotate(-12deg) scale(.4);opacity:0;transition:transform .5s .35s cubic-bezier(.3,1.6,.5,1),opacity .3s .35s}
+#panel.on .ph .stamp{transform:rotate(-12deg) scale(1);opacity:1}
+#panel .body{padding:30px 28px 24px;overflow:auto;flex:1}
+#panel h2{font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.01em;word-break:keep-all;padding-right:70px}
+#panel .names{margin-top:8px;font-size:13px;color:#5b5f66}
+#panel .names .jp{color:#2a2d31}
+#panel p.desc{margin-top:18px;font-size:15px;line-height:1.75;color:#2a2d31;word-break:keep-all}
+#panel h3{margin-top:22px;font:700 11px Archivo,sans-serif;font-stretch:120%;letter-spacing:.14em;color:var(--acc)}
+#panel ul{list-style:none;margin-top:8px}
+#panel li{font-size:14px;line-height:1.6;padding:7px 0;border-top:1px solid rgba(21,23,26,.1);word-break:keep-all}
+#panel dl{display:grid;grid-template-columns:72px 1fr;gap:8px 12px;margin-top:10px;font-size:13px;line-height:1.55}
+#panel dt{color:#7a7e85}
+#panel dd{color:#2a2d31;word-break:keep-all}
+#panel dd a{color:var(--paperInk)}
+#panel .foot{padding:16px 28px 22px;border-top:1px solid rgba(21,23,26,.1);display:flex;gap:10px;flex:none}
+#panel .foot .btn{border-color:rgba(21,23,26,.2);height:48px;flex:1}
+#panel .foot .btn.primary{background:var(--paperInk);color:var(--paper);border-color:var(--paperInk);flex:2}
+#panel .foot .btn.primary:hover{background:var(--acc);border-color:var(--acc);color:#0b0d10}
+
+/* ---------- map & menu overlays ---------- */
+.overlay{position:fixed;inset:0;z-index:35;background:rgba(8,9,12,.82);backdrop-filter:blur(6px);display:grid;opacity:0;pointer-events:none;transition:opacity .3s}
+.overlay.on{opacity:1;pointer-events:auto}
+#map{grid-template-columns:1fr 320px}
+#map .mc{position:relative;margin:28px 0 28px 28px;border:1px solid var(--line);overflow:hidden}
+#map canvas{position:absolute;inset:0;width:100%;height:100%}
+#map aside{padding:28px;overflow:auto}
+#map h4,#menu h4{font:800 22px Archivo,sans-serif;font-stretch:125%;letter-spacing:.02em}
+#map .sub{font-size:12px;color:var(--dim);margin:6px 0 20px;line-height:1.6;word-break:keep-all}
+#map .poi{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+#map .poi small{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+#map .poi i{font-style:normal;font:700 10px Archivo,sans-serif;letter-spacing:.08em;color:var(--dim)}
+#map .poi.v i{color:var(--acc)}
+#map .poi.t{color:var(--acc)}
+#map .poi:hover{color:var(--acc)}
+#menu{place-items:center}
+#menu .box{width:min(560px,92vw);padding:34px}
+#menu .grp{margin-top:22px}
+#menu .grp label{display:block;font:700 11px Archivo,sans-serif;letter-spacing:.14em;color:var(--dim);margin-bottom:8px}
+.seg{display:flex;border:1px solid var(--line)}
+.seg button{flex:1;height:42px;font-size:13px;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--ink);color:#0b0d10;font-weight:700}
+#menu .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:22px}
+#menu .stats div{background:#0e1014;padding:14px}
+#menu .stats b{display:block;font:300 28px Archivo,sans-serif;font-stretch:120%;font-variant-numeric:tabular-nums}
+#menu .stats span{font-size:11px;color:var(--dim)}
+#menu .row2{display:flex;gap:10px;margin-top:24px}
+#menu .row2 .btn{flex:1}
+.credit{font-size:10.5px;color:var(--dim);line-height:1.6;margin-top:20px;word-break:keep-all}
+#credit{position:fixed;left:28px;bottom:16px;font-size:10px;color:rgba(243,241,236,.45);z-index:21}
+#hud .credit2{position:absolute;right:28px;bottom:8px;font-size:9.5px;color:rgba(243,241,236,.38)}
+@media (max-width:900px){#map{grid-template-columns:1fr}#map aside{display:none}#speedo .v{font-size:60px}#mini{width:150px;height:150px}}
+</style>
+<script type="importmap">
+{"imports":{
+ "three":"https://cdn.jsdelivr.net/npm/three@0.181.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.0/examples/jsm/",
+ "3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.js",
+ "3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three.js",
+ "3d-tiles-renderer/three/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three-plugins.js",
+ "3d-tiles-renderer/core":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.core.js",
+ "3d-tiles-renderer/core/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.core-plugins.js",
+ "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.1/build/index.module.js"
+}}
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<section id="title">
+  <div class="top">
+    <span class="wide" style="font-weight:700;color:var(--ink);letter-spacing:.06em">CITY CRUISE</span>
+    <span>33.5915°N 130.4065°E · 天神 · 中洲 · 博多</span>
+  </div>
+  <div>
+    <h1>CITY<br>CRUISE<span>FUKUOKA</span></h1>
+    <div class="row">
+      <div>
+        <p class="lead"><em>Don't just explore the map. Drive the city.</em>실제 후쿠오카의 3D 도시 데이터 위를 직접 운전하며 텐진, 나카스, 하카타를 여행하세요. 가고 싶은 곳까지 직접 달려가 차를 세우면, 그 장소의 이야기가 열립니다.</p>
+        <div id="loadbar"><i></i></div>
+        <div id="loadtxt">도시 데이터를 불러오는 중…</div>
+      </div>
+      <div style="display:grid;gap:22px;justify-items:end">
+        <div class="keys">
+          <b>W S</b><span>가속 · 감속/후진</span>
+          <b>A D</b><span>조향</span>
+          <b>SPACE</b><span>브레이크</span>
+          <b>C</b><span>카메라 시점</span>
+          <b>M</b><span>전체 지도 · 목적지</span>
+          <b>T</b><span>시간대</span>
+          <b>ESC</b><span>설정 · 여행 기록</span>
+        </div>
+        <div class="cta">
+          <button class="btn" id="btnLog">여행 기록</button>
+          <button class="btn primary" id="btnStart" disabled>START DRIVING</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="credit">3D都市モデル：国土交通省 Project PLATEAU（福岡市 2024）を加工して作成 ・ 航空写真：国土地理院</div>
+
+<section id="hud">
+  <div id="area"><div class="en">TENJIN</div><div class="ja">天神</div></div>
+  <div id="env"><b id="envTime">DAY</b> · <b id="envWx">CLEAR</b><br><span id="envClock">12:00</span> FUKUOKA</div>
+  <div id="guide" class="glass"><b>!</b><span>탐방 구역 경계입니다. 방향을 돌려주세요.</span></div>
+  <div id="navarrow"><svg viewBox="0 0 34 34"><path d="M17 3 L28 29 L17 23 L6 29 Z" fill="#ff6a2b"/></svg><div><span id="navName"></span> · <b id="navDist">0</b> m</div></div>
+  <div id="prompt" class="glass"><span class="p">P</span><span id="promptTxt"></span></div>
+  <div id="hint"><b>W</b>로 출발 · <b>M</b> 지도에서 목적지 선택 · 관광지 앞 <b>P</b> 구역에 정차하면 정보가 열립니다</div>
+  <div id="mini" class="glass"><canvas id="miniC" width="440" height="440"></canvas><span class="n">N</span></div>
+  <div id="speedo"><div class="v" id="spd">0</div><div class="u"><span class="gear"><span id="gR">R</span><span id="gD" class="on">D</span></span>KM/H</div></div>
+  <div class="credit2">PLATEAU · 国土地理院</div>
+</section>
+
+<aside id="panel">
+  <div class="ph" id="pPh"><span class="area" id="pArea"></span><span class="cap" id="pCap"></span><div class="stamp" id="pStamp"></div></div>
+  <div class="body">
+    <h2 id="pTitle"></h2>
+    <div class="names"><span class="jp" id="pJa"></span> · <span id="pEn"></span></div>
+    <p class="desc" id="pDesc"></p>
+    <h3>WHAT TO DO</h3>
+    <ul id="pDo"></ul>
+    <h3>INFO</h3>
+    <dl id="pInfo"></dl>
+  </div>
+  <div class="foot"><button class="btn" id="pMap">지도</button><button class="btn primary" id="pGo">운전 계속하기</button></div>
+</aside>
+
+<section id="map" class="overlay">
+  <div class="mc"><canvas id="mapC"></canvas></div>
+  <aside>
+    <h4>MAP</h4>
+    <p class="sub">장소를 선택하면 목적지로 설정됩니다. 순간이동은 없습니다 — 직접 운전해서 가세요. <span style="color:var(--ink)">M</span> 키로 닫기</p>
+    <div id="poiList"></div>
+  </aside>
+</section>
+
+<section id="menu" class="overlay">
+  <div class="box glass">
+    <h4>PAUSED</h4>
+    <div class="grp"><label>TIME OF DAY</label><div class="seg" id="segTime"><button data-v="0">아침</button><button data-v="1">낮</button><button data-v="2">일몰</button><button data-v="3">야간</button></div></div>
+    <div class="grp"><label>WEATHER</label><div class="seg" id="segWx"><button data-v="0">맑음</button><button data-v="1">흐림</button><button data-v="2">비</button></div></div>
+    <div class="grp"><label>ENGINE SOUND</label><div class="seg" id="segSnd"><button data-v="1">ON</button><button data-v="0">OFF</button></div></div>
+    <div class="stats"><div><b id="stDist">0.0</b><span>주행 거리 km</span></div><div><b id="stTime">0</b><span>탐방 시간 분</span></div><div><b id="stVisit">0</b><span>방문한 장소</span></div></div>
+    <div class="row2"><button class="btn" id="mReset">차량 위치 초기화</button><button class="btn primary" id="mResume">계속 운전하기</button></div>
+    <p class="credit">3D都市モデル：国土交通省 Project PLATEAU 福岡市（2024年度）建築物モデル LOD2 を加工して作成（CC BY 4.0） ・ 航空写真：国土地理院 シームレス空中写真 ・ 장소 사진：Wikimedia Commons 각 저작자 ・ 관광 정보는 2026년 11월 기준이며 영업시간 등은 공식 사이트에서 확인하세요.</p>
+  </div>
+</section>
+<div id="fade"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
