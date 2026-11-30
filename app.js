@@ -1118,12 +1118,12 @@ async function buildWorld(waterRings) {
       const T = normalizeCar(g.scene, { f: '+z', L: 1, H: 7.2 });
       const items = crowns.map((c, i) => ({ x: c.x, z: c.z, ry: c.ry, s: trunks[i].s * (.85 + (i % 7) * .05), c: c.c }));
       for (const o of oldTrees) { cityGroup.remove(o); const k = world.chunks.indexOf(o); if (k >= 0) world.chunks.splice(k, 1); }
-      scatter(MODELS.crown, crownMat, crowns, { cull: 520, cullMin: 190, cell: 150, kind: 'tree' }); scatter(MODELS.trunk, trunkMat, trunks, { cull: 420, cullMin: 190, cell: 150, kind: 'tree' }); // 원거리용 간이 나무
+      scatter(MODELS.crown, crownMat, crowns, { cull: 520, cullMin: 170, cell: 150, kind: 'tree' }); scatter(MODELS.trunk, trunkMat, trunks, { cull: 420, cullMin: 170, cell: 150, kind: 'tree' }); // 원거리용 간이 나무
       T.parts.forEach(pt => {
         const leaf = !!(pt.mat.map && (pt.mat.transparent || pt.mat.alphaTest > 0 || /leaf|leav|foli/i.test(pt.mat.name || '')));
         if (leaf) { pt.mat.transparent = false; pt.mat.alphaTest = .45; pt.mat.side = THREE.DoubleSide; pt.mat.depthWrite = true; pt.mat.color.set(0x8fb06a); pt.mat.envMapIntensity = .3; pt.mat.normalMap = null; }
         pt.mat.roughness = .9; pt.mat.metalness = 0; pt.mat.roughnessMap = null; pt.mat.metalnessMap = null; pt.mat.needsUpdate = true;
-        scatter(pt.geo, pt.mat, leaf ? items.map(it => ({ ...it, c: new THREE.Color(it.c).lerp(new THREE.Color(0xffffff), .7).getHex() })) : items.map(it => ({ ...it, c: undefined })), { shadow: leaf, cull: 210, cell: 150, kind: 'tree' });
+        scatter(pt.geo, pt.mat, leaf ? items.map(it => ({ ...it, c: new THREE.Color(it.c).lerp(new THREE.Color(0xffffff), .7).getHex() })) : items.map(it => ({ ...it, c: undefined })), { shadow: leaf, cull: 170, cell: 150, kind: 'tree' });
       });
     } catch (e) { console.warn('elm', e); }
   }, undefined, e => console.warn('elm load', e));
@@ -2930,7 +2930,7 @@ function loop() {
   signGroup.position.y = 0;
   timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
-  if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; const d = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z); im.visible = !im.userData.hide && d - bs.radius < im.userData.cull && (!im.userData.cullMin || d + bs.radius > im.userData.cullMin); } }
+  if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; const d = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z); im.visible = !im.userData.hide && d - bs.radius < im.userData.cull && (!im.userData.cullMin || d - bs.radius >= im.userData.cullMin); } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
   if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
