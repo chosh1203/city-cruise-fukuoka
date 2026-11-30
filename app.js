@@ -768,7 +768,8 @@ const stencilMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: 
 // --- 인스턴스 헬퍼 (300m 격자 단위로 나눠 프러스텀 컬링)
 function scatter(geom, mat, list, opts = {}) { // list: [{x,z,ry,s,sy,c}]
   const cells = new Map();
-  for (const it of list) { const k = Math.floor(it.x / 300) + ',' + Math.floor(it.z / 300); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(it); }
+  const CSZ = opts.cell || 300;
+  for (const it of list) { const k = Math.floor(it.x / CSZ) + ',' + Math.floor(it.z / CSZ); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(it); }
   const out = [];
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
   for (const arr of cells.values()) {
@@ -776,7 +777,7 @@ function scatter(geom, mat, list, opts = {}) { // list: [{x,z,ry,s,sy,c}]
     arr.forEach((it, i) => { E.set(0, it.ry || 0, 0); Q.setFromEuler(E); S.set(it.s || 1, it.sy || it.s || 1, it.s || 1); P.set(it.x, it.y || 0, it.z); M.compose(P, Q, S); im.setMatrixAt(i, M); if (it.c !== undefined) im.setColorAt(i, C.set(it.c)); });
     im.castShadow = !!opts.shadow; im.receiveShadow = false;
     im.computeBoundingSphere(); (opts.group || cityGroup).add(im); out.push(im);
-    im.userData.cull = opts.cull || 650; im.userData.kind = opts.kind || ''; world.chunks.push(im);
+    im.userData.cull = opts.cull || 650; im.userData.cullMin = opts.cullMin || 0; im.userData.kind = opts.kind || ''; world.chunks.push(im);
     if (opts.keep) im.userData.items = arr;
   }
   return out;
@@ -1117,11 +1118,12 @@ async function buildWorld(waterRings) {
       const T = normalizeCar(g.scene, { f: '+z', L: 1, H: 7.2 });
       const items = crowns.map((c, i) => ({ x: c.x, z: c.z, ry: c.ry, s: trunks[i].s * (.85 + (i % 7) * .05), c: c.c }));
       for (const o of oldTrees) { cityGroup.remove(o); const k = world.chunks.indexOf(o); if (k >= 0) world.chunks.splice(k, 1); }
+      scatter(MODELS.crown, crownMat, crowns, { cull: 520, cullMin: 200, cell: 80, kind: 'tree' }); scatter(MODELS.trunk, trunkMat, trunks, { cull: 420, cullMin: 200, cell: 80, kind: 'tree' }); // 원거리용 간이 나무
       T.parts.forEach(pt => {
         const leaf = !!(pt.mat.map && (pt.mat.transparent || pt.mat.alphaTest > 0 || /leaf|leav|foli/i.test(pt.mat.name || '')));
-        if (leaf) { pt.mat.transparent = false; pt.mat.alphaTest = .45; pt.mat.side = THREE.DoubleSide; pt.mat.depthWrite = true; }
+        if (leaf) { pt.mat.transparent = false; pt.mat.alphaTest = .45; pt.mat.side = THREE.DoubleSide; pt.mat.depthWrite = true; pt.mat.color.set(0x8fb06a); pt.mat.envMapIntensity = .35; }
         pt.mat.roughness = .9; pt.mat.metalness = 0;
-        scatter(pt.geo, pt.mat, leaf ? items.map(it => ({ ...it, c: new THREE.Color(it.c).lerp(new THREE.Color(0xffffff), .55).getHex() })) : items.map(it => ({ ...it, c: undefined })), { shadow: true, cull: leaf ? 380 : 340, kind: 'tree' });
+        scatter(pt.geo, pt.mat, leaf ? items.map(it => ({ ...it, c: new THREE.Color(it.c).lerp(new THREE.Color(0xffffff), .7).getHex() })) : items.map(it => ({ ...it, c: undefined })), { shadow: leaf, cull: 210, cell: 80, kind: 'tree' });
       });
     } catch (e) { console.warn('elm', e); }
   }, undefined, e => console.warn('elm load', e));
@@ -1352,7 +1354,7 @@ function initTraffic() {
       for (const k of m.keys) { scene.remove(m[k]); m[k].dispose(); delete m[k]; }
       m.keys = [];
       M.parts.forEach((pt, i) => { const im = new THREE.InstancedMesh(pt.geo, pt.mat, m.n); im.frustumCulled = false; im.castShadow = i < 2; im.receiveShadow = false; scene.add(im); const k = 'p' + i; m[k] = im; m.keys.push(k); });
-      m.len = M.len; traffic.cars.forEach(c => { if (c.type === t) c.len = M.len; });
+      m.len = M.len; m.real = true; traffic.cars.forEach(c => { if (c.type === t) c.len = M.len; });
     });
     traffic.models = models;
     try { usePlayerModel(models.prius); } catch (e) { console.warn('player model', e); }
@@ -1494,10 +1496,13 @@ function updateTraffic(dt) {
     const [x, z, h] = wayPos(traffic.ways[car.w], THREE.MathUtils.clamp(car.s, 0, traffic.ways[car.w].total), car.dir);
     car.x = x; car.z = z;
     let dh = h - car.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); car.h += dh * Math.min(1, dt * 8);
-    const i = car.slot;
-    _E.set(0, car.h, 0); _Q.setFromEuler(_E); _P.set(car.x, dynY() + .07, car.z); _M.compose(_P, _Q, _S);
-    for (const k of m.keys) m[k].setMatrixAt(i, _M);
+    if (!m.real) { const i = car.slot; _E.set(0, car.h, 0); _Q.setFromEuler(_E); _P.set(car.x, dynY() + .07, car.z); _M.compose(_P, _Q, _S); for (const k of m.keys) m[k].setMatrixAt(i, _M); }
   }
+  // 실제 모델: 가까운 차만 앞쪽 인스턴스에 몰아서 그림 (먼 차는 정점 처리도 안 함)
+  for (const m of traffic.meshes) { if (!m.real) continue; m.vis = 0; }
+  for (const car of traffic.cars) { const m = traffic.meshes[car.type]; if (!m.real || !car.alive) continue; const dx = car.x - cx, dz = car.z - cz; if (dx * dx + dz * dz > 240 * 240) continue;
+    _E.set(0, car.h, 0); _Q.setFromEuler(_E); _P.set(car.x, dynY(), car.z); _M.compose(_P, _Q, _S); const i = m.vis++; for (const k of m.keys) m[k].setMatrixAt(i, _M); }
+  for (const m of traffic.meshes) { if (!m.real) continue; for (const k of m.keys) m[k].count = m.vis; }
   for (const m of traffic.meshes) { for (const k of m.keys) m[k].instanceMatrix.needsUpdate = true; }
 }
 function trafficHit(x, z, r) { // 플레이어 충돌용
@@ -1508,7 +1513,7 @@ function trafficHit(x, z, r) { // 플레이어 충돌용
 
 // ------------------------------------------------------------ 보행자: 실제 사람 모델(스킨드 메시) + 걷기 애니메이션
 const peds = { list: [], ready: false, pools: [], clips: {} };
-const N_PEDS = 150, PED_NEAR = 95;
+const N_PEDS = 150, PED_NEAR = 75;
 const PED_SRC = 'https://raw.githubusercontent.com/mrdoob/three.js/r181/examples/models/gltf/';
 function initPeds() {
   const R = rng(777);
@@ -1519,8 +1524,8 @@ function initPeds() {
     const strip = (clip, ren) => { const c = clip.clone(); c.tracks = c.tracks.filter(t => !t.name.endsWith('.position') && !/Hips\.quaternion$/.test(t.name)); if (ren) c.tracks.forEach(t => { t.name = t.name.replace('mixamorig', ''); }); return c; };
     const walk = sol.animations.find(a => a.name === 'Walk'), idle = sol.animations.find(a => a.name === 'Idle');
     const models = [
-      { scene: mic.scene, walk: strip(walk), idle: strip(idle), n: 14 },
-      { scene: rpm.scene, walk: strip(walk, true), idle: strip(idle, true), n: 18 },
+      { scene: mic.scene, walk: strip(walk), idle: strip(idle), n: 10 },
+      { scene: rpm.scene, walk: strip(walk, true), idle: strip(idle, true), n: 14 },
     ];
     const TOPS = [0x2b2f36, 0xe8e4dc, 0x4a5a6e, 0x8b6f52, 0x1f2124, 0xb9b2a5, 0x6d2f34, 0x3e5a48, 0xd8c7a8, 0x252a3a, 0x9aa4ad, 0x51473f];
     const BOTS = [0x1d1f24, 0x2c3242, 0x4b4740, 0x1a1a1a, 0x5d6470, 0x6b6257];
@@ -2925,7 +2930,7 @@ function loop() {
   signGroup.position.y = 0;
   timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
-  if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; im.visible = !im.userData.hide && Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z) - bs.radius < im.userData.cull; } }
+  if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; const d = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z); im.visible = !im.userData.hide && d - bs.radius < im.userData.cull && (!im.userData.cullMin || d + bs.radius > im.userData.cullMin); } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
   if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
