@@ -168,7 +168,7 @@ const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/thr
 const tilesets = [];
 const colliders = [];
 const groundSamples = [];
-let groundY = 0, groundLocked = false;
+let groundY = 0, groundLocked = true; // PLATEAU 건물 하단 실측: 원점 타원체고 34m에서 지면 ≈ 0
 
 for (const url of TILESETS) {
   const t = new TilesRenderer(url);
@@ -216,6 +216,7 @@ function calibrateGround() {
 
 // ------------------------------------------------------------ ground: 국토지리원 항공사진
 const groundGroup = new THREE.Group();
+groundGroup.position.y = -0.08;
 scene.add(groundGroup);
 const groundTiles = [];
 const texLoader = new THREE.TextureLoader(); texLoader.setCrossOrigin('anonymous');
