@@ -1975,8 +1975,33 @@ function adjustSigns(cx, cz) { // 근처 간판을 실제 PLATEAU 벽면에 붙�
     if (++n > 40) break;
   }
 }
+// 실제 브랜드 로고(위키미디어 커먼즈) — 편의점 3사 간판(파사드)에 사용
+const LOGO_SRC = { '7-ELEVEN': 'e/e0/7-Eleven_logo_2021.svg/960px-7-Eleven_logo_2021.svg.png', FamilyMart: '3/31/FamilyMart_Logo_%282016-%29.svg/960px-FamilyMart_Logo_%282016-%29.svg.png', LAWSON: '2/24/Lawson_logo.svg/960px-Lawson_logo.svg.png' };
+const loadLogo = u => new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; const to = setTimeout(() => res(null), 8000); im.onload = () => { clearTimeout(to); res(im); }; im.onerror = () => { clearTimeout(to); res(null); }; im.src = 'https://upload.wikimedia.org/wikipedia/commons/thumb/' + u; });
+function fasciaTexture(key, logo) { // 편의점 정면 간판: 1024x160
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d');
+  const fit = (im, x, y, w, h) => { const s = Math.min(w / im.width, h / im.height); const dw = im.width * s, dh = im.height * s; return [x + (w - dw) / 2, y + (h - dh) / 2, dw, dh]; };
+  if (key === '7-ELEVEN') {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 160);
+    [['#f58220', 96], ['#00a051', 114], ['#e1251b', 132]].forEach(([col, y]) => { g.fillStyle = col; g.fillRect(150, y, 874, 14); });
+    if (logo) { const r = fit(logo, 22, 10, 110, 140); g.drawImage(logo, ...r); }
+    g.fillStyle = '#1a1a1a'; g.font = '800 64px "Hiragino Sans","Noto Sans JP",sans-serif'; g.textBaseline = 'middle'; g.fillText('セブン-イレブン', 170, 50);
+  } else if (key === 'FamilyMart') {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#00a63c'; g.fillRect(0, 0, 1024, 22); g.fillStyle = '#0068b7'; g.fillRect(0, 128, 1024, 32);
+    if (logo) { const r = fit(logo, 120, 30, 784, 92); g.drawImage(logo, ...r); }
+  } else if (key === 'LAWSON') {
+    g.fillStyle = '#0068b7'; g.fillRect(0, 0, 1024, 160);
+    if (logo) { const t = document.createElement('canvas'); t.width = logo.width; t.height = logo.height; const tg = t.getContext('2d'); tg.drawImage(logo, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = '#ffffff'; tg.fillRect(0, 0, t.width, t.height);
+      const r = fit(t, 140, 28, 744, 104); g.drawImage(t, ...r); }
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 148, 1024, 4);
+  }
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 4; g.strokeRect(2, 2, 1020, 156);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
+}
 async function buildShopSigns() {
   let D; try { D = await (await fetch('data/shops.json')).json(); } catch (e) { console.warn('shops', e); return; }
+  const logos = {}; await Promise.all(Object.entries(LOGO_SRC).map(async ([k, u]) => { logos[k] = await loadLogo(u); }));
+  const fasciaQuads = {};
   if (!bldgRings.length) return;
   // 건물 외곽선 → 변(edge) 격자
   const grid = new Map(), CS = 20;
@@ -2030,23 +2055,25 @@ async function buildShopSigns() {
     // 같은 벽면에서 겹치지 않게
     let tpos = best.t * ed.L; const half = w / 2 + .3;
     tpos = Math.min(ed.L - half, Math.max(half, tpos));
-    for (let k = 0; k < 6 && ed.used.some(([a, b]) => tpos + half > a && tpos - half < b && (opt.y || 3.3) === (opt.y || 3.3)); k++) tpos += (k % 2 ? -1 : 1) * (k + 1) * w;
-    if (tpos < half || tpos > ed.L - half || ed.used.some(([a, b, y]) => tpos + half > a && tpos - half < b && y === (opt.y || 3.3))) return false;
-    ed.used.push([tpos - half, tpos + half, opt.y || 3.3]);
+    const uy = opt.fascia ? 3.3 : (opt.y || 3.3); // 편의점 파사드는 일반 간판과 같은 층으로 겹침 검사
+    for (let k = 0; k < 6 && ed.used.some(([a, b, y]) => tpos + half > a && tpos - half < b && y === uy); k++) tpos += (k % 2 ? -1 : 1) * (k + 1) * w;
+    if (tpos < half || tpos > ed.L - half || ed.used.some(([a, b, y]) => tpos + half > a && tpos - half < b && y === uy)) return false;
+    ed.used.push([tpos - half, tpos + half, uy]);
     const pe = ed.a[0] + (ed.b[0] - ed.a[0]) * tpos / ed.L + ed.ne * .14, pn = ed.a[1] + (ed.b[1] - ed.a[1]) * tpos / ed.L + ed.nn * .14;
     const [cx, cz] = enToXZ(pe, pn);
     const [tx, tz] = (() => { const [x1, z1] = enToXZ(pe + (ed.b[0] - ed.a[0]) / ed.L, pn + (ed.b[1] - ed.a[1]) / ed.L); return [x1 - cx, z1 - cz]; })();
     let [nx, nz] = (() => { const [x1, z1] = enToXZ(pe + ed.ne, pn + ed.nn); return [x1 - cx, z1 - cz]; })();
     { const fm = lmAt(cx + nx * 2.5, cz + nz * 2.5), bm = lmAt(cx - nx * 2.5, cz - nz * 2.5); if ((fm & 4) && !(bm & 4)) { nx = -nx; nz = -nz; } } // 앞면이 건물 안쪽이면 뒤집기 (거울 글씨 방지)
     const y = opt.y || 3.3, h = opt.h || .62;
-    const tex = drawSign(name, st);
+    const tex = opt.fascia ? null : drawSign(name, st);
     // 바깥(nx,nz)에서 볼 때 텍스트가 바르게 보이도록 오른쪽 방향 계산
     const rx = nz, rz = -nx; // 벽을 바라보는 사람의 오른쪽
     const s = (tx * rx + tz * rz) >= 0 ? 1 : -1; const ux = tx * s, uz = tz * s;
     const P = [[cx - ux * w / 2, y - h / 2, cz - uz * w / 2], [cx + ux * w / 2, y - h / 2, cz + uz * w / 2], [cx + ux * w / 2, y + h / 2, cz + uz * w / 2], [cx - ux * w / 2, y + h / 2, cz - uz * w / 2]];
     const rec = { x: cx, y, z: cz, nx, nz, done: false, parts: [] }; signRecs.push(rec);
-    tex.a.quads.push({ P, uv: [[tex.u0, tex.v1], [tex.u1, tex.v1], [tex.u1, tex.v0], [tex.u0, tex.v0]], n: [nx, 0, nz], rec });
-    if (!opt.y && opt.ty) SF.push({ cx, cz, ux, uz, nx, nz, w: Math.min(ed.L - .2, w + .5), ty: opt.ty, st, rec, name });
+    if (opt.fascia) (fasciaQuads[opt.fascia] = fasciaQuads[opt.fascia] || []).push({ P, uv: [[0, 1], [1, 1], [1, 0], [0, 0]], n: [nx, 0, nz], rec });
+    else tex.a.quads.push({ P, uv: [[tex.u0, tex.v1], [tex.u1, tex.v1], [tex.u1, tex.v0], [tex.u0, tex.v0]], n: [nx, 0, nz], rec });
+    if ((!opt.y || opt.fascia) && opt.ty) SF.push({ cx, cz, ux, uz, nx, nz, w: Math.min(ed.L - .2, w + .5), ty: opt.ty, st, rec, name });
     // 나카스 유흥가: 돌출 세로 간판 추가
     if (opt.vert) {
       const vt = drawSign(name.slice(0, 8), st); const vx = cx + nx * .7, vz = cz + nz * .7, vh = 2.4, vw = .5, vy = 5.2;
@@ -2064,7 +2091,8 @@ async function buildShopSigns() {
     if (!st) { const arr = TYPE_STYLE[ty] || TYPE_STYLE.default; st = arr[(R() * arr.length) | 0]; }
     if (ty === 's:department_store' || ty === 's:mall') continue;
     const inNeon = x > neonBox.x && x < neonBox.y && z > neonBox.z && z < neonBox.w;
-    if (place(label, st, x, z, { vert: inNeon && /a:(pub|bar|karaoke)/.test(ty) && R() < .7, maxD: isWay ? 35 : 22, ty })) placed++;
+    const fk = LOGO_SRC[label] && logos[label] ? label : null;
+    if (place(label, st, x, z, fk ? { fascia: fk, w: 7.2, h: 1.125, y: 3.62, maxD: isWay ? 35 : 22, ty, sfTy: ty } : { vert: inNeon && /a:(pub|bar|karaoke)/.test(ty) && R() < .7, maxD: isWay ? 35 : 22, ty })) placed++;
   }
   try { buildStorefronts(SF); } catch (e) { console.warn('storefronts', e); }
   try { buildUnderpasses(); } catch (e) { console.warn('underpass', e); }
@@ -2097,8 +2125,15 @@ async function buildShopSigns() {
     const mesh = new THREE.Mesh(g, m); signGroup.add(mesh);
     for (const [rec, a, b] of parts) rec.parts.push([g, a, b]);
   }
+  for (const key in fasciaQuads) { const Q = fasciaQuads[key]; const pos = [], uv = [], nrm = [], parts = [];
+    for (const q of Q) { const v0 = pos.length / 3; for (const k of [0, 1, 2, 0, 2, 3]) { pos.push(...q.P[k]); uv.push(...q.uv[k]); nrm.push(...q.n); } parts.push([q.rec, v0, pos.length / 3]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    const t = fasciaTexture(key, logos[key]);
+    const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: .05, roughness: .35, side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -2 });
+    (world.signMats = world.signMats || []).push(m); signGroup.add(new THREE.Mesh(g, m));
+    for (const [rec, a, b] of parts) rec.parts.push([g, a, b]); }
   if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = TIMES[timeIdx].night ? 1.1 : .05);
-  console.log('shop signs', placed, 'atlases', atlases.length);
+  console.log('shop signs', placed, 'atlases', atlases.length, 'fascia', Object.fromEntries(Object.entries(fasciaQuads).map(([k, v]) => [k, v.length])), 'logos', Object.keys(logos).filter(k => logos[k]).join(','));
 }
 
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
