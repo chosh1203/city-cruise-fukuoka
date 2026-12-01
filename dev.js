@@ -401,6 +401,7 @@ function buildTextures() {
 const UNDERPASS = [
   [-471.3, -162.9, -456.7, -156.1, 8.6, 4.6, 4.6], // 캐널시티 2층 연결동 밑 도로(왕복 2방향 합친 폭)
   [-364.7, -20.3, -380.8, -29.9, 6.4, 4.8, 2],
+  [-387.37, 174.15, -389.37, 174.15, 36, 45, -1], // 구시다 신사 경내: PLATEAU 상자 제거(컷 전용, -1) → buildKushida()가 직접 모델링
 ];
 const cutA = Array.from({ length: 6 }, (_, i) => UNDERPASS[i] ? new THREE.Vector4(UNDERPASS[i][0], UNDERPASS[i][1], UNDERPASS[i][2], UNDERPASS[i][3]) : new THREE.Vector4());
 const cutB = Array.from({ length: 6 }, (_, i) => UNDERPASS[i] ? new THREE.Vector2(UNDERPASS[i][4], UNDERPASS[i][5]) : new THREE.Vector2(0, 0));
@@ -2063,6 +2064,7 @@ async function buildShopSigns() {
   try { buildUnderpasses(); } catch (e) { console.warn('underpass', e); }
   try { buildOneFukuoka(); } catch (e) { console.warn('one', e); }
   try { buildHakataStation(); } catch (e) { console.warn('hakata', e); }
+  try { buildKushida(); } catch (e) { console.warn('kushida', e); }
   // 랜드마크 이름 간판 (크게)
   const LMN = { acros: ['ACROS FUKUOKA', '#ffffff', '#2e4a2a'], canal: ['CANAL CITY HAKATA', '#7a1f2a', '#ffffff'], jrcity: ['JR博多シティ  AMU PLAZA', '#ffffff', '#1d2b6b'], kitte: ['KITTE 博多', '#ffffff', '#c8102e'],
     parco: ['PARCO', '#ffffff', '#111111'], mitsukoshi: ['福岡三越', '#ffffff', '#c8102e'], daimaru: ['大丸 福岡天神店', '#111111', '#ffffff'], solaria: ['SOLARIA PLAZA', '#111111', '#ffffff'],
@@ -2156,6 +2158,7 @@ function buildUnderpasses() {
   const col = new THREE.Color();
   const quad = (arr, a, b, c2, d, cc, ca) => { for (const v of [a, b, c2, a, c2, d]) { arr.push(...v); if (ca) ca.push(cc.r, cc.g, cc.b); } };
   for (const u of UNDERPASS) {
+    if (u[6] < 0) continue; // 컷 전용(통로 구조물 없음)
     let [ax, az, bx, bz, w, h, pad] = u; const L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L, nx = uz, nz = -ux;
     ax += ux * pad; az += uz * pad; const Li = L - pad * 2;
     const pt = (s, o, y) => [ax + ux * s + nx * o, y, az + uz * s + nz * o];
@@ -2311,6 +2314,140 @@ function buildHakataStation() {
   const edge = new THREE.Mesh(new THREE.BoxGeometry(cw, .9, .35), colM); edge.position.copy(at(L / 2, 8.2, cd + .3)); edge.rotation.y = face.rotation.y; grp.add(edge);
   for (let s = -cw / 2 + 6; s <= cw / 2 - 6; s += 12) { const cp = at(L / 2 + s, 4.1, cd - .5); if (lmAt(cp.x, cp.z) & 2) continue; /* 도로 위 기둥 금지 */ const col = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, 8.2, 12), colM); col.position.copy(cp); col.castShadow = true; grp.add(col); }
   scene.add(grp); world.hakMat = mat;
+}
+function buildKushida() {
+  // 구시다 신사(櫛田神社) — PLATEAU의 상자 덩어리를 셰이더 컷으로 걷어내고 경내를 직접 모델링 (정면: 남쪽)
+  const K = geo(33.59307, 130.410684), O = new THREE.Vector3(K.x + 10, 0, K.z + 4);
+  const grp = new THREE.Group(); grp.name = 'KUSHIDA'; grp.position.copy(O);
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .75, ...o });
+  const ver = M(0xc23a2b, { roughness: .55 }), verD = M(0x8f2a20), white = M(0xf2ede2, { roughness: .9 }), wood = M(0x4a3426), roofM = M(0x3b3c3e, { roughness: .6, metalness: .25 }),
+    stone = M(0xa9a59b, { roughness: .95 }), gravel = M(0xd3cab6, { roughness: 1 }), pave = M(0xb7b1a6, { roughness: .95 }), gold = M(0xd8b04a, { metalness: .7, roughness: .35 }), straw = M(0xcdb878, { roughness: 1 });
+  const add = (geo2, mat, x, y, z, ry = 0, cast = true) => { const m = new THREE.Mesh(geo2, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = cast; m.receiveShadow = true; grp.add(m); return m; };
+  const box = (w, h, d, mat, x, y, z, ry = 0) => add(new THREE.BoxGeometry(w, h, d), mat, x, y + h / 2, z, ry);
+  const cyl = (r, h, mat, x, y, z, seg = 12) => add(new THREE.CylinderGeometry(r, r, h, seg), mat, x, y + h / 2, z);
+  // 곡선 처마 지붕(이리모야풍): 4면 오목 곡면 + 처마 두께 띠
+  const roof = (w, d, h, oh, y0, x, z, mat = roofM) => {
+    const W = w / 2 + oh, D = d / 2 + oh, rid = Math.max(.6, (w - d) / 2), N = 6, P = [];
+    const prof = t => [t, Math.pow(t, 1.6)]; // t: 처마(0)→용마루(1), 높이 오목
+    const side = (e0, e1, r0, r1) => { for (let i = 0; i < N; i++) { const [a] = prof(i / N), [b] = prof((i + 1) / N), ya = y0 + h * Math.pow(i / N, 1.6), yb = y0 + h * Math.pow((i + 1) / N, 1.6);
+        const L = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        const p0 = L(e0, r0, a), p1 = L(e1, r1, a), p2 = L(e1, r1, b), p3 = L(e0, r0, b);
+        P.push(p0[0], ya, p0[1], p1[0], ya, p1[1], p2[0], yb, p2[1], p0[0], ya, p0[1], p2[0], yb, p2[1], p3[0], yb, p3[1]); } };
+    const c = [[-W, -D], [W, -D], [W, D], [-W, D]], r = [[-rid, 0], [rid, 0], [rid, 0], [-rid, 0]];
+    side(c[0], c[1], r[0], r[1]); side(c[1], c[2], r[1], r[2]); side(c[2], c[3], r[2], r[3]); side(c[3], c[0], r[3], r[0]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+    const m = add(g, new THREE.MeshStandardMaterial({ color: mat.color, roughness: .6, metalness: .25, side: THREE.DoubleSide }), x, 0, z);
+    // 처마 두께 + 용마루
+    for (const [bw, bd, bx, bz] of [[W * 2, .35, 0, -D], [W * 2, .35, 0, D], [.35, D * 2, -W, 0], [.35, D * 2, W, 0]]) box(bw, .28, bd, wood, x + bx, y0 - .28, z + bz);
+    box(rid * 2 + .8, .55, .6, roofM, x, y0 + h - .1, z);
+    for (const s of [-1, 1]) box(.5, .9, .7, roofM, x + s * (rid + .3), y0 + h - .2, z); // 오니가와라
+    return m; };
+  // 경내 바닥: 자갈 + 참도(돌길)
+  add(new THREE.CircleGeometry(35, 48).rotateX(-Math.PI / 2), gravel, -10, .04, -4, 0, false);
+  add(new THREE.PlaneGeometry(4.2, 30).rotateX(-Math.PI / 2), pave, 0, .07, -20, 0, false);
+  add(new THREE.PlaneGeometry(26, 9).rotateX(-Math.PI / 2), pave, 0, .065, -4.5, 0, false);
+  // ① 정면 석조 도리이 (참도 입구)
+  const torii = (z, s, mat, beamMat) => { const H = 7.2 * s, span = 5.6 * s;
+    for (const sx of [-1, 1]) { cyl(.36 * s, H, mat, sx * span / 2, 0, z, 16); cyl(.5 * s, .5 * s, mat, sx * span / 2, 0, z, 16); }
+    box(span + 2.6 * s, .55 * s, .7 * s, beamMat, 0, H - .1 * s, z); // 가사기
+    box(span + 1.4 * s, .35 * s, .45 * s, mat, 0, H - 1.25 * s, z); // 누키
+    box(.5 * s, 1.1 * s, .3 * s, mat, 0, H - 1.1 * s, z); };
+  torii(-33, 1, stone, stone);
+  { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#1d1a16'; g.fillRect(0, 0, 128, 256); g.strokeStyle = '#c9a646'; g.lineWidth = 8; g.strokeRect(6, 6, 116, 244); g.fillStyle = '#e8c766'; g.font = '700 70px "Noto Serif JP","Hiragino Mincho ProN",serif'; g.textAlign = 'center'; g.fillText('櫛', 64, 82); g.fillText('田', 64, 152); g.fillText('宮', 64, 222);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; add(new THREE.PlaneGeometry(.75, 1.5), new THREE.MeshStandardMaterial({ map: t, roughness: .5 }), 0, 6.0, -33 - .2, Math.PI, false); }
+  // ② 주홍 누문(楼門) + 干支 恵方盤
+  { const z = -16, w = 9, d = 5;
+    for (const sx of [-w / 2, -1.6, 1.6, w / 2]) for (const sz of [-d / 2, d / 2]) cyl(.32, 6.2, ver, sx, 0, z + sz, 12);
+    box(w + .6, .5, d + .6, verD, 0, 6.2, z); box(w - 2, 2.4, d - .8, white, 0, 6.7, z);
+    for (const sx of [-w / 2, w / 2]) box(.4, 2.4, d - .4, ver, sx, 6.7, z);
+    roof(w, d, 3.4, 1.8, 9.1, 0, z);
+    box(w + 1.2, .3, d + 1.2, wood, 0, 6.0, z);
+    // 恵方盤: 지붕 밑 원판(십이지 + 금색 화살)
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.translate(256, 256);
+    g.fillStyle = '#f4efe3'; g.beginPath(); g.arc(0, 0, 250, 0, 7); g.fill(); g.lineWidth = 14; g.strokeStyle = '#b8892e'; g.stroke();
+    const zod = '子丑寅卯辰巳午未申酉戌亥'; g.font = '700 48px "Noto Serif JP",serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 - Math.PI / 2; g.fillStyle = i % 2 ? '#1e1b17' : '#a3261d'; g.fillText(zod[i], Math.cos(a) * 190, Math.sin(a) * 190); g.strokeStyle = '#c9b48a'; g.lineWidth = 3; g.beginPath(); g.moveTo(Math.cos(a + .26) * 120, Math.sin(a + .26) * 120); g.lineTo(Math.cos(a + .26) * 240, Math.sin(a + .26) * 240); g.stroke(); }
+    g.fillStyle = '#c9a646'; g.beginPath(); g.moveTo(0, -150); g.lineTo(26, 40); g.lineTo(-26, 40); g.closePath(); g.fill(); g.beginPath(); g.arc(0, 0, 34, 0, 7); g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const disc = add(new THREE.CircleGeometry(1.5, 48), new THREE.MeshStandardMaterial({ map: t, roughness: .5, side: THREE.DoubleSide }), 0, 4.6, z, 0, false); disc.rotation.x = -Math.PI / 2 + .02; disc.position.y = 5.95;
+    // 제등(赤·白 초롱) 줄
+    const lanM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffd9a0, emissiveIntensity: TIMES[timeIdx].night ? 1.4 : .05, roughness: .8 }); (world.signMats = world.signMats || []).push(lanM);
+    for (let i = -3; i <= 3; i++) { const l = add(new THREE.SphereGeometry(.34, 12, 10).scale(1, 1.35, 1), lanM, i * 1.25, 5.4, z - d / 2 - .55, 0, false); }
+  }
+  // ③ 배전(拝殿) — 기단 + 주홍 기둥 + 흰 벽 + 곡선 지붕 + 시메나와
+  { const z = 0, w = 17, d = 12;
+    box(w + 2, 1.0, d + 2, stone, 0, 0, z); box(6, .5, 2.2, stone, 0, 0, z - d / 2 - 2); box(6, .25, 1.2, stone, 0, .5, z - d / 2 - 1.6);
+    for (let i = 0; i <= 6; i++) { const x = -w / 2 + i * w / 6; cyl(.32, 5.4, ver, x, 1, z - d / 2, 12); cyl(.32, 5.4, ver, x, 1, z + d / 2, 12); }
+    for (const sx of [-w / 2, w / 2]) for (let k = 1; k < 4; k++) cyl(.32, 5.4, ver, sx, 1, z - d / 2 + k * d / 4, 12);
+    box(w - .4, 5.0, d - 2.2, white, 0, 1, z + .6); box(w + .4, .55, d + .4, verD, 0, 6.3, z);
+    box(5.4, 3.6, .2, wood, 0, 1, z - d / 2 + 1.2); // 정면 격자문 자리(어두운 내부)
+    roof(w, d, 6.2, 2.6, 6.85, 0, z);
+    // 무카이하이(向拝): 앞으로 튀어나온 처마
+    for (const sx of [-3, 3]) cyl(.3, 5.2, ver, sx, 1, z - d / 2 - 3.2, 12);
+    box(7.4, .45, 4.0, verD, 0, 6.0, z - d / 2 - 1.6);
+    { const g = new THREE.BufferGeometry(); const y0 = 6.45, y1 = 8.6, zf = z - d / 2 - 4.6, zb = z - d / 2 + .2; g.setAttribute('position', new THREE.Float32BufferAttribute([-4.6, y0, zf, 4.6, y0, zf, 4.6, y1, zb, -4.6, y0, zf, 4.6, y1, zb, -4.6, y1, zb], 3)); g.computeVertexNormals(); add(g, new THREE.MeshStandardMaterial({ color: 0x3b3c3e, roughness: .6, metalness: .25, side: THREE.DoubleSide }), 0, 0, 0); }
+    // 시메나와(굵은 새끼줄) + 시데
+    const rope = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-3.3, 5.6, 0), new THREE.Vector3(0, 4.9, 0), new THREE.Vector3(3.3, 5.6, 0)]), 24, .42, 12, false);
+    add(rope, straw, 0, 0, z - d / 2 - 3.25);
+    for (const sx of [-1.6, 0, 1.6]) { box(.06, 1.0, .5, white, sx, 3.9, z - d / 2 - 3.25); add(new THREE.ConeGeometry(.3, 1.2, 8), straw, sx, 4.3, z - d / 2 - 3.25); }
+    // 사이센바코(새전함)
+    box(2.6, .9, 1.0, wood, 0, 1, z - d / 2 - 1.2);
+    // 편액
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#1d1a16'; g.fillRect(0, 0, 512, 160); g.strokeStyle = '#c9a646'; g.lineWidth = 10; g.strokeRect(8, 8, 496, 144); g.fillStyle = '#e8c766'; g.font = '700 96px "Noto Serif JP","Hiragino Mincho ProN",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('櫛田神社', 256, 84);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; add(new THREE.PlaneGeometry(3.2, 1.0), new THREE.MeshStandardMaterial({ map: t, roughness: .5 }), 0, 6.75, z - d / 2 - 4.45, Math.PI, false);
+  }
+  // ④ 본전(本殿) — 뒤쪽, 더 높은 지붕 + 주홍 담(瑞垣)
+  { const z = 16, w = 11, d = 9;
+    box(w + 1.5, 1.4, d + 1.5, stone, 0, 0, z);
+    for (const sx of [-w / 2, 0, w / 2]) for (const sz of [-d / 2, d / 2]) cyl(.34, 5.8, ver, sx, 1.4, z + sz, 12);
+    box(w - .3, 5.4, d - .3, white, 0, 1.4, z); box(w + .4, .5, d + .4, verD, 0, 7.2, z);
+    roof(w, d, 6.8, 2.2, 7.7, 0, z);
+    box(.5, 1.6, .5, gold, 0, 14.3, z); // 용마루 장식
+    // 서로 잇는 회랑
+    box(4, 4.8, 5, white, 0, 1, 8.5); roof(4, 5, 2.2, .9, 5.9, 0, 8.5);
+    // 瑞垣(주홍 울타리)
+    for (const [w2, d2, x2, z2] of [[w + 8, .25, 0, z - d / 2 - 3], [w + 8, .25, 0, z + d / 2 + 3], [.25, d + 6, -(w / 2 + 4), z], [.25, d + 6, (w / 2 + 4), z]]) { box(w2, 1.9, d2, ver, x2, 0, z2); box(w2 + .3, .18, d2 + .3, verD, x2, 1.9, z2); }
+  }
+  // ⑤ 석등롱(돌 등) — 참도 양쪽
+  const lantM = new THREE.MeshStandardMaterial({ color: 0xfff1d0, emissive: 0xffc77a, emissiveIntensity: TIMES[timeIdx].night ? 1.6 : 0, roughness: .8 }); (world.signMats = world.signMats || []).push(lantM);
+  for (let i = 0; i < 5; i++) for (const sx of [-3.6, 3.6]) { const z = -30 + i * 4.4; if (z > -19.5 && z < -12.5) continue;
+    box(.9, .3, .9, stone, sx, 0, z); cyl(.18, 1.2, stone, sx, .3, z, 8); box(.8, .25, .8, stone, sx, 1.5, z); box(.62, .6, .62, lantM, sx, 1.75, z); add(new THREE.ConeGeometry(.75, .55, 4), stone, sx, 2.62, z, Math.PI / 4); }
+  // 고마이누(狛犬) 받침
+  for (const sx of [-3.4, 3.4]) { box(1.2, 1.1, 1.6, stone, sx, 0, -9); box(.7, .9, 1.0, stone, sx, 1.1, -9.1); add(new THREE.SphereGeometry(.42, 12, 10), stone, sx, 2.35, -9.4); }
+  // ⑥ 가자리야마카사(飾り山笠) 전시 — 동쪽, 높이 10m 넘는 화려한 장식 산차
+  { const x = -19, z = -6;
+    box(9, .4, 9, stone, x, 0, z); for (const [sx, sz] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) cyl(.22, 12.5, wood, x + sx, .4, z + sz, 8);
+    box(9.6, .5, 9.6, wood, x, 12.9, z); roof(9, 9, 2.6, 1, 13.4, x, z);
+    box(9, 12.5, .2, wood, x, .4, z + 4.4); // 뒷벽
+    const cols = [0xc6302b, 0xe2b040, 0x2e5ca8, 0x2f8a4e, 0xf0eadf, 0x7a3fa0];
+    box(4.2, 1.4, 4.2, M(0x2a2018), x, .4, z); // 받침
+    for (let k = 0; k < 7; k++) { const sz = 3.8 - k * .38, y = 1.8 + k * 1.45;
+      box(sz, 1.2, sz * .7, M(cols[k % cols.length], { roughness: .5 }), x, y, z);
+      box(sz * .9, .25, sz * .62, gold, x, y + 1.2, z);
+      for (const s of [-1, 1]) add(new THREE.CylinderGeometry(.22, .3, .9, 8), M(cols[(k + 2) % cols.length]), x + s * sz * .35, y + .2 + .45, z - sz * .38); } // 인형 장식 느낌
+    add(new THREE.ConeGeometry(.9, 2.2, 8), M(0xe2b040, { metalness: .5, roughness: .35 }), x, 13.2, z, 0, false).position.y = 12.1;
+    const lit = new THREE.PointLight(0xffe2b0, TIMES[timeIdx].night ? 8 : 0, 22, 1.6); lit.position.set(x, 6, z - 6); grp.add(lit); world.kushidaLight = lit;
+  }
+  // ⑦ 영험한 은행나무(大銀杏) — 12월 노란 잎
+  { const x = 14, z = -2; cyl(.95, 9, M(0x5a4636), x, 0, z, 10);
+    for (const [a, b, c2] of [[-2.5, 7.5, -1], [2.2, 8.5, 1.5], [0, 10.5, 0], [-1, 12.5, 1.5], [2, 11.5, -2], [-2.8, 10, 2.2], [1, 14, .2]]) cyl(.35, 4, M(0x5a4636), x + a * .4, 6, z + c2 * .4, 6);
+    const leaf = M(0xe0b42c, { roughness: .9 });
+    for (const [a, b, c2, r] of [[0, 11, 0, 5], [-3, 9.5, 1.5, 3.6], [3, 10, -1, 3.8], [1.5, 13.5, 1.5, 3.4], [-1.5, 14, -1.5, 3], [0, 16, 0, 2.4], [2.6, 8, 2.4, 2.8]]) add(new THREE.IcosahedronGeometry(r, 1), leaf, x + a, b, z + c2);
+    // 떨어진 은행잎
+    add(new THREE.CircleGeometry(6, 24).rotateX(-Math.PI / 2), M(0xe8c040, { roughness: 1 }), x, .08, z, 0, false);
+  }
+  // ⑧ 경내 외곽 숲(진수의 숲) + 테마즈야(手水舎)
+  { const tr = M(0x2f4f2a, { roughness: 1 }), tk = M(0x4b3a2c);
+    for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, rr = 31 + (i % 3) * 1.4, x = -10 + Math.cos(a) * rr, z = -4 + Math.sin(a) * rr; if (Math.abs(x) < 6 && z < -22) continue;
+      cyl(.35, 5, tk, x, 0, z, 6); add(new THREE.IcosahedronGeometry(2.6 + (i % 4) * .4, 1), tr, x, 6.2 + (i % 3), z); }
+    const x = 8, z = -24; for (const [sx, sz] of [[-2, -1.6], [2, -1.6], [-2, 1.6], [2, 1.6]]) cyl(.18, 3, wood, x + sx, 0, z + sz, 8);
+    roof(4.4, 3.6, 1.6, .8, 3.0, x, z); box(3, .8, 1.4, stone, x, 0, z); }
+  scene.add(grp);
+  // 충돌: 주요 건물 둘레 원형 콜라이더
+  const col = (lx, lz, w, d) => { for (let x = -w / 2; x <= w / 2; x += 2.5) for (let z = -d / 2; z <= d / 2; z += 2.5) if (Math.abs(x) > w / 2 - 2.6 || Math.abs(z) > d / 2 - 2.6) addCollider(O.x + lx + x, O.z + lz + z, 1.4); };
+  col(0, 0, 19, 14); col(0, 16, 13, 11); col(-19, -6, 9, 9); col(14, -2, 2, 2);
+  for (const sx of [-2.8, 2.8]) addCollider(O.x + sx, O.z - 33, .6);
+  for (const sx of [-4.5, 4.5]) addCollider(O.x + sx, O.z - 16, .8);
 }
 function buildStorefronts(list) {
   if (!list.length) return;
@@ -2757,6 +2894,7 @@ function applyEnv() {
   if (world.sfWinMat) world.sfWinMat.uniforms.uNight.value = t.night ? 1 : 0;
   if (world.oneMat) world.oneMat.emissiveIntensity = t.night ? 1 : 0;
   if (world.hakMat) world.hakMat.emissiveIntensity = t.night ? 1 : 0;
+  if (world.kushidaLight) world.kushidaLight.intensity = t.night ? 8 : 0;
   if (typeof google !== 'undefined') google.mats.forEach(m => m.color.copy(googleColor()));
   if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
 }
