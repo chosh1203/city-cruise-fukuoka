@@ -2555,12 +2555,10 @@ function buildHakataStation() {
     panel(c, 12, 3, sf(.36), 39, 1.3, .25); }
   // AMU HAKATA (북단 상부) — JR博多シティ 공식 사이트 로고(저장소 사본), 흰색으로
   { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); const sc = Math.min(980 / im.width, 480 / im.height); g.drawImage(im, 512 - im.width * sc / 2, 256 - im.height * sc / 2, im.width * sc, im.height * sc); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 512); panel(c, 9, 4.5, sf(.055), 41, 1.3, .35); }; im.src = 'models/amu_hakata.png?v=1'; }
-  // 阪急 (博多阪急, 남측 상부 흰 글자) — Commons 'Hakata Station Hakata Exit INT the E view from the W side'(2025-01) 사진 위치: 다이아 유리 남쪽, 약 35m
-  panel(textCanvas('阪 急', '600 200px "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif', '#f6f6f2', 1024, 256), 13, 3.25, sf(.75), 35.5, 1.3, .3);
   // HANDS (북단) — 실제 로고
   { const im = L_IMG.brandImg && L_IMG.brandImg.Q859212; if (im) { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); const sc = Math.min(1000 / im.width, 240 / im.height); g.drawImage(im, 512 - im.width * sc / 2, 128 - im.height * sc / 2, im.width * sc, im.height * sc); panel(c, 10, 2.5, sf(.07), 28, 1.3); } }
-  // 阪急 (f .78, 약 39m): 낮에는 짙은 금속 글자, 밤에는 흰 발광
-  panel(textCanvas('阪急', '700 210px "Hiragino Mincho ProN","Noto Serif JP",serif', '#ffffff', 512, 256), 10, 5, sf(.78), 39, 1.3, 0, textCanvas('阪急', '700 210px "Hiragino Mincho ProN","Noto Serif JP",serif', '#3b3e42', 512, 256));
+  // 阪急 (f .78, 약 39m): 낮에도 흰 글자 (Commons 'Hakata Station Hakata Exit INT the E view from the W side' 2025-01 사진), 밤에는 흰 발광
+  { const m = panel(textCanvas('阪急', '700 210px "Hiragino Mincho ProN","Noto Serif JP",serif', '#ffffff', 512, 256), 10, 5, sf(.78), 39, 1.3, .35); if (m && m.material) m.material.userData.dayEI = .35; }
   // 2층 입구 곡면 「JR HAKATA CITY」 띠 (대지붕 아래 북쪽)
   { const cS = 62, W = 26, R = 30, ang = W / R; const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#d9dcde'; g.fillRect(0, 0, 2048, 192); g.fillStyle = '#3d4044'; g.font = '600 120px "Trajan Pro","Times New Roman",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JR HAKATA CITY', 1024, 100);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
