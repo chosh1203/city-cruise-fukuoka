@@ -3800,7 +3800,8 @@ function flyToDrive() {
 #carlbl{font:600 11px Pretendard,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.6)}
 #flybar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:45;display:none;gap:14px;align-items:center;padding:10px 14px 10px 18px;border-radius:12px;background:rgba(11,13,16,.72);backdrop-filter:blur(8px);color:#f3f1ec;font:500 12px Pretendard,sans-serif}
 #flybar b{font-weight:700;color:#ff8a55}#flybar button{border:0;border-radius:8px;padding:9px 14px;font:700 12px Pretendard,sans-serif;cursor:pointer;background:#ff6a2b;color:#fff}
-body.flymode #speedo,body.flymode #hint,body.flymode #navarrow,body.flymode #prompt{display:none!important}`; document.head.appendChild(st);
+body.flymode #speedo,body.flymode #hint,body.flymode #navarrow,body.flymode #prompt{display:none!important}
+@media (max-height:900px){#title{padding:28px 48px 24px}#title h1{font-size:clamp(44px,min(7vw,11vh),120px)}#title p.lead{font-size:13.5px;line-height:1.5}#title .row{margin-top:12px;gap:28px}#title .keys{font-size:11px;gap:4px 10px}#carpick .cc img{height:40px}}`; document.head.appendChild(st);
   const cta = document.querySelector('#title .cta');
   if (cta) { const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:8px;justify-items:start;margin-top:18px';
     box.innerHTML = '<div id="carlbl">SELECT YOUR CAR · 차량 선택</div><div id="carpick"></div>'; const lt = $('loadtxt'); lt.parentNode.insertBefore(box, lt.nextSibling);
