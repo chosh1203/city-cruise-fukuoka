@@ -3793,17 +3793,17 @@ function flyToDrive() {
 }
 // UI: 시작 화면 차량 선택 + 항공뷰 버튼, 항공뷰 하단 안내 바
 { const st = document.createElement('style'); st.textContent = `
-#carpick{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;max-width:620px}
-#carpick .cc{width:112px;padding:8px 8px 10px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(10,12,16,.45);color:#f3f1ec;cursor:pointer;text-align:center;font:600 11px Pretendard,sans-serif;transition:.15s}
+#carpick{display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap;max-width:560px}#title .keys{grid-template-columns:auto 1fr auto 1fr;gap:6px 12px}
+#carpick .cc{width:100px;padding:6px 6px 8px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(10,12,16,.45);color:#f3f1ec;cursor:pointer;text-align:center;font:600 11px Pretendard,sans-serif;transition:.15s}
 #carpick .cc:hover{border-color:rgba(255,255,255,.5)}#carpick .cc.on{border-color:#ff6a2b;background:rgba(255,106,43,.16)}
-#carpick .cc img{width:96px;height:56px;object-fit:contain;display:block;margin:0 auto 6px}#carpick .cc b{display:block;font:700 12px Archivo,sans-serif;letter-spacing:.06em}#carpick .cc span{opacity:.65;font-weight:500;font-size:10px}
-#carlbl{font:600 11px Pretendard,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.6);text-align:right}
+#carpick .cc img{width:88px;height:48px;object-fit:contain;display:block;margin:0 auto 6px}#carpick .cc b{display:block;font:700 12px Archivo,sans-serif;letter-spacing:.06em}#carpick .cc span{opacity:.65;font-weight:500;font-size:10px}
+#carlbl{font:600 11px Pretendard,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.6)}
 #flybar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:45;display:none;gap:14px;align-items:center;padding:10px 14px 10px 18px;border-radius:12px;background:rgba(11,13,16,.72);backdrop-filter:blur(8px);color:#f3f1ec;font:500 12px Pretendard,sans-serif}
 #flybar b{font-weight:700;color:#ff8a55}#flybar button{border:0;border-radius:8px;padding:9px 14px;font:700 12px Pretendard,sans-serif;cursor:pointer;background:#ff6a2b;color:#fff}
 body.flymode #speedo,body.flymode #hint,body.flymode #navarrow,body.flymode #prompt{display:none!important}`; document.head.appendChild(st);
   const cta = document.querySelector('#title .cta');
-  if (cta) { const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:8px;justify-items:end';
-    box.innerHTML = '<div id="carlbl">SELECT YOUR CAR · 차량 선택</div><div id="carpick"></div>'; cta.parentNode.insertBefore(box, cta);
+  if (cta) { const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:8px;justify-items:start;margin-top:18px';
+    box.innerHTML = '<div id="carlbl">SELECT YOUR CAR · 차량 선택</div><div id="carpick"></div>'; const lt = $('loadtxt'); lt.parentNode.insertBefore(box, lt.nextSibling);
     const pick = box.querySelector('#carpick');
     for (const [k, en, ko] of CAR_CHOICES) { const d = document.createElement('div'); d.className = 'cc' + (k === playerCarKey ? ' on' : ''); d.dataset.k = k; d.innerHTML = `<img alt=""><b>${en}</b><span>${ko}</span>`; d.onclick = () => selectCar(k); pick.appendChild(d); }
     const fb = document.createElement('button'); fb.className = 'btn'; fb.id = 'btnFly'; fb.textContent = '항공뷰로 둘러보기'; fb.disabled = true; cta.insertBefore(fb, $('btnStart')); fb.onclick = () => startFly(); }
