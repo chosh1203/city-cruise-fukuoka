@@ -3884,7 +3884,7 @@ function loop() {
     drawMap(cv, c.x, c.z, Math.max(mpp, 2000 / cv.height), 0, true);
   }
 }
-initGoogle(); // 실사 모드: 11m 위 건물은 Google Photorealistic 3D Tiles(Cesium ion), 아래는 자체 거리 모델. 히어로 건물 영역은 제외. G 키로 전환
+// initGoogle(); // 실사(포토그래메트리) 데이터는 근접 시 녹아내린 형태라 사용하지 않음 — 건물은 실측 창호 모델링으로 대체
 loop();
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
