@@ -665,9 +665,13 @@ function settleTiles(maxN) {
 // ------------------------------------------------------------ PLATEAU tiles
 // ------------------------------------------------------------ HERO ASSETS: 핵심 랜드마크는 PLATEAU 건물을 지우고 개별 제작 모델(GLB)로 교체
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
-const HERO_HIDE = [];
+const HERO_HIDE = [
+  { id: 'hakata', poly: [[-1213.9,-256.6],[-1220.7,-256.9],[-1220.5,-261.8],[-1261.6,-262.7],[-1260.2,-290.0],[-1320.7,-292.1],[-1322.3,-291.9],[-1324.8,-224.4],[-1326.6,-224.3],[-1328.0,-190.5],[-1312.6,-189.2],[-1310.5,-189.1],[-1291.5,-188.6],[-1289.4,-188.5],[-1273.5,-188.4],[-1273.6,-192.7],[-1265.1,-192.6],[-1265.1,-185.6],[-1268.3,-185.6],[-1275.3,-54.0],[-1266.9,-53.7],[-1266.3,-49.6],[-1231.8,-47.0],[-1232.0,-51.6],[-1224.3,-51.3],[-1222.7,-83.1],[-1222.6,-86.6],[-1222.2,-95.6],[-1220.3,-129.1],[-1220.2,-132.9],[-1219.9,-137.9]] }, // JR博多シティ (OSM way 72653571)
+];
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = ['bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5'];
+const HERO_GML = ['bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+  /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
+  /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9'];
 function inPolyXZ(x, z, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
 function heroHideBatches(o) {
   const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid; if (!B || (!HERO_HIDE.length && !HERO_GML.length)) return;
@@ -2134,16 +2138,18 @@ async function buildShopSigns() {
   }
   try { buildStorefronts(SF); } catch (e) { console.warn('storefronts', e); }
   try { buildUnderpasses(); } catch (e) { console.warn('underpass', e); }
-  try { buildOneFukuoka(); } catch (e) { console.warn('one', e); }
+  // ONE FUKUOKA는 tenjin.glb 히어로 모델로 교체 (구 절차적 모델 buildOneFukuoka 미사용)
   try { buildHakataStation(); } catch (e) { console.warn('hakata', e); }
   try { buildKushida(); } catch (e) { console.warn('kushida', e); }
   try { buildCanalCity(); } catch (e) { console.warn('canal', e); }
   try { buildAcros(); } catch (e) { console.warn('acros', e); }
+  try { buildHakataHero(); } catch (e) { console.warn('hakataHero', e); }
+  try { buildTenjinHero(); } catch (e) { console.warn('tenjinHero', e); }
   // 백화점·상업시설: 실제 로고 (OSM 실제 위치) — 로고가 확인되지 않은 곳만 이름 간판
   const DEPT_AT = [['iwataya', 840, -291], ['iwataya', 814, -232], ['daimaru', 412, -317], ['daimaru', 504, -324], ['mitsukoshi', 586, -316], ['solaria', 706, -266], ['parco', 781, -70], ['parco', 716, -114], ['parco', 676, -217], ['marui', -1178, -287]];
   for (const id of ['kitte', 'riverain']) { const p = POIS.find(q => q.id === id); if (p) DEPT_AT.push([id, p.pos.x, p.pos.z]); }
   for (const [k, x, z] of DEPT_AT) { const im = deptImg[k]; if (!im) continue; place(k, { bg: '#fff', fg: '#000' }, x, z, { logoTex: bigLogo(im), y: 12, h: 2.4, w: 9.6, maxD: 70 }); }
-  const LMN = { hakataza: ['博多座', '#7a1414', '#ffffff'], one: ['ONE FUKUOKA BLDG.', '#111111', '#ffffff'] };
+  const LMN = { hakataza: ['博多座', '#7a1414', '#ffffff'] };
   for (const id in LMN) { const p = POIS.find(q => q.id === id); if (!p) continue; const [t, bg, fg] = LMN[id];
     place(t, { bg, fg }, p.pos.x, p.pos.z, { y: 11, h: 1.6, w: Math.min(16, t.length * 1.1 + 2), maxD: 70 }); }
   world.logoImgs = { brandImg, deptImg }; // 하카타역 파사드에서 JR·HANDS 로고 재사용
@@ -2264,7 +2270,7 @@ function heroLogoCanvas(im, w, h, bg, pad = .08, tint) {
 }
 function heroImg(u) { return new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => r(im); im.onerror = () => r(null); im.src = u; }); }
 function buildCanalCity() {
-  new GLTFLoader().load('models/canalcity.glb', async g => {
+  new GLTFLoader().load('models/canalcity.glb?v=2', async g => {
     const root = g.scene; root.position.y = groundY; const night = [], signs = {};
     root.traverse(o => {
       if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
@@ -2298,9 +2304,31 @@ function buildCanalCity() {
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; setSign('sign_billboard', t); }
   }, undefined, e => console.warn('canalcity.glb', e));
 }
+// JR 하카타시티(하카타역 빌딩) — Hero volume (models/hakata.glb): OSM 실측 외곽 + PLATEAU 높이, 흰 세로 루버(서·북·남)·회색 리브 패널(동, 선로 쪽)·열주 1층·옥상 츠바메노모리 광장
+// 서쪽 정면(시계·博多駅·JR博多city·阪急·HANDS·아치 캐노피)은 buildHakataStation()이 이 볼륨 앞에 그대로 얹는다.
+function buildHakataHero() {
+  new GLTFLoader().load('models/hakata.glb?v=1', g => {
+    const root = g.scene; root.position.y = groundY; const night = [];
+    root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt.map) mt.map.anisotropy = 8;
+      if (mt.emissiveMap) { mt.emissive = new THREE.Color(1, 1, 1); mt.emissiveIntensity = 0; night.push(mt); }
+      if (!/^(hkLeaf|hkTrunk|hkRail)$/.test(mt.name)) { try { o.geometry.computeBoundsTree(); } catch (e) {} colliders.push(o); } });
+    scene.add(root); world.hakataHero = root; world.heroNight = (world.heroNight || []).concat(night); applyEnv();
+  }, undefined, e => console.warn('hakata.glb', e));
+}
+// 텐진 히어로 — models/tenjin.glb: ONE FUKUOKA BLDG.(짙은 유리·검은 프레임·목재 크라운·돌출 유리 박스, 97m), 다이마루(테라코타 타일)·엘가라·파사주 유리 아트리움,
+// 이와타야 본관·신관(베이지 석재), 후쿠오카 파르코 본관·신관·별관(흰 메탈 패널). 외곽 OSM, 높이 PLATEAU. 백화점 로고는 기존 DEPT_AT 간판이 이 벽에 붙는다.
+function buildTenjinHero() {
+  new GLTFLoader().load('models/tenjin.glb?v=1', g => {
+    const root = g.scene; root.position.y = groundY; const night = [];
+    root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt.map) mt.map.anisotropy = 8;
+      if (mt.emissiveMap) { mt.emissive = new THREE.Color(1, 1, 1); mt.emissiveIntensity = 0; night.push(mt); }
+      try { o.geometry.computeBoundsTree(); } catch (e) {} colliders.push(o); });
+    scene.add(root); world.tenjinHero = root; world.heroNight = (world.heroNight || []).concat(night); applyEnv();
+  }, undefined, e => console.warn('tenjin.glb', e));
+}
 // 아크로스 후쿠오카 — Hero asset (models/acros.glb): PLATEAU LOD2 형상(15단 스텝가든) 그대로 + 수평 루버 유리 커튼월, 단마다 식재·수목, 화강석 기단
 function buildAcros() {
-  new GLTFLoader().load('models/acros.glb', g => {
+  new GLTFLoader().load('models/acros.glb?v=2', g => {
     const root = g.scene; root.position.y = groundY; const night = [];
     root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt.map) mt.map.anisotropy = 8;
       if (mt.emissiveMap) { mt.emissive = new THREE.Color(1, 1, 1); mt.emissiveIntensity = 0; night.push(mt); }
@@ -2983,7 +3011,7 @@ for (const p of POIS) {
   p.marker = g; p.label = lbl;
   poiGroup.add(g);
 }
-{ const LMSTYLE = { jrcity: [3, 100], solaria: [3, 38], one: [3, 40], kitte: [3, 45], parco: [4, 42], mitsukoshi: [5, 45], daimaru: [6, 48], hakataza: [7, 40], riverain: [9, 55] }; // 구시다는 직접 모델링 → 주변 건물 붉은 틴트 제거
+{ const LMSTYLE = { jrcity: [3, 100], solaria: [3, 38], kitte: [3, 45], mitsukoshi: [5, 45], hakataza: [7, 40], riverain: [9, 55] }; // 구시다는 직접 모델링 → 주변 건물 붉은 틴트 제거
   let i = 0; for (const id in LMSTYLE) { const p = POIS.find(q => q.id === id); if (p && i < 12) lmStyles.value[i++].set(p.pos.x, p.pos.z, LMSTYLE[id][1], LMSTYLE[id][0]); } }
 
 // ------------------------------------------------------------ environment presets
@@ -3036,6 +3064,7 @@ function applyEnv() {
   if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = t.night ? 1.1 : .05);
   if (world.canalNight) world.canalNight.forEach(m => m.emissiveIntensity = t.night > .5 ? 1.1 : t.night > 0 ? .5 : 0);
   if (world.acrosNight) world.acrosNight.forEach(m => m.emissiveIntensity = t.night > .5 ? 1.0 : t.night > 0 ? .45 : 0);
+  if (world.heroNight) world.heroNight.forEach(m => m.emissiveIntensity = t.night > .5 ? 1.0 : t.night > 0 ? .45 : 0);
   if (world.sfMats) world.sfMats.forEach(([m, d, n]) => m.emissiveIntensity = t.night ? n : d);
   if (world.carLightMats) world.carLightMats.forEach(m => m.emissiveIntensity = t.night ? 1.6 : 0);
   if (world.sfWinMat) world.sfWinMat.uniforms.uNight.value = t.night ? 1 : 0;
