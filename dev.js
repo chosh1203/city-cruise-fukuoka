@@ -663,6 +663,24 @@ function settleTiles(maxN) {
 }
 
 // ------------------------------------------------------------ PLATEAU tiles
+// ------------------------------------------------------------ HERO ASSETS: 핵심 랜드마크는 PLATEAU 건물을 지우고 개별 제작 모델(GLB)로 교체
+// HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
+const HERO_HIDE = [];
+// PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
+const HERO_GML = ['bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5'];
+function inPolyXZ(x, z, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
+function heroHideBatches(o) {
+  const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid; if (!B || (!HERO_HIDE.length && !HERO_GML.length)) return;
+  const e = o.matrixWorld.elements, acc = new Map();
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); const b = B.getX(i); const a = acc.get(b) || [0, 0, 0]; a[0] += e[0] * x + e[4] * y + e[8] * z + e[12]; a[1] += e[2] * x + e[6] * y + e[10] * z + e[14]; a[2]++; acc.set(b, a); }
+  let bt = null; for (let p = o; p && !bt; p = p.parent) bt = p.batchTable;
+  let gml = null; try { gml = bt && bt.getPropertyArray('gml_id'); } catch (e) {}
+  const hide = new Set(); for (const [b, a] of acc) { const cx = a[0] / a[2], cz = a[1] / a[2]; if (HERO_HIDE.some(h => inPolyXZ(cx, cz, h.poly)) || (gml && gml[b] && HERO_GML.some(g => gml[b].startsWith(g)))) hide.add(b); }
+  if (!hide.size) return;
+  const idx = g.index ? g.index.array : null, n = idx ? idx.length : P.count, out = [];
+  for (let t = 0; t < n; t += 3) { const a = idx ? idx[t] : t; if (hide.has(B.getX(a))) continue; out.push(a, idx ? idx[t + 1] : t + 1, idx ? idx[t + 2] : t + 2); }
+  g.setIndex(out); g.computeBoundingSphere(); g.computeBoundingBox();
+}
 const TILESETS = [
   'https://assets.cms.plateau.reearth.io/assets/bf/d8ff81-ad03-486b-a021-6865e50c3b23/40130_fukuoka-shi_city_2024_citygml_2_op_bldg_3dtiles_40133_chuo-ku_lod2/tileset.json',
   'https://assets.cms.plateau.reearth.io/assets/15/c3e22e-aa0a-411c-b34d-d40035ae940b/40130_fukuoka-shi_city_2024_citygml_2_op_bldg_3dtiles_40132_hakata-ku_lod2/tileset.json',
@@ -688,6 +706,7 @@ for (const url of TILESETS) {
       if (o.material && o.material.dispose) o.material.dispose();
       try { // 건물(batch)별 높이 → 높이에 맞는 외벽 스타일
         o.updateWorldMatrix(true, false);
+        heroHideBatches(o);
         const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid;
         if (B && !g.attributes.aBH) {
           const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
@@ -2118,11 +2137,13 @@ async function buildShopSigns() {
   try { buildOneFukuoka(); } catch (e) { console.warn('one', e); }
   try { buildHakataStation(); } catch (e) { console.warn('hakata', e); }
   try { buildKushida(); } catch (e) { console.warn('kushida', e); }
+  try { buildCanalCity(); } catch (e) { console.warn('canal', e); }
+  try { buildAcros(); } catch (e) { console.warn('acros', e); }
   // 백화점·상업시설: 실제 로고 (OSM 실제 위치) — 로고가 확인되지 않은 곳만 이름 간판
   const DEPT_AT = [['iwataya', 840, -291], ['iwataya', 814, -232], ['daimaru', 412, -317], ['daimaru', 504, -324], ['mitsukoshi', 586, -316], ['solaria', 706, -266], ['parco', 781, -70], ['parco', 716, -114], ['parco', 676, -217], ['marui', -1178, -287]];
-  for (const id of ['canal', 'kitte', 'riverain']) { const p = POIS.find(q => q.id === id); if (p) DEPT_AT.push([id, p.pos.x, p.pos.z]); }
+  for (const id of ['kitte', 'riverain']) { const p = POIS.find(q => q.id === id); if (p) DEPT_AT.push([id, p.pos.x, p.pos.z]); }
   for (const [k, x, z] of DEPT_AT) { const im = deptImg[k]; if (!im) continue; place(k, { bg: '#fff', fg: '#000' }, x, z, { logoTex: bigLogo(im), y: 12, h: 2.4, w: 9.6, maxD: 70 }); }
-  const LMN = { acros: ['ACROS FUKUOKA', '#ffffff', '#2e4a2a'], hakataza: ['博多座', '#7a1414', '#ffffff'], one: ['ONE FUKUOKA BLDG.', '#111111', '#ffffff'] };
+  const LMN = { hakataza: ['博多座', '#7a1414', '#ffffff'], one: ['ONE FUKUOKA BLDG.', '#111111', '#ffffff'] };
   for (const id in LMN) { const p = POIS.find(q => q.id === id); if (!p) continue; const [t, bg, fg] = LMN[id];
     place(t, { bg, fg }, p.pos.x, p.pos.z, { y: 11, h: 1.6, w: Math.min(16, t.length * 1.1 + 2), maxD: 70 }); }
   world.logoImgs = { brandImg, deptImg }; // 하카타역 파사드에서 JR·HANDS 로고 재사용
@@ -2231,6 +2252,80 @@ function buildUnderpasses() {
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide })); m.receiveShadow = true; cityGroup.add(m);
   const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(E, 3));
   cityGroup.add(new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ color: 0xfff6e0, side: THREE.DoubleSide })));
+}
+// 캐널시티 하카타 — Hero asset (models/canalcity.glb). Blender로 생성: OSM 실측 외곽 9개 동 + PLATEAU 높이 + Commons 사진 기반 재질.
+// 그랜드하얏트(필론·GRAND HYATT), 하얏트 저층부(정원 옥상), 센터워크·사우스·노스·비즈니스센터·워싱턴호텔, 운하·선플라자·스카이브리지·드럼(붉은 링+파란 캐노피).
+function heroLogoCanvas(im, w, h, bg, pad = .08, tint) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+  if (im) { const s = Math.min(w * (1 - 2 * pad) / im.width, h * (1 - 2 * pad) / im.height); const iw = im.width * s, ih = im.height * s; g.drawImage(im, (w - iw) / 2, (h - ih) / 2, iw, ih);
+    if (tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; if (bg) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = bg; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
+}
+function heroImg(u) { return new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => r(im); im.onerror = () => r(null); im.src = u; }); }
+function buildCanalCity() {
+  new GLTFLoader().load('models/canalcity.glb', async g => {
+    const root = g.scene; root.position.y = groundY; const night = [], signs = {};
+    root.traverse(o => {
+      if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true;
+      const mt = o.material; if (mt.map) mt.map.anisotropy = 8;
+      if (mt.emissiveMap) { mt.emissive = new THREE.Color(1, 1, 1); mt.emissiveIntensity = 0; night.push(mt); } // GLB 창문 야간 마스크
+      if (mt.name === 'water') { mt.roughness = .12; mt.metalness = .2; mt.envMapIntensity = 1.4; }
+      if (mt.name.startsWith('sign_')) signs[mt.name] = o;
+      if (!/^(sign_|water|leaf|hedge)/.test(mt.name)) { try { o.geometry.computeBoundsTree(); } catch (e) {} colliders.push(o); }
+    });
+    scene.add(root); world.canal = root; world.canalNight = night; applyEnv();
+    { // 선플라자 앞 운하 분수(정시 분수쇼): 노즐 열을 따라 물기둥이 춤춘다
+      const jetGeo = new THREE.CylinderGeometry(.06, .2, 1, 8, 1, true).translate(0, .5, 0);
+      const jetMat = new THREE.MeshBasicMaterial({ color: 0xeef8ff, transparent: true, opacity: .5, depthWrite: false });
+      const N = 13, jets = new THREE.InstancedMesh(jetGeo, jetMat, N), pos = [];
+      for (let i = 0; i < N; i++) pos.push([-408.2 - Math.sin(i / (N - 1) * Math.PI) * 1.6, -172 - i * 3.4]);
+      root.add(jets); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), p3 = new THREE.Vector3();
+      world.canalFx = t => { const show = (t % 180) < 70; for (let i = 0; i < N; i++) { const h = show ? 1.5 + 7.5 * Math.abs(Math.sin(t * 1.4 + i * .55)) : .35 + .15 * Math.sin(t * 3 + i); p3.set(pos[i][0], -.9, pos[i][1]); sc.set(1 + h * .04, h, 1 + h * .04); m4.compose(p3, q, sc); jets.setMatrixAt(i, m4); } jets.instanceMatrix.needsUpdate = true; jetMat.opacity = cur.night ? .75 : .5; };
+    }
+    // 실제 로고: 캐널시티(Commons 공식 로고), OPA(Commons 공식 로고), 옥상 광고판(코카콜라 공식 로고 + 무지개 웨이브 띠)
+    for (let i = 0; i < 40 && !(world.logoImgs && world.logoImgs.deptImg); i++) await new Promise(r => setTimeout(r, 500));
+    const canalIm = world.logoImgs?.deptImg?.canal || await heroImg('https://upload.wikimedia.org/wikipedia/commons/5/5e/Canal_City_Hakata_logo.png');
+    const opaIm = await heroImg('https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/OPA_Logo.svg/960px-OPA_Logo.svg.png');
+    const cokeIm = await heroImg('https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Coca-Cola_logo.svg/1280px-Coca-Cola_logo.svg.png');
+    const setSign = (k, tex, emis = .6) => { const o = signs[k]; if (!o || !tex) return; o.material = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .05, roughness: .5, side: THREE.DoubleSide }); (world.signMats = world.signMats || []).push(o.material); };
+    if (canalIm) setSign('sign_canal', heroLogoCanvas(canalIm, 1100, 320, '#ffffff', .1));
+    if (opaIm) setSign('sign_opa', heroLogoCanvas(opaIm, 900, 320, null, .06, '#ffffff'));
+    { const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const q = c.getContext('2d');
+      q.fillStyle = '#f4f4f2'; q.fillRect(0, 0, 2048, 512);
+      ['#d8262e', '#ef8a1d', '#f2cf1f', '#43a047', '#1e6fc0', '#7b3fa0'].forEach((col, k) => { q.strokeStyle = col; q.lineWidth = 22; q.beginPath(); for (let x = 0; x <= 2048; x += 16) { const y = 150 + k * 34 + Math.sin(x / 2048 * Math.PI * 2) * 60; x ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke(); });
+      if (cokeIm) { q.fillStyle = '#e41e2b'; q.fillRect(1180, 40, 760, 240); const s = Math.min(700 / cokeIm.width, 200 / cokeIm.height); q.drawImage(cokeIm, 1560 - cokeIm.width * s / 2, 160 - cokeIm.height * s / 2, cokeIm.width * s, cokeIm.height * s); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; setSign('sign_billboard', t); }
+  }, undefined, e => console.warn('canalcity.glb', e));
+}
+// 아크로스 후쿠오카 — Hero asset (models/acros.glb): PLATEAU LOD2 형상(15단 스텝가든) 그대로 + 수평 루버 유리 커튼월, 단마다 식재·수목, 화강석 기단
+function buildAcros() {
+  new GLTFLoader().load('models/acros.glb', g => {
+    const root = g.scene; root.position.y = groundY; const night = [];
+    root.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; const mt = o.material; if (mt.map) mt.map.anisotropy = 8;
+      if (mt.emissiveMap) { mt.emissive = new THREE.Color(1, 1, 1); mt.emissiveIntensity = 0; night.push(mt); }
+      if (mt.name === 'acrosCurtain' || mt.name === 'acrosRoof') { try { o.geometry.computeBoundsTree(); } catch (e) {} colliders.push(o); } });
+    scene.add(root); world.acros = root; world.acrosNight = night; applyEnv();
+    // 스텝가든 수목: 단(테라스) 면 위에 면적 비례로 나무·관목을 인스턴싱 (실제: 약 120종 5만 그루)
+    const pts = []; let rnd = 12345; const R = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
+    root.traverse(o => { if (!o.isMesh || o.material.name !== 'acrosShrub') return; o.updateWorldMatrix(true, false);
+      const P = o.geometry.attributes.position, I = o.geometry.index, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+      const n = I ? I.count : P.count;
+      for (let t = 0; t < n; t += 3) { const ia = I ? I.getX(t) : t, ib = I ? I.getX(t + 1) : t + 1, ic = I ? I.getX(t + 2) : t + 2;
+        a.fromBufferAttribute(P, ia).applyMatrix4(o.matrixWorld); b.fromBufferAttribute(P, ib).applyMatrix4(o.matrixWorld); c.fromBufferAttribute(P, ic).applyMatrix4(o.matrixWorld);
+        const area = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a)).length() / 2; const k = Math.floor(area / 3.2 + R());
+        for (let q = 0; q < k; q++) { let u = R(), v = R(); if (u + v > 1) { u = 1 - u; v = 1 - v; } pts.push(a.clone().addScaledVector(b.clone().sub(a), u).addScaledVector(c.clone().sub(a), v)); } } });
+    const crown = new THREE.IcosahedronGeometry(1, 1), trunk = new THREE.CylinderGeometry(.1, .15, 1, 5).translate(0, .5, 0);
+    const mats = [new THREE.MeshStandardMaterial({ color: 0x2d5a1f, roughness: .9 }), new THREE.MeshStandardMaterial({ color: 0x41702a, roughness: .9 }), new THREE.MeshStandardMaterial({ color: 0x24481a, roughness: .9 })];
+    const groups = [[], [], []]; pts.forEach(p => groups[Math.floor(R() * 3)].push(p));
+    const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3();
+    const trunks = new THREE.InstancedMesh(trunk, new THREE.MeshStandardMaterial({ color: 0x3d2a1a, roughness: .9 }), pts.length); let ti = 0;
+    groups.forEach((gp, gi) => { const im = new THREE.InstancedMesh(crown, mats[gi], gp.length);
+      gp.forEach((p, i) => { const s = .8 + R() * .9, tall = R() < .45; if (tall) { m4.compose(p3.set(p.x, p.y, p.z), q4, s3.set(1, 2.2 * s, 1)); trunks.setMatrixAt(ti++, m4); }
+        m4.compose(p3.set(p.x, p.y + (tall ? 2.8 * s : .5 * s), p.z), q4.setFromEuler(new THREE.Euler(0, R() * 6.28, 0)), tall ? s3.set(1.5 * s, 1.25 * s, 1.5 * s) : s3.set(1.3 * s, .7 * s, 1.3 * s)); im.setMatrixAt(i, m4); });
+      im.castShadow = true; im.receiveShadow = true; scene.add(im); });
+    trunks.count = ti; scene.add(trunks);
+  }, undefined, e => console.warn('acros.glb', e));
 }
 // ONE FUKUOKA BLDG.(2025 준공, PLATEAU 미수록) — 직접 모델링: 포디움 + 셋백 타워 + 크라운, 수평 루버 파사드, 옥상 녹화, 사인
 let oneGroup = null;
@@ -2888,7 +2983,7 @@ for (const p of POIS) {
   p.marker = g; p.label = lbl;
   poiGroup.add(g);
 }
-{ const LMSTYLE = { acros: [1, 58], canal: [2, 95], jrcity: [3, 100], solaria: [3, 38], one: [3, 40], kitte: [3, 45], parco: [4, 42], mitsukoshi: [5, 45], daimaru: [6, 48], hakataza: [7, 40], kushida: [8, 45], riverain: [9, 55] };
+{ const LMSTYLE = { jrcity: [3, 100], solaria: [3, 38], one: [3, 40], kitte: [3, 45], parco: [4, 42], mitsukoshi: [5, 45], daimaru: [6, 48], hakataza: [7, 40], riverain: [9, 55] }; // 구시다는 직접 모델링 → 주변 건물 붉은 틴트 제거
   let i = 0; for (const id in LMSTYLE) { const p = POIS.find(q => q.id === id); if (p && i < 12) lmStyles.value[i++].set(p.pos.x, p.pos.z, LMSTYLE[id][1], LMSTYLE[id][0]); } }
 
 // ------------------------------------------------------------ environment presets
@@ -2939,6 +3034,8 @@ function applyEnv() {
   if (world.vendFront) world.vendFront.emissiveIntensity = t.night ? 1.1 : .15;
   if (world.lanternMat) world.lanternMat.emissiveIntensity = t.night ? 3 : .3;
   if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = t.night ? 1.1 : .05);
+  if (world.canalNight) world.canalNight.forEach(m => m.emissiveIntensity = t.night > .5 ? 1.1 : t.night > 0 ? .5 : 0);
+  if (world.acrosNight) world.acrosNight.forEach(m => m.emissiveIntensity = t.night > .5 ? 1.0 : t.night > 0 ? .45 : 0);
   if (world.sfMats) world.sfMats.forEach(([m, d, n]) => m.emissiveIntensity = t.night ? n : d);
   if (world.carLightMats) world.carLightMats.forEach(m => m.emissiveIntensity = t.night ? 1.6 : 0);
   if (world.sfWinMat) world.sfWinMat.uniforms.uNight.value = t.night ? 1 : 0;
@@ -3426,7 +3523,7 @@ function loop() {
   if (frame % 4 === 0) settleTiles(10);
   if (frame % 15 === 0) adjustSigns(camera.position.x, camera.position.z);
   signGroup.position.y = 0;
-  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
+  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.canalFx) world.canalFx(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; const d = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z); im.visible = !im.userData.hide && d - bs.radius < im.userData.cull && (!im.userData.cullMin || d - bs.radius >= im.userData.cullMin); } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
