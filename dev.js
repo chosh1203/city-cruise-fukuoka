@@ -2336,9 +2336,16 @@ function buildKitteHero() {
       if (mt.name.startsWith('sign_')) signs[mt.name] = o; else if (mt.name !== 'ktRail') { try { o.geometry.computeBoundsTree(); } catch (e) {} colliders.push(o); } });
     scene.add(root); world.kitteHero = root; world.heroNight = (world.heroNight || []).concat(night); applyEnv();
     const kit = await heroImg('https://upload.wikimedia.org/wikipedia/commons/b/b1/KITTE_Hakata_logo.png'), oi = await heroImg('https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/MARUI_logo.svg/960px-MARUI_logo.svg.png');
-    const set = (k, tex) => { const o = signs[k]; if (!o || !tex) return; o.material = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .05, transparent: true, roughness: .5, side: THREE.DoubleSide }); (world.signMats = world.signMats || []).push(o.material); };
+    const set = (k, tex, dayEI = .12) => { const o = signs[k]; if (!o || !tex) return; o.material = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.1 : dayEI, transparent: true, roughness: .5, side: THREE.DoubleSide }); o.material.userData.dayEI = dayEI; (world.signMats = world.signMats || []).push(o.material); };
     if (kit) { set('sign_kitte', heroLogoCanvas(kit, 1024, 420, null, .04)); set('sign_kitte_w', heroLogoCanvas(kit, 1024, 340, null, .04)); }
-    if (oi) { set('sign_oioi', heroLogoCanvas(oi, 1024, 380, null, .06, '#ffffff')); set('sign_oioi2', heroLogoCanvas(oi, 1024, 256, null, .08, '#ffffff')); }
+    // MARUI 로고는 선이 가늘어 원거리에서 'I'가 사라짐 → 실제 간판처럼 굵게(외곽 확장) 흰색으로
+    const boldOI = (w, h, pad, flip) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const s = Math.min(w * (1 - 2 * pad) / oi.width, h * (1 - 2 * pad) / oi.height), iw = oi.width * s, ih = oi.height * s, r = Math.max(2, h * .022);
+      for (let a = 0; a < 16; a++) g.drawImage(oi, (w - iw) / 2 + Math.cos(a / 16 * 6.283) * r, (h - ih) / 2 + Math.sin(a / 16 * 6.283) * r, iw, ih);
+      g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = !!flip; return t; };
+    if (oi) { set('sign_oioi', boldOI(1024, 380, .06), .5); set('sign_oioi2', boldOI(1024, 256, .08), .5);
+      // 서쪽 면: 사진(Commons 'Kitte Hakata SE from Hakata Station Hakata Exit INT', 2025)처럼 KITTE 아래 OIOI
+      const m = new THREE.MeshStandardMaterial({ map: boldOI(1024, 380, .06, true), emissiveMap: null, emissive: 0xffffff, emissiveIntensity: .5, transparent: true, roughness: .5 }); m.emissiveMap = m.map; m.userData.dayEI = .5; (world.signMats = world.signMats || []).push(m);
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(9, 3.34), m); w.position.set(-1154.25, groundY + 51.4, -272); w.rotation.y = Math.PI / 2; root.add(w); w.position.y = 51.4; }
   }, undefined, e => console.warn('kitte.glb', e));
 }
 // 아크로스 후쿠오카 — Hero asset (models/acros.glb): PLATEAU LOD2 형상(15단 스텝가든) 그대로 + 수평 루버 유리 커튼월, 단마다 식재·수목, 화강석 기단
@@ -2548,6 +2555,8 @@ function buildHakataStation() {
     panel(c, 12, 3, sf(.36), 39, 1.3, .25); }
   // AMU HAKATA (북단 상부) — JR博多シティ 공식 사이트 로고(저장소 사본), 흰색으로
   { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); const sc = Math.min(980 / im.width, 480 / im.height); g.drawImage(im, 512 - im.width * sc / 2, 256 - im.height * sc / 2, im.width * sc, im.height * sc); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 512); panel(c, 9, 4.5, sf(.055), 41, 1.3, .35); }; im.src = 'models/amu_hakata.png?v=1'; }
+  // 阪急 (博多阪急, 남측 상부 흰 글자) — Commons 'Hakata Station Hakata Exit INT the E view from the W side'(2025-01) 사진 위치: 다이아 유리 남쪽, 약 35m
+  panel(textCanvas('阪 急', '600 200px "Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif', '#f6f6f2', 1024, 256), 13, 3.25, sf(.75), 35.5, 1.3, .3);
   // HANDS (북단) — 실제 로고
   { const im = L_IMG.brandImg && L_IMG.brandImg.Q859212; if (im) { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); const sc = Math.min(1000 / im.width, 240 / im.height); g.drawImage(im, 512 - im.width * sc / 2, 128 - im.height * sc / 2, im.width * sc, im.height * sc); panel(c, 10, 2.5, sf(.07), 28, 1.3); } }
   // 阪急 (f .78, 약 39m): 낮에는 짙은 금속 글자, 밤에는 흰 발광
@@ -3119,7 +3128,7 @@ function applyEnv() {
   if (world.lampsMat) world.lampsMat.emissiveIntensity = t.night > .5 ? 2.5 : t.night > 0 ? 1.2 : 0;
   if (world.vendFront) world.vendFront.emissiveIntensity = t.night ? 1.1 : .15;
   if (world.lanternMat) world.lanternMat.emissiveIntensity = t.night ? 3 : .3;
-  if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = t.night ? 1.1 : .05);
+  if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = t.night ? 1.1 : (m.userData.dayEI ?? .05));
   if (world.canalNight) world.canalNight.forEach(m => m.emissiveIntensity = t.night > .5 ? 1.1 : t.night > 0 ? .5 : 0);
   if (world.acrosNight) world.acrosNight.forEach(m => m.emissiveIntensity = t.night > .5 ? 1.0 : t.night > 0 ? .45 : 0);
   if (world.heroNight) world.heroNight.forEach(m => m.emissiveIntensity = t.night > .5 ? 1.0 : t.night > 0 ? .45 : 0);
