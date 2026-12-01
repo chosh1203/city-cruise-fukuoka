@@ -670,7 +670,7 @@ const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아
 const HERO_GML = ['bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
-  /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246'];
+  /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def'];
 function inPolyXZ(x, z, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
 function heroHideBatches(o) {
   const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid; if (!B || (!HERO_HIDE.length && !HERO_GML.length)) return;
@@ -2510,29 +2510,29 @@ function buildHakataStation() {
   { const im = L_IMG.brandImg && L_IMG.brandImg.Q859212; if (im) { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); const sc = Math.min(1000 / im.width, 240 / im.height); g.drawImage(im, 512 - im.width * sc / 2, 128 - im.height * sc / 2, im.width * sc, im.height * sc); panel(c, 10, 2.5, sf(.07), 28, 1.3); } }
   // 阪急 (f .78, 약 39m): 낮에는 짙은 금속 글자, 밤에는 흰 발광
   panel(textCanvas('阪急', '700 210px "Hiragino Mincho ProN","Noto Serif JP",serif', '#ffffff', 512, 256), 10, 5, sf(.78), 39, 1.3, 0, textCanvas('阪急', '700 210px "Hiragino Mincho ProN","Noto Serif JP",serif', '#3b3e42', 512, 256));
-  // 2층 입구 곡면 「JR HAKATA CITY」 띠 (대지붕 아래)
-  { const cS = sf(.57), W = 26, R = 30, ang = W / R; const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#d9dcde'; g.fillRect(0, 0, 2048, 192); g.fillStyle = '#3d4044'; g.font = '600 120px "Trajan Pro","Times New Roman",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JR HAKATA CITY', 1024, 100);
+  // 2층 입구 곡면 「JR HAKATA CITY」 띠 (대지붕 아래 북쪽)
+  { const cS = 62, W = 26, R = 30, ang = W / R; const c = document.createElement('canvas'); c.width = 2048; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#d9dcde'; g.fillRect(0, 0, 2048, 192); g.fillStyle = '#3d4044'; g.font = '600 120px "Trajan Pro","Times New Roman",serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JR HAKATA CITY', 1024, 100);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const geo = new THREE.CylinderGeometry(R, R, 2.4, 48, 1, true, -ang / 2, ang); const band = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: .5, side: THREE.DoubleSide }));
     const ctr = at(cS, 9.6, 6 - R); band.position.copy(ctr); band.rotation.y = ROT; grp.add(band); }
-  // 博多口 광장 대지붕: 물결형 유리 격자 셸 + 나무형 기둥
-  { const s0 = sf(.92), s1 = sf(.42), d0 = 1.5, d1 = 27;
-    const Y = (s, d) => { const u = (s - s0) / (s1 - s0); let yb = 11 + 9 * Math.pow(u, 1.4); if (u > .9) yb -= 7 * Math.pow((u - .9) / .1, 2); return yb + 5.5 * Math.sin(Math.PI * (d - d0) / (d1 - d0)); };
-    const NS = 40, ND = 12, P = [], UV = [], I = [];
+  // 博多口 광장 대지붕: OSM 실측 외곽(building=roof, z -181~-242, 깊이 약 23m) · PLATEAU 높이 22.8m — 물결형 유리 격자 셸 + 나무형 기둥
+  { const s0 = 14, s1 = 75, d0 = 1.5, d1 = 23;
+    const Y = (s, d) => { const u = (s - s0) / (s1 - s0); let yb = 10 + 8 * Math.pow(u, 1.3); if (u > .88) yb -= 6 * Math.pow((u - .88) / .12, 2); return yb + 4.8 * Math.sin(Math.PI * (d - d0) / (d1 - d0)); };
+    const NS = 30, ND = 10, P = [], UV = [], I = [];
     for (let i = 0; i <= NS; i++) for (let j = 0; j <= ND; j++) { const s = s0 + (s1 - s0) * i / NS, d = d0 + (d1 - d0) * j / ND; const p = at(s, Y(s, d), d); P.push(p.x, p.y, p.z); UV.push(i / NS, j / ND); }
     for (let i = 0; i < NS; i++) for (let j = 0; j < ND; j++) { const a = i * (ND + 1) + j, b = a + ND + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); sg.setIndex(I); sg.computeVertexNormals();
     grp.add(new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xbfd6e2, transparent: true, opacity: .38, roughness: .08, metalness: .4, side: THREE.DoubleSide, depthWrite: false })));
     // 흰 강재 격자 (s 방향 3m, d 방향 2.3m 간격)
     const wm = new THREE.MeshStandardMaterial({ color: 0xf1f3f4, roughness: .35, metalness: .45 });
-    const segs = []; const ds = (s1 - s0) / 34, dd = (d1 - d0) / 11;
-    for (let i = 0; i <= 34; i++) for (let j = 0; j < 11; j++) { const s = s0 + i * ds, a = d0 + j * dd; segs.push([at(s, Y(s, a), a), at(s, Y(s, a + dd), a + dd), .14]); }
-    for (let j = 0; j <= 11; j++) for (let i = 0; i < 34; i++) { const d = d0 + j * dd, a = s0 + i * ds; segs.push([at(a, Y(a, d), d), at(a + ds, Y(a + ds, d), d), j === 0 || j === 11 ? .32 : .11]); }
+    const segs = []; const ds = (s1 - s0) / 22, dd = (d1 - d0) / 10;
+    for (let i = 0; i <= 22; i++) for (let j = 0; j < 10; j++) { const s = s0 + i * ds, a = d0 + j * dd; segs.push([at(s, Y(s, a), a), at(s, Y(s, a + dd), a + dd), .14]); }
+    for (let j = 0; j <= 10; j++) for (let i = 0; i < 22; i++) { const d = d0 + j * dd, a = s0 + i * ds; segs.push([at(a, Y(a, d), d), at(a + ds, Y(a + ds, d), d), j === 0 || j === 10 ? .32 : .11]); }
     const cyl = new THREE.CylinderGeometry(1, 1, 1, 6); const ribs = new THREE.InstancedMesh(cyl, wm, segs.length); const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     segs.forEach(([a, b, r], k) => { const dir = b.clone().sub(a); const len = dir.length(); Q4.setFromUnitVectors(up, dir.normalize()); M4.compose(a.clone().add(b).multiplyScalar(.5), Q4, new THREE.Vector3(r, len, r)); ribs.setMatrixAt(k, M4); }); ribs.castShadow = true; grp.add(ribs);
     // 나무형 기둥: 줄기(지면~8m)에서 4갈래로 갈라져 셸 하부를 받친다
     const parts = [];
-    for (const f of [.47, .6, .74, .88]) { const s = sf(f), d = 19; const base = at(s, 0, d), top = at(s, 8.5, d); parts.push([base, top, .55]);
+    for (const s of [22, 38, 54, 68]) { const d = 16; const base = at(s, 0, d), top = at(s, 8.5, d); parts.push([base, top, .55]);
       for (const [es, ed] of [[-6, -5], [6, -5], [-5, 5], [5, 5]]) { const ss = Math.min(s1, Math.max(s0, s + es)), dd2 = Math.min(d1, Math.max(d0, d + ed)); const end = at(ss, Y(ss, dd2) - .3, dd2); parts.push([top, end, .3]); }
       addCollider(base.x, base.z, .9); }
     const trees = new THREE.InstancedMesh(cyl, wm, parts.length);
