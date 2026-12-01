@@ -2222,7 +2222,7 @@ function buildHakataPlaza() {
   const mWhite = mat('w', { color: 0xf1f1ee, roughness: .55, metalness: .05 });
   const mSilver = mat('s', { color: 0xc9cdd0, roughness: .35, metalness: .7 });
   const mConc = mat('c', { color: 0xa9a8a2, roughness: .9 });
-  const mGlass = mat('g', { color: 0xa8c4c0, roughness: .05, metalness: .3, transparent: true, opacity: .42, side: THREE.DoubleSide, depthWrite: false });
+  const mGlass = mat('g', { color: 0x58716f, roughness: .04, metalness: .55, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false });
   const mRoofGl = mat('rg', { color: 0x9fb9b6, roughness: .08, metalness: .45, transparent: true, opacity: .7, side: THREE.DoubleSide });
   const mGreen = mat('gr', { color: 0x4f6b34, roughness: 1 });
   const mDark = mat('d', { color: 0x1c1e21, roughness: .9 });
@@ -2260,6 +2260,9 @@ function buildHakataPlaza() {
     badge(no, cx + tx * ww * .4, y, cz + tz * ww * .4, nx, nz); };
   // 계단(입구에서 지하로): 입구 변 중점에서 안쪽으로 내려감
   const stairsDown = (P, ei, w, len) => { const [nx, nz, tx, tz] = outN(P, ei), a = P[ei], b = P[(ei + 1) % P.length], cx = (a[0] + b[0]) / 2 - nx * .6, cz = (a[1] + b[1]) / 2 - nz * .6, n = 14;
+    { const ry = Math.atan2(nx, nz); box(w, .02, len, mDark, cx - nx * len / 2, G0 + .262, cz - nz * len / 2, ry); // 지하로 내려가는 계단실(어두운 바닥)
+      for (let k = 0; k < n; k++) { const t = len * (1 - Math.pow(1 - k / n, 1.6)); box(w, .012, .05, mStep, cx - nx * t, G0 + .275, cz - nz * t, ry); } // 단 코(멀어질수록 촘촘 → 내려가는 원근)
+      for (const sd of [-1, 1]) { const ox = tx * sd * (w / 2 - .08), oz = tz * sd * (w / 2 - .08); box(.05, .05, len, mSilver, cx - nx * len / 2 + ox, G0 + 1.1, cz - nz * len / 2 + oz, ry); box(.05, .85, .05, mSilver, cx + ox, G0 + .67, cz + oz, ry); } } // 난간
     for (let k = 0; k < n; k++) { const t = (k + .5) / n * len, y = -(k + 1) * len / n * .55; box(w, .18, len / n + .02, mStep, cx - nx * t, G0 + y + .09, cz - nz * t, Math.atan2(nx, nz)); }
     box(w + .3, 3.2, .1, mDark, cx - nx * (len + .3), G0 - len * .55 + .2, cz - nz * (len + .3), Math.atan2(nx, nz)); // 계단 끝 어두운 지하
     box(w, .06, len, mDark, cx - nx * len / 2, G0 + .04 - 2.9, cz - nz * len / 2, Math.atan2(nx, nz)); };
@@ -2386,8 +2389,11 @@ function buildHakataPlaza() {
     for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], [nx, nz, tx, tz, L] = outN(P, i);
       const north = nz > .8 && L > 8; // 광장 쪽 정면
       const N = [nx, nz];
-      if (north) { slab(a, b, 3.1, h + .1, .3, mP, -.15, N); slab(a, b, .12, 3.1, .05, mGlass, -.6, N); slab(a, b, 3.0, 3.2, 2.0, mWhite, .55, N); // 유리 전면 + 흰 처마(사진의 캐노피)
-        const n = Math.round(L / 1.6); for (let k = 0; k <= n; k++) box(.1, 2.95, .14, mSilver, a[0] + tx * L * k / n - nx * .6, G0 + 1.55, a[1] + tz * L * k / n - nz * .6, Math.atan2(nx, nz));
+      if (north) { const pt = f => [a[0] + tx * L * f, a[1] + tz * L * f]; // 사진(kb1): 서측 62% 유리 전면 + 흰 처마, 벽돌 기둥, 동측은 짙은 패널(게시창)
+        slab(a, b, 3.1, h + .1, .3, mP, -.15, N); slab(a, pt(.62), .12, 3.1, .05, mGlass, -.6, N); slab(pt(.62), b, .12, 3.1, .12, mP, -.06, N); slab(a, pt(.66), 3.0, 3.22, 2.0, mWhite, .55, N);
+        slab(a, b, .12, 3.0, .1, mat('ki', { color: 0x3a3d40, roughness: .9 }), -2.4, N); // 실내 안쪽 벽
+        box(1.1, .8, .05, mat('pst', { color: 0x7fb0d8, roughness: .5, emissive: 0x7fb0d8, emissiveIntensity: .15 }), a[0] + tx * L * .8 + nx * .01, G0 + 1.6, a[1] + tz * L * .8 + nz * .01, Math.atan2(nx, nz)); // 게시창
+        const n = Math.round(L * .62 / 1.6); for (let k = 0; k <= n; k++) box(.1, 2.95, .14, mSilver, a[0] + tx * L * .62 * k / n - nx * .6, G0 + 1.55, a[1] + tz * L * .62 * k / n - nz * .6, Math.atan2(nx, nz));
         // 벽돌 무늬 기둥(사진)
         const bx = a[0] + tx * L * .62, bz = a[1] + tz * L * .62; box(1.0, 2.95, .4, mat('br', { color: 0x8a4b38, roughness: .9 }), bx + nx * .2, G0 + 1.55, bz + nz * .2, Math.atan2(nx, nz));
         txt3('★ POLICE', '#ffffff', .42, a[0] + tx * L * .72 + nx * .01, 3.95, a[1] + tz * L * .72 + nz * .01, nx, nz, { d: .06, res: 80, w: 700, font: '"Helvetica Neue",Arial,sans-serif' });
