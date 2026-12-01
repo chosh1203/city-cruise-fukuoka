@@ -1874,6 +1874,8 @@ function buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone) {
 
 // ------------------------------------------------------------ 실사 모드: Google Photorealistic 3D Tiles (Cesium ion)
 const google = { tiles: null, meshes: [], on: false, mats: [], base: 0 };
+// 실사(Google 3D) 위에서 직접 모델링한 히어로 건물 영역은 실사 메시를 지운다(겹침 방지): [xmin, xmax, zmin, zmax]
+const heroBoxesU = { value: [[-512, -337, -390, -40], [298, 444, -68, 63], [380, 538, -358, -242], [771, 919, -366, -201], [652, 768, -233, -32], [576, 668, -117, -4], [-1330, -1212, -295, -45], [-1244, -1137, -262, -30], [-1252, -1145, -417, -255], [-455, -323, 111, 238]].map(a => new THREE.Vector4(...a)).concat(Array.from({ length: 2 }, () => new THREE.Vector4(0, 0, 0, 0))) };
 let gOffY = 0;
 function dynY() { return 0; }
 async function initGoogle() {
@@ -1891,7 +1893,7 @@ async function initGoogle() {
     s.traverse(o => {
       if (!o.isMesh) return;
       const old = o.material; const m = new THREE.MeshBasicMaterial({ map: old.map || null, color: googleColor() }); m.map && (m.map.colorSpace = THREE.SRGBColorSpace);
-      m.onBeforeCompile = sh => { sh.uniforms.uCut = googleCut; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGY = (modelMatrix * vec4(position, 1.0)).y;'); sh.uniforms.uLM = lmZones; sh.vertexShader = sh.vertexShader.replace('varying float vGY;', 'varying float vGY; varying vec2 vGXZ;').replace('vGY = (modelMatrix * vec4(position, 1.0)).y;', 'vec4 gw = modelMatrix * vec4(position, 1.0); vGY = gw.y; vGXZ = gw.xz;'); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut; uniform vec4 uLM[10]; varying float vGY; varying vec2 vGXZ;').replace('void main() {', 'void main() {\n bool inLM = false; for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vGXZ, uLM[i].xy) < uLM[i].z) inLM = true; }\n if (vGY < (inLM ? 2.6 : uCut)) discard;'); };
+      m.onBeforeCompile = sh => { sh.uniforms.uCut = googleCut; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGY = (modelMatrix * vec4(position, 1.0)).y;'); sh.uniforms.uLM = lmZones; sh.vertexShader = sh.vertexShader.replace('varying float vGY;', 'varying float vGY; varying vec2 vGXZ;').replace('vGY = (modelMatrix * vec4(position, 1.0)).y;', 'vec4 gw = modelMatrix * vec4(position, 1.0); vGY = gw.y; vGXZ = gw.xz;'); sh.uniforms.uHB = heroBoxesU; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCut; uniform vec4 uLM[10]; uniform vec4 uHB[12]; varying float vGY; varying vec2 vGXZ;').replace('void main() {', 'void main() {\n bool inLM = false; for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vGXZ, uLM[i].xy) < uLM[i].z) inLM = true; }\n for (int i = 0; i < 12; i++) { vec4 b = uHB[i]; if (b.y > b.x && vGXZ.x > b.x && vGXZ.x < b.y && vGXZ.y > b.z && vGXZ.y < b.w) discard; }\n if (vGY < (inLM ? 2.6 : uCut)) discard;'); };
       m.customProgramCacheKey = () => 'gcut';
       o.material = m; google.mats.push(m); old.dispose && old.dispose();
       o.castShadow = false; o.receiveShadow = false;
@@ -1913,7 +1915,7 @@ function setGoogle(on) {
   if (!google.tiles) return;
   google.on = on; google.tiles.group.visible = on;
   googleCut.value = on ? GCUT + google.base : -1e5;
-  LM_IDS.forEach((id, i) => { const p = POIS.find(q => q.id === id); const v = lmZones.value[i]; if (p && on) v.set(p.pos.x, p.pos.z, Math.max(45, p.r * 1.25), 0); else v.set(0, 0, 0, 0); });
+  lmZones.value.forEach(v => v.set(0, 0, 0, 0)); // 랜드마크는 히어로 모델이 대신하므로 실사 지면 노출 구역은 쓰지 않음
   facadeUniforms.uTop.value = on ? googleCut.value + .4 : 1e5;
   if ($('gattr')) $('gattr').style.display = on ? 'block' : 'none';
 }
@@ -3882,7 +3884,7 @@ function loop() {
     drawMap(cv, c.x, c.z, Math.max(mpp, 2000 / cv.height), 0, true);
   }
 }
-// initGoogle(); // 실사 데이터는 근접 화질 문제로 비활성
+initGoogle(); // 실사 모드: 11m 위 건물은 Google Photorealistic 3D Tiles(Cesium ion), 아래는 자체 거리 모델. 히어로 건물 영역은 제외. G 키로 전환
 loop();
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
