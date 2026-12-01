@@ -1467,7 +1467,8 @@ function initTraffic() {
       m.len = M.len; m.real = true; traffic.cars.forEach(c => { if (c.type === t) c.len = M.len; });
     });
     traffic.models = models;
-    try { usePlayerModel(models.prius); } catch (e) { console.warn('player model', e); }
+    try { usePlayerModel(models[playerCarKey] || models.prius); } catch (e) { console.warn('player model', e); }
+    try { renderCarThumbs(models); } catch (e) {}
   }).catch(e => console.warn('car models', e));
 }
 // ------------------------------------------------------------ 실제 차량 3D 모델 (models/*.glb) 정규화: 길이·전방(+Z)·지면 맞춤 + 재질별 병합
@@ -1546,6 +1547,7 @@ function usePlayerModel(M) {
   if (!M || !car.model) return;
   const holder = new THREE.Group();
   for (const pt of M.parts) { const o = new THREE.Mesh(pt.geo, pt.mat); o.castShadow = true; holder.add(o); }
+  if (car.realModel) { car.remove(car.realModel); }
   car.model.visible = false; car.add(holder); car.realModel = holder; car.fw = null;
   car.children.forEach(ch => { if (ch.geometry?.type === 'PlaneGeometry' && ch.geometry.parameters.width < 1) ch.visible = false; });
 }
@@ -3653,7 +3655,9 @@ addEventListener('keydown', e => {
   const k = keyOf(e);
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   keys[k] = true;
+  if (fly.on) { if (k === 'enter') flyToDrive(); return; }
   if (!state.driving) return;
+  if (k === 'v' && !state.menu && !state.map && !state.panel) { startFly(new THREE.Vector3(state.x, 0, state.z)); return; }
   if (k === 'escape') { if (state.panel) closePanel(); else if (state.map) toggleMap(false); else toggleMenu(); }
   if (state.menu) return;
   if (k === 'c') state.cam = (state.cam + 1) % 3;
@@ -3684,7 +3688,7 @@ function checkReady() {
   if (!ready) setLoad(p, `PLATEAU 3D 건물 ${colliders.length.toLocaleString()} 블록 · 도로·신호·가로수 ${world.ready ? '완료' : '생성 중'}`);
   if (!ready && world.ready && colliders.length > 150) {
     ready = true; setLoad(1, '준비 완료 — 3D都市モデル by PLATEAU');
-    $('btnStart').disabled = false;
+    $('btnStart').disabled = false; if ($('btnFly')) $('btnFly').disabled = false;
   }
 }
 
@@ -3716,6 +3720,108 @@ function roadSnap(x0, z0) { // 가장 가까운 차도 위 차선(좌측통행)�
       if (d < bd) { bd = d; const L = Math.sqrt(L2), ux = dx / L, uz = dz / L, off = w.r.o ? 0 : w.r.hw * .42; best = { x: px + uz * off, z: pz - ux * off, h: Math.atan2(ux, uz) }; } } }
   return best;
 }
+// ── 조작 모드: ① 운전 중 마우스 드래그로 차 주변 360° 둘러보기(휠: 거리) ② 항공뷰 자유 탐색(드래그 이동·우클릭/Shift 드래그 회전·휠 확대) ③ 시작 화면 차량 선택
+const orbit = { yaw: 0, pitch: 0, zoom: 1, drag: false, idle: 9, lx: 0, ly: 0, btn: 0 };
+const fly = { on: false, tx: 0, tz: 0, dist: 520, yaw: .6, pitch: .95, drag: false, btn: 0, lx: 0, ly: 0, pinch: 0, vel: [0, 0] };
+let playerCarKey = (() => { try { return localStorage.getItem('cc_car') || 'prius'; } catch (e) { return 'prius'; } })();
+const CAR_CHOICES = [['prius', 'PRIUS', '프리우스 · ハイブリッド'], ['taxi', 'JPN TAXI', '재팬 택시 · タクシー'], ['crown', 'CROWN', '크라운 · セダン'], ['kei', 'KEI CAR', '경차 · 軽自動車'], ['van', 'VAN', '밴 · ワンボックス']];
+{ const cv = renderer.domElement; cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerdown', e => {
+    if (fly.on) { fly.drag = true; fly.btn = (e.button === 2 || e.shiftKey) ? 2 : 0; fly.lx = e.clientX; fly.ly = e.clientY; cv.setPointerCapture(e.pointerId); return; }
+    if (!state.driving || state.menu || state.map || state.panel) return;
+    orbit.drag = true; orbit.lx = e.clientX; orbit.ly = e.clientY; orbit.idle = 0; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', e => {
+    if (fly.on && fly.drag) { const dx = e.clientX - fly.lx, dy = e.clientY - fly.ly; fly.lx = e.clientX; fly.ly = e.clientY;
+      if (fly.btn === 2) { fly.yaw -= dx * .005; fly.pitch = THREE.MathUtils.clamp(fly.pitch + dy * .004, .18, 1.5); }
+      else { const k = fly.dist * 1.15 / innerHeight, cy = Math.cos(fly.yaw), sy = Math.sin(fly.yaw); // 화면 기준 이동(지면 위 평행이동)
+        const mx = (-dx * cy + dy * sy / Math.max(.35, Math.sin(fly.pitch))) * k, mz = (dx * sy + dy * cy / Math.max(.35, Math.sin(fly.pitch))) * k; fly.tx += mx; fly.tz += mz; fly.vel = [mx, mz]; }
+      return; }
+    if (!orbit.drag) return; const dx = e.clientX - orbit.lx, dy = e.clientY - orbit.ly; orbit.lx = e.clientX; orbit.ly = e.clientY;
+    orbit.yaw -= dx * .006; orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * .004, -.22, 1.1); orbit.idle = 0; });
+  const up = e => { if (fly.drag) { fly.drag = false; } if (orbit.drag) { orbit.drag = false; cv.style.cursor = ''; } try { cv.releasePointerCapture(e.pointerId); } catch (_) {} };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => { if (fly.on) { e.preventDefault(); fly.dist = THREE.MathUtils.clamp(fly.dist * Math.exp(e.deltaY * .0012), 25, 2200); return; }
+    if (state.driving && !state.menu && !state.map) { e.preventDefault(); orbit.zoom = THREE.MathUtils.clamp(orbit.zoom * Math.exp(e.deltaY * .001), .55, 3.2); orbit.idle = 0; } }, { passive: false });
+  // 터치: 한 손가락 이동, 두 손가락 핀치 확대
+  const T = new Map(); cv.addEventListener('touchstart', e => { for (const t of e.changedTouches) T.set(t.identifier, [t.clientX, t.clientY]); if (T.size === 2) { const [a, b] = [...T.values()]; fly.pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } }, { passive: true });
+  cv.addEventListener('touchmove', e => { if (!fly.on || T.size !== 2) { for (const t of e.changedTouches) T.set(t.identifier, [t.clientX, t.clientY]); return; } for (const t of e.changedTouches) T.set(t.identifier, [t.clientX, t.clientY]); const [a, b] = [...T.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (fly.pinch) fly.dist = THREE.MathUtils.clamp(fly.dist * fly.pinch / d, 25, 2200); fly.pinch = d; }, { passive: true });
+  cv.addEventListener('touchend', e => { for (const t of e.changedTouches) T.delete(t.identifier); fly.pinch = 0; }, { passive: true });
+}
+// 운전 카메라에 둘러보기 각도 적용 (updateCamera 끝에서 호출)
+function applyOrbit(dt, base) {
+  if (!orbit.drag) orbit.idle += dt;
+  const back = orbit.idle > 3 && Math.abs(state.speed) > 1.5; // 손 뗀 뒤 3초 + 주행 중이면 천천히 뒤로 복귀
+  if (back) { const k = 1 - Math.exp(-dt * 1.6); orbit.yaw -= Math.atan2(Math.sin(orbit.yaw), Math.cos(orbit.yaw)) * k; orbit.pitch -= orbit.pitch * k; }
+  const active = Math.abs(Math.atan2(Math.sin(orbit.yaw), Math.cos(orbit.yaw))) > .01 || Math.abs(orbit.pitch) > .01 || Math.abs(orbit.zoom - 1) > .01;
+  if (!active) return;
+  if (state.cam === 1) { // 운전석: 고개 돌리기
+    const az = state.heading + orbit.yaw, el = -.03 - orbit.pitch * .6, d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    camera.lookAt(camera.position.clone().add(d)); return; }
+  const tgt = base.clone().add(new THREE.Vector3(0, 1.25, 0)), dist = (state.cam === 2 ? 40 : 6.4 + Math.abs(state.speed) * .06) * orbit.zoom;
+  const az = state.heading + Math.PI + orbit.yaw, el = (state.cam === 2 ? .85 : .2) + orbit.pitch;
+  const want = tgt.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el) * dist, Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist));
+  const h = castHit(tgt, want.clone().sub(tgt).normalize(), dist); if (h) want.copy(tgt).addScaledVector(want.clone().sub(tgt).normalize(), Math.max(1.5, h.distance - .6));
+  camPos.lerp(want, orbit.drag ? 1 : 1 - Math.pow(.002, dt)); camera.position.copy(camPos); camLook.copy(tgt); camera.lookAt(tgt);
+}
+// 항공뷰
+function updateFly(dt) {
+  if (!fly.drag) { fly.tx += fly.vel[0] * .9; fly.tz += fly.vel[1] * .9; fly.vel = [fly.vel[0] * Math.pow(.02, dt), fly.vel[1] * Math.pow(.02, dt)]; }
+  const sp = fly.dist * dt * .9, cy = Math.cos(fly.yaw), sy = Math.sin(fly.yaw); // 키보드: WASD/화살표 이동, Q/E 회전, R/F 높이
+  if (keys.w || keys.arrowup) { fly.tx -= sy * sp; fly.tz -= cy * sp; } if (keys.s || keys.arrowdown) { fly.tx += sy * sp; fly.tz += cy * sp; }
+  if (keys.a || keys.arrowleft) { fly.tx -= cy * sp; fly.tz += sy * sp; } if (keys.d || keys.arrowright) { fly.tx += cy * sp; fly.tz -= sy * sp; }
+  if (keys.q) fly.yaw += dt * .9; if (keys.e) fly.yaw -= dt * .9; if (keys.r) fly.dist = Math.max(25, fly.dist * Math.pow(.4, dt)); if (keys.f) fly.dist = Math.min(2200, fly.dist * Math.pow(2.5, dt));
+  const a = geo(BOUNDS.s, BOUNDS.w), b = geo(BOUNDS.n, BOUNDS.e); fly.tx = THREE.MathUtils.clamp(fly.tx, Math.min(a.x, b.x), Math.max(a.x, b.x)); fly.tz = THREE.MathUtils.clamp(fly.tz, Math.min(a.z, b.z), Math.max(a.z, b.z));
+  const tgt = new THREE.Vector3(fly.tx, groundY + 2, fly.tz), cp = Math.cos(fly.pitch);
+  const want = tgt.clone().add(new THREE.Vector3(sy * cp * fly.dist, Math.sin(fly.pitch) * fly.dist, cy * cp * fly.dist));
+  camera.position.lerp(want, 1 - Math.pow(.0001, dt)); camera.lookAt(tgt); camera.fov = THREE.MathUtils.lerp(camera.fov, 50, .1); camera.updateProjectionMatrix();
+  state.x = fly.tx; state.z = fly.tz;
+  if (frame % 10 === 0) { const ll = toLatLon(tgt); const area = AREAS.find(q => q.test(ll.lon)); if (area && $('area').dataset.a !== area.en) { $('area').dataset.a = area.en; $('area').querySelector('.en').textContent = area.en; $('area').querySelector('.ja').textContent = area.ja; } }
+  if (frame % 3 === 0) drawMap($('miniC'), fly.tx, fly.tz, 1.6 + fly.dist / 260, 0, false);
+}
+function startFly(from) {
+  initAudio && initAudio(); calibrateGround();
+  const c = from || geo(33.5905, 130.4040); fly.tx = c.x; fly.tz = c.z; fly.dist = from ? 180 : 620; fly.pitch = from ? .75 : .95; fly.yaw = from ? state.heading + Math.PI : .6; fly.vel = [0, 0];
+  fly.on = true; state.driving = false; car.visible = !!from; document.body.classList.add('flymode');
+  $('title').style.opacity = 0; setTimeout(() => $('title').classList.add('hidden'), 900); $('credit').classList.add('hidden'); $('hud').classList.add('on'); $('flybar').style.display = 'flex';
+  if (audio && audio.ctx && audio.ctx.state === 'running') try { audio.ctx.suspend(); } catch (e) {}
+}
+function flyToDrive() {
+  const p = roadSnap(fly.tx, fly.tz) || { x: fly.tx, z: fly.tz, h: fly.yaw + Math.PI }; fly.on = false; document.body.classList.remove('flymode'); $('flybar').style.display = 'none';
+  state.x = p.x; state.z = p.z; state.heading = p.h; state.speed = 0; state.driving = true; state.lastSafe = { x: p.x, z: p.z, h: p.h }; car.visible = true;
+  if (audio && audio.ctx) try { audio.ctx.resume(); } catch (e) {}
+  startT = 0; camPos.copy(camera.position); orbit.yaw = 0; orbit.pitch = 0;
+}
+// UI: 시작 화면 차량 선택 + 항공뷰 버튼, 항공뷰 하단 안내 바
+{ const st = document.createElement('style'); st.textContent = `
+#carpick{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;max-width:620px}
+#carpick .cc{width:112px;padding:8px 8px 10px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(10,12,16,.45);color:#f3f1ec;cursor:pointer;text-align:center;font:600 11px Pretendard,sans-serif;transition:.15s}
+#carpick .cc:hover{border-color:rgba(255,255,255,.5)}#carpick .cc.on{border-color:#ff6a2b;background:rgba(255,106,43,.16)}
+#carpick .cc img{width:96px;height:56px;object-fit:contain;display:block;margin:0 auto 6px}#carpick .cc b{display:block;font:700 12px Archivo,sans-serif;letter-spacing:.06em}#carpick .cc span{opacity:.65;font-weight:500;font-size:10px}
+#carlbl{font:600 11px Pretendard,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.6);text-align:right}
+#flybar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:45;display:none;gap:14px;align-items:center;padding:10px 14px 10px 18px;border-radius:12px;background:rgba(11,13,16,.72);backdrop-filter:blur(8px);color:#f3f1ec;font:500 12px Pretendard,sans-serif}
+#flybar b{font-weight:700;color:#ff8a55}#flybar button{border:0;border-radius:8px;padding:9px 14px;font:700 12px Pretendard,sans-serif;cursor:pointer;background:#ff6a2b;color:#fff}
+body.flymode #speedo,body.flymode #hint,body.flymode #navarrow,body.flymode #prompt{display:none!important}`; document.head.appendChild(st);
+  const cta = document.querySelector('#title .cta');
+  if (cta) { const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:8px;justify-items:end';
+    box.innerHTML = '<div id="carlbl">SELECT YOUR CAR · 차량 선택</div><div id="carpick"></div>'; cta.parentNode.insertBefore(box, cta);
+    const pick = box.querySelector('#carpick');
+    for (const [k, en, ko] of CAR_CHOICES) { const d = document.createElement('div'); d.className = 'cc' + (k === playerCarKey ? ' on' : ''); d.dataset.k = k; d.innerHTML = `<img alt=""><b>${en}</b><span>${ko}</span>`; d.onclick = () => selectCar(k); pick.appendChild(d); }
+    const fb = document.createElement('button'); fb.className = 'btn'; fb.id = 'btnFly'; fb.textContent = '항공뷰로 둘러보기'; fb.disabled = true; cta.insertBefore(fb, $('btnStart')); fb.onclick = () => startFly(); }
+  { const kk = document.querySelector('#title .keys'); if (kk) kk.insertAdjacentHTML('beforeend', '<b>DRAG</b><span>마우스 드래그 · 차 주변 360° 둘러보기</span><b>V</b><span>항공뷰 전환</span>'); }
+  const bar = document.createElement('div'); bar.id = 'flybar'; bar.innerHTML = '<span><b>드래그</b> 이동 · <b>우클릭/Shift 드래그</b> 회전·기울기 · <b>휠</b> 확대 · <b>WASD</b> 이동 · <b>Q/E</b> 회전</span><button id="btnFlyDrive">여기서 운전하기</button>'; document.body.appendChild(bar);
+  bar.querySelector('#btnFlyDrive').onclick = flyToDrive;
+}
+function selectCar(k) { playerCarKey = k; try { localStorage.setItem('cc_car', k); } catch (e) {} document.querySelectorAll('#carpick .cc').forEach(d => d.classList.toggle('on', d.dataset.k === k)); if (traffic.models && traffic.models[k]) usePlayerModel(traffic.models[k]); }
+// 차량 미리보기 썸네일(실제 모델을 별도 렌더러로 1회 렌더)
+function renderCarThumbs(models) { try {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(192, 112); r.outputColorSpace = THREE.SRGBColorSpace;
+  const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(3, 5, 4); sc.add(dl);
+  const cam = new THREE.PerspectiveCamera(30, 192 / 112, .1, 100);
+  for (const [k] of CAR_CHOICES) { const M = models[k]; const img = document.querySelector(`#carpick .cc[data-k="${k}"] img`); if (!M || !img) continue;
+    const g = new THREE.Group(); for (const pt of M.parts) g.add(new THREE.Mesh(pt.geo, pt.mat)); sc.add(g);
+    const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()), L = bb.getSize(new THREE.Vector3()).length();
+    cam.position.set(c.x + L * .62, c.y + L * .28, c.z + L * .72); cam.lookAt(c); r.render(sc, cam); img.src = r.domElement.toDataURL(); sc.remove(g); }
+  r.dispose(); r.forceContextLoss && r.forceContextLoss(); } catch (e) { console.warn('thumbs', e); } }
 function resetCar() {
   const s = roadSnap(state.x, state.z) || state.lastSafe || findSpawn(33.5899, 130.3994);
   fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h ?? state.heading; state.speed = 0; });
@@ -4009,6 +4115,7 @@ function updateCamera(dt) {
   if (shake > 0) { camera.position.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0)); shake = Math.max(0, shake - dt * 2); }
   camera.lookAt(camLook);
   camera.fov = THREE.MathUtils.lerp(camera.fov, state.cam === 1 ? 70 : 58 + Math.abs(state.speed) * .35, .05); camera.updateProjectionMatrix();
+  applyOrbit(dt, base);
 }
 
 // ------------------------------------------------------------ loop
@@ -4019,7 +4126,8 @@ function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), .05);
   frame++;
-  if (!state.driving) { titleCamera(dt); checkReady(); calibrateGround(); }
+  if (fly.on) { updateFly(dt); }
+  else if (!state.driving) { titleCamera(dt); checkReady(); calibrateGround(); }
   else { updateCar(dt); updateCamera(dt); if (!state.menu) log.time += dt; if (frame % 120 === 0) saveLog(); }
   // sun follows
   const focus = state.driving ? car.position : camera.position;
