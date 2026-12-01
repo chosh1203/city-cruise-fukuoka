@@ -667,7 +667,7 @@ function settleTiles(maxN) {
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
 const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아니어서 외곽선 판정은 쓰지 않고 gml_id로 숨긴다)
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = ['bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+const HERO_GML = ['bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
@@ -2133,6 +2133,7 @@ async function buildShopSigns() {
   let placed = 0; const SF = [];
   for (const [name, ty, x, z, brand, isWay, qid] of D) {
     if (!name || name.length > 22) continue;
+    if (x > -1224 && x < -1134 && z > -264 && z < -30) continue; // 博多口 광장: 지하(B1) 상점 POI·2006년 구 교번 좌표 — 지상 시설물은 buildHakataPlaza에서 실측 배치
     let st = null, label = name;
     for (const [re, s] of BRAND) if (re.test(name) || re.test(brand)) { st = s; if (s.label) label = s.label; break; }
     if (!st) { const arr = TYPE_STYLE[ty] || TYPE_STYLE.default; st = arr[(R() * arr.length) | 0]; }
@@ -2154,6 +2155,7 @@ async function buildShopSigns() {
   try { buildKitteHero(); } catch (e) { console.warn('kitteHero', e); }
   try { buildAsahiBldg(); } catch (e) { console.warn('asahi', e); }
   try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
+  try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
@@ -2204,6 +2206,209 @@ async function buildShopSigns() {
   console.log('shop signs', placed, 'atlases', atlases.length, 'fascia', Object.fromEntries(Object.entries(fasciaQuads).map(([k, v]) => [k, v.length])), 'logos', Object.keys(logos).filter(k => logos[k]).join(','), 'brandLogos', Object.values(brandImg).filter(Boolean).length + '/' + needQ.length, 'dept', Object.keys(deptImg).filter(k => deptImg[k]).join(','));
 }
 
+// ------------------------------------------------------------ 博多口 駅前広場: 실제 시설물 (임의 상가 대신)
+//  위치·외곽선: OSM way 폴리곤(2025 OSM) / 높이: PLATEAU 2024 LOD1·2 실측 최고점 − 지반
+//  형태·문구: Commons 사진 판독
+//   · 지하철 출입구 유리 파빌리온(옥상 녹화, 둘레 경사 유리) — 'Hakata Exit Station Square N from the pedestrian deck of Kitte Hakata 20230725'
+//   · 西13 흰 포털형 출입구 + 파란 '地下鉄 Subway' 사인 — 'Hakata Subway Entrance 201103', 'West 13 entrance of Hakata Station (Fukuoka Municipal Subway)'
+//   · 택시·버스 승강장 흰 캐노피(가는 원기둥, 천창 띠) — '…the taxi stand … 20230801', 'Hakata-station-bus-stop-a'
+//   · 博多駅前警部交番(짙은 회색 패널, ★POLICE) — 'Hakata-ekimae keibu-kōban the NE/NW corner … 20230725'
+//   · 博多駅地下駐輪場 출입구(OSM amenity=bicycle_parking, 710대) 유리 파빌리온 + 자전거 안내 기둥
+//  출입구 방향 = OSM railway=subway_entrance 노드가 놓인 변 (西13 남향은 사진과 일치 확인)
+const FSUB_LOGO = 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Fukuoka_City_Subway_Logo.svg/960px-Fukuoka_City_Subway_Logo.svg.png';
+function buildHakataPlaza() {
+  const grp = new THREE.Group(); grp.name = 'HAKATA_PLAZA'; const G0 = groundY; const night = [];
+  const M = {}; const mat = (k, o) => M[k] || (M[k] = new THREE.MeshStandardMaterial(o));
+  const mWhite = mat('w', { color: 0xf1f1ee, roughness: .55, metalness: .05 });
+  const mSilver = mat('s', { color: 0xc9cdd0, roughness: .35, metalness: .7 });
+  const mConc = mat('c', { color: 0xa9a8a2, roughness: .9 });
+  const mGlass = mat('g', { color: 0x58716f, roughness: .04, metalness: .55, transparent: true, opacity: .5, side: THREE.DoubleSide, depthWrite: false });
+  const mRoofGl = mat('rg', { color: 0x9fb9b6, roughness: .08, metalness: .45, transparent: true, opacity: .7, side: THREE.DoubleSide });
+  const mGreen = mat('gr', { color: 0x4f6b34, roughness: 1 });
+  const mDark = mat('d', { color: 0x1c1e21, roughness: .9 });
+  const mStep = mat('st', { color: 0x5e6064, roughness: .85 });
+  const mLight = mat('l', { color: 0xffffff, emissive: 0xfff3dc, emissiveIntensity: 0, roughness: .4 }); night.push(mLight);
+  const add = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
+  const box = (w, h, d, m, x, y, z, ry = 0) => add(new THREE.BoxGeometry(w, h, d), m, x, y, z, ry);
+  // 선분 a→b 위에 두께 t, 높이 y0~y1 판
+  const slab = (a, b, y0, y1, t, m, off = 0, N = null) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < .05) return; const nx = N ? N[0] : dz / L, nz = N ? N[1] : -dx / L;
+    return box(L, y1 - y0, t, m, (a[0] + b[0]) / 2 + nx * off, G0 + (y0 + y1) / 2, (a[1] + b[1]) / 2 + nz * off, Math.atan2(-dz, dx)); };
+  const clean = P => { const Q = []; for (let i = 0; i < P.length; i++) { const a = P[(i + P.length - 1) % P.length], b = P[i], c = P[(i + 1) % P.length];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .3) continue; const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (Math.abs(cr) < .25 * Math.hypot(b[0] - a[0], b[1] - a[1])) continue; Q.push(b); } return Q; };
+  const inset = (P, d) => { const s = fkPolyOrient(P), n = P.length, L = [];
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l, nx = -tz * s, nz = tx * s; L.push([a[0] + nx * d, a[1] + nz * d, tx, tz]); }
+    return L.map((l, i) => { const p = L[(i + n - 1) % n]; const den = p[2] * l[3] - p[3] * l[2]; if (Math.abs(den) < 1e-6) return [l[0], l[1]]; const t = ((l[0] - p[0]) * l[3] - (l[1] - p[1]) * l[2]) / den; return [p[0] + p[2] * t, p[1] + p[3] * t]; }); };
+  const flat = (P, y, m, th = 0) => { const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))); const g = th ? new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false }) : new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return add(g, m, 0, G0 + y, 0); };
+  const outN = (P, i) => { const s = fkPolyOrient(P), a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; return [tz * s, -tx * s, tx, tz, l]; };
+  // 3D 글자 (캔버스 → 윤곽 압출)
+  const JF = '"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+  const txt3 = (text, col, h, x, y, z, nx, nz, o = {}) => { const fpx = 120, c = document.createElement('canvas'), g = c.getContext('2d'); const font = `${o.w || 800} ${fpx}px ${o.font || JF}`; g.font = font;
+    c.width = Math.ceil(g.measureText(text).width) + 30; c.height = Math.ceil(fpx * 1.3); g.font = font; g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(text, 15, c.height / 2);
+    const m = logo3D(c, { h: h * 1.3, depth: o.d || .05, res: o.res || 90, dayEI: o.dayEI ?? .15, side: o.side }); if (!m) return null; if (o.maxW && m.userData.w > o.maxW) m.scale.setScalar(o.maxW / m.userData.w);
+    return mountLogo(m, x, G0 + y, z, nx, nz); };
+  // 입구 번호 노란 배지 (西13 등)
+  const badge = (no, x, y, z, nx, nz) => { box(.62, .5, .04, mat('yb', { color: 0xf3c614, roughness: .5 }), x - nx * .01, G0 + y, z - nz * .01, Math.atan2(nx, nz)); txt3('西' + no, '#222', .2, x + nx * .03, y + .06, z + nz * .03, nx, nz, { d: .02, res: 60 }); txt3('West ' + no, '#222', .08, x + nx * .03, y - .15, z + nz * .03, nx, nz, { d: .015, res: 50, w: 700 }); };
+  const subImg = new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = FSUB_LOGO; });
+  const subLogo = (h, x, y, z, nx, nz, tint) => subImg.then(im => { if (!im) return; const m = logo3D(im, { h, depth: .04, tint, dayEI: .2 }); mountLogo(m, x, G0 + y, z, nx, nz); });
+  // 출입구 사인 띠: [시영지하철 로고] 地下鉄 博多駅 Subway Hakata Station [西NN]
+  const entranceBand = (a0, b0, y, no, onx, onz) => { let a = a0, b = b0; if ((b[0] - a[0]) * onz - (b[1] - a[1]) * onx < 0) { a = b0; b = a0; } const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), tx = dx / L, tz = dz / L, nx = -tz, nz = tx; // a→b: 바깥에서 볼 때 왼→오
+    slab(a, b, y - .32, y + .32, .12, mat('band', { color: 0xfbfbf9, roughness: .5, emissive: 0xffffff, emissiveIntensity: 0 }), -.06, [nx, nz]); if (!night.includes(M.band)) night.push(M.band);
+    const cx = (a[0] + b[0]) / 2 + nx * .02, cz = (a[1] + b[1]) / 2 + nz * .02;
+    const ww = Math.min(L - .5, 3.6); subLogo(.3, cx - tx * ww * .44, y, cz - tz * ww * .44, nx, nz, '#e8601c');
+    txt3('地下鉄 博多駅', '#1a1a1a', .2, cx - tx * ww * .08, y + .06, cz - tz * ww * .08, nx, nz, { maxW: ww * .5, d: .02 });
+    txt3('Subway Hakata Station', '#1a1a1a', .085, cx - tx * ww * .08, y - .17, cz - tz * ww * .08, nx, nz, { maxW: ww * .5, d: .015, w: 600 });
+    badge(no, cx + tx * ww * .4, y, cz + tz * ww * .4, nx, nz); };
+  // 계단(입구에서 지하로): 입구 변 중점에서 안쪽으로 내려감
+  const stairsDown = (P, ei, w, len) => { const [nx, nz, tx, tz] = outN(P, ei), a = P[ei], b = P[(ei + 1) % P.length], cx = (a[0] + b[0]) / 2 - nx * .6, cz = (a[1] + b[1]) / 2 - nz * .6, n = 14;
+    { const ry = Math.atan2(nx, nz); box(w, .02, len, mDark, cx - nx * len / 2, G0 + .262, cz - nz * len / 2, ry); // 지하로 내려가는 계단실(어두운 바닥)
+      for (let k = 0; k < n; k++) { const t = len * (1 - Math.pow(1 - k / n, 1.6)); box(w, .012, .05, mStep, cx - nx * t, G0 + .275, cz - nz * t, ry); } // 단 코(멀어질수록 촘촘 → 내려가는 원근)
+      for (const sd of [-1, 1]) { const ox = tx * sd * (w / 2 - .08), oz = tz * sd * (w / 2 - .08); box(.05, .05, len, mSilver, cx - nx * len / 2 + ox, G0 + 1.1, cz - nz * len / 2 + oz, ry); box(.05, .85, .05, mSilver, cx + ox, G0 + .67, cz + oz, ry); } } // 난간
+    for (let k = 0; k < n; k++) { const t = (k + .5) / n * len, y = -(k + 1) * len / n * .55; box(w, .18, len / n + .02, mStep, cx - nx * t, G0 + y + .09, cz - nz * t, Math.atan2(nx, nz)); }
+    box(w + .3, 3.2, .1, mDark, cx - nx * (len + .3), G0 - len * .55 + .2, cz - nz * (len + .3), Math.atan2(nx, nz)); // 계단 끝 어두운 지하
+    box(w, .06, len, mDark, cx - nx * len / 2, G0 + .04 - 2.9, cz - nz * len / 2, Math.atan2(nx, nz)); };
+  // ── 유리 파빌리온: 둘레 유리벽 + 은색 멀리언, 지붕 둘레 경사 유리 + 콘크리트 화단 턱 + 잔디(녹화)
+  const glassPav = (P0, h, o = {}) => { const P = clean(P0), s = fkPolyOrient(P);
+    flat(P, 0, mConc, .25);
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], [nx, nz, tx, tz, L] = outN(P, i);
+      const open = o.open === i; const yTop = h - .75;
+      const N = [nx, nz];
+      if (!open) { slab(a, b, .25, yTop, .03, mGlass, 0, N); const n = Math.max(1, Math.round(L / 1.5)); for (let k = 0; k <= n; k++) { const t = k / n * L; box(.07, yTop - .25, .09, mSilver, a[0] + tx * t, G0 + (yTop + .25) / 2, a[1] + tz * t, Math.atan2(nx, nz)); }
+        slab(a, b, .25, .32, .1, mSilver, 0, N); }
+      slab(a, b, yTop, h - .45, .14, mSilver, 0, N); // 지붕 테두리(은색 프레임)
+      if (open) { // 개구부: 흰 헤더 사인 + 측면 기둥 + 계단
+        if (o.no) entranceBand([a[0] + nx * .08, a[1] + nz * .08], [b[0] + nx * .08, b[1] + nz * .08], yTop - .4, o.no, nx, nz);
+        stairsDown(P, i, Math.min(L - .8, 2.6), Math.min(8, o.depth || 6)); }
+    }
+    const minE = Math.min(...P.map((a, i) => { const b = P[(i + 1) % P.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }));
+    const gi = Math.min(1.3, minE * .3);
+    if (o.green !== false && minE > 2.6) { const P1 = inset(P, gi), P2 = inset(P, gi + .22);
+      // 둘레 경사 유리(바깥 낮고 안쪽 높게)
+      const rp = [], ri = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], c = P1[(i + 1) % P.length], d = P1[i]; const v0 = rp.length / 3; rp.push(a[0], G0 + h - .45, a[1], b[0], G0 + h - .45, b[1], c[0], G0 + h, c[1], d[0], G0 + h, d[1]); ri.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.setIndex(ri); rg.computeVertexNormals(); add(rg, mRoofGl, 0, 0, 0);
+      for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], c = P1[(i + 1) % P.length], d = P1[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 1.5));
+        for (let k = 0; k <= n; k++) { const t = k / n; const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], q = [d[0] + (c[0] - d[0]) * t, d[1] + (c[1] - d[1]) * t]; const dl = Math.hypot(q[0] - p[0], q[1] - p[1]);
+          const m = box(.05, .05, Math.hypot(dl, .45), mSilver, (p[0] + q[0]) / 2, G0 + h - .22, (p[1] + q[1]) / 2, Math.atan2(q[0] - p[0], q[1] - p[1])); m.rotateX(Math.atan2(.45, dl)); } }
+      for (let i = 0; i < P1.length; i++) slab(P1[i], P1[(i + 1) % P1.length], h - .55, h + .12, .2, mConc, -.1, outN(P1, i)); // 화단 턱
+      flat(P2, h - .1, mGreen);
+      // 녹화 식재 질감: 낮은 덤불 덩어리
+      const bb = new THREE.Box2(); P2.forEach(([x, z]) => bb.expandByPoint(new THREE.Vector2(x, z))); const R = rng(Math.round(P[0][0] * 7));
+      const tufts = new THREE.IcosahedronGeometry(.28, 0); for (let k = 0; k < 60; k++) { const x = bb.min.x + R() * (bb.max.x - bb.min.x), z = bb.min.y + R() * (bb.max.y - bb.min.y); if (!pointInRing(x, z, P2)) continue; const t = add(tufts, mat('tf', { color: 0x5d7a3a, roughness: 1, flatShading: true }), x, G0 + h - .05, z); t.scale.set(1 + R(), .45, 1 + R()); }
+    } else { flat(P, h - .45, mRoofGl, .1); flat(inset(P, .12), h - .3, mSilver); }
+    // 내부 조명(야간)
+    { let cx = 0, cz = 0; P.forEach(p => { cx += p[0]; cz += p[1]; }); cx /= P.length; cz /= P.length; box(1.2, .05, .3, mLight, cx, G0 + h - .8, cz); }
+    collide(P, h);
+  };
+  // 충돌(차가 통과하지 않게)
+  const collide = (P, h) => { const c = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); c.position.y = G0; grp.add(c); try { c.geometry.computeBoundsTree(); } catch (e) {} colliders.push(c); };
+  // ── 흰 포털형 지하철 출입구(西13): 두꺼운 흰 측벽 + 평지붕 + 한쪽 유리 측창 + 정면 사인 띠 + 파란 지하철 사인 기둥
+  const portal = (P0, h, ei, no, glassSide) => { const P = clean(P0); const [nx, nz, tx, tz, L] = outN(P, ei), A = P[ei], B = P[(ei + 1) % P.length];
+    const sideA = (ei + P.length - 1) % P.length, sideB = (ei + 1) % P.length, back = (ei + 2) % P.length;
+    flat(P, 0, mConc, .22); flat(P, h - .05, mWhite, .55);                                    // 바닥 단 + 지붕 슬래브
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], [enx, enz] = outN(P, i); slab(a, b, h - .05, h + .5, .12, mWhite, .1, [enx, enz]); } // 지붕 테두리 띠
+    // 측벽: 한쪽은 흰 벽(지도 게시판), 반대쪽은 유리 패널 + 흰 테두리
+    for (const si of [sideA, sideB]) { const a = P[si], b = P[(si + 1) % P.length];
+      const [snx, snz, stx, stz, ll] = outN(P, si);
+      if (si === glassSide) { slab(a, b, .22, h - .05, .04, mGlass, -.1, [snx, snz]); const n = Math.max(1, Math.round(ll / 1.1)); for (let k = 0; k <= n; k++) box(.09, h - .3, .32, mWhite, a[0] + stx * k * ll / n - snx * .1, G0 + h / 2, a[1] + stz * k * ll / n - snz * .1, Math.atan2(snx, snz)); }
+      else slab(a, b, .22, h - .05, .55, mWhite, -.27, [snx, snz]); }
+    { const [bnx, bnz] = outN(P, back); slab(P[back], P[(back + 1) % P.length], .22, h - .05, .55, mWhite, -.27, [bnx, bnz]); }
+    // 정면 양쪽 흰 기둥(두꺼운 문틀)
+    box(.7, h, .55, mWhite, A[0] + tx * .35 - nx * .27, G0 + h / 2, A[1] + tz * .35 - nz * .27, Math.atan2(nx, nz)); box(.7, h, .55, mWhite, B[0] - tx * .35 - nx * .27, G0 + h / 2, B[1] - tz * .35 - nz * .27, Math.atan2(nx, nz));
+    entranceBand([B[0] - tx * .7 + nx * .02, B[1] - tz * .7 + nz * .02], [A[0] + tx * .7 + nx * .02, A[1] + tz * .7 + nz * .02], h - .45, no, nx, nz);
+    stairsDown(P, ei, L - 1.6, 8);
+    // 파란 '地下鉄 Subway' 사인 기둥: 정면 왼쪽 모서리 앞 (사진: 흰 기둥 + 파란 패널, 상단 시영지하철 마크)
+    const lx = B[0] + nx * .6 + tx * .2, lz = B[1] + nz * .6 + tz * .2; box(.18, 5.2, .18, mWhite, lx, G0 + 2.6, lz);
+    const pm = mat('pb', { color: 0x1d5fae, roughness: .45, emissive: 0x1d5fae, emissiveIntensity: 0 }); night.push(pm);
+    for (const sgn of [1, -1]) { const ox = nx * .12 * sgn, oz = nz * .12 * sgn; box(.95, 1.45, .06, pm, lx + ox + tx * .5, G0 + 4.3, lz + oz + tz * .5, Math.atan2(nx, nz));
+      box(.95, .45, .065, mWhite, lx + ox + tx * .5, G0 + 4.78, lz + oz + tz * .5, Math.atan2(nx, nz));
+      const fx = nx * sgn, fz = nz * sgn, px = lx + ox * 1.3 + tx * .5, pz = lz + oz * 1.3 + tz * .5;
+      subLogo(.32, px, 4.78, pz, fx, fz, '#1d5fae'); txt3('地下鉄', '#ffffff', .26, px, 4.32, pz, fx, fz, { d: .02, res: 70 }); txt3('Subway', '#ffffff', .13, px, 3.92, pz, fx, fz, { d: .015, res: 60, w: 700 }); }
+    collide(P, h);
+  };
+  // ── 캐노피(택시·버스 승강장, 보행 통로): 흰 평지붕 + 천창 띠 + 가는 흰 원기둥
+  const canopy = (P0, h, o = {}) => { const P = clean(P0);
+    flat(P, h - .32, mWhite, .32);
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], [nx, nz, tx, tz, L] = outN(P, i); slab(a, b, h - .5, h, .06, mWhite, .03, [nx, nz]); // 처마 띠
+      if (L > 6) { const mx = (a[0] + b[0]) / 2 - nx * 1.1, mz = (a[1] + b[1]) / 2 - nz * 1.1; if (pointInRing(mx, mz, P)) slab([a[0] + tx * .8 - nx * 1.1, a[1] + tz * .8 - nz * 1.1], [b[0] - tx * .8 - nx * 1.1, b[1] - tz * .8 - nz * 1.1], h + .005, h + .06, .9, mRoofGl, 0, [nx, nz]); } } // 천창 띠
+    const cols = [], col = new THREE.CylinderGeometry(.16, .16, h - .32, 10);
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], [nx, nz, tx, tz, L] = outN(P, i); if (L < 4) continue;
+      const n = Math.max(1, Math.round(L / (o.pitch || 7.2))); for (let k = 0; k <= n; k++) { const t = Math.min(L - .9, Math.max(.9, k / n * L)); const x = a[0] + tx * t - nx * .7, z = a[1] + tz * t - nz * .7;
+        if (!pointInRing(x, z, P) || cols.some(([u, w]) => Math.hypot(u - x, w - z) < 3.6)) continue; cols.push([x, z]); add(col, mWhite, x, G0 + (h - .32) / 2, z); } }
+    // 하부 조명
+    for (const [x, z] of cols) box(.5, .04, .5, mLight, x, G0 + h - .34, z);
+    return cols; };
+  // 승강장 안내판(남색, 캐노피 아래 매달림): 큰 문자 + 행선지
+  const stopBoard = (x, z, nx, nz, letter, line, h) => { const ry = Math.atan2(nx, nz), y = h - .75; const bm = mat('nb', { color: 0x1f2c45, roughness: .5, emissive: 0x1f2c45, emissiveIntensity: 0 }); night.push(bm);
+    box(4.6, .6, .1, bm, x, G0 + y, z, ry); const tx = nz, tz = -nx; // 바깥에서 볼 때 오른쪽 = (nz,-nx)
+    for (const s of [1, -1]) { const fx = nx * s, fz = nz * s, rx = tx * s, rz = tz * s, px = x + fx * .06, pz = z + fz * .06;
+      box(.48, .48, .02, mWhite, px - rx * 1.95, G0 + y, pz - rz * 1.95, Math.atan2(fx, fz)); txt3(letter, '#1f2c45', .36, px - rx * 1.95 + fx * .015, y + .02, pz - rz * 1.95 + fz * .015, fx, fz, { d: .02, res: 60 });
+      txt3(line, '#ffffff', .2, px + rx * .3, y, pz + rz * .3, fx, fz, { d: .02, maxW: 3.4 }); }
+    box(.05, .5, .05, mSilver, x + tz * 1.6, G0 + y + .55, z - tx * 1.6); box(.05, .5, .05, mSilver, x - tz * 1.6, G0 + y + .55, z + tx * 1.6); };
+  // 버스 정류장 표지 기둥 (니시테츠: 둥근 머리판)
+  const busPole = (x, z, nx, nz, letter) => { box(.1, 2.6, .1, mSilver, x, G0 + 1.3, z); const r = new THREE.CylinderGeometry(.34, .34, .05, 24); r.rotateX(Math.PI / 2);
+    const pm = mat('bp', { color: 0xc8102e, roughness: .5 }); add(r, pm, x, G0 + 2.75, z, Math.atan2(nx, nz)); for (const s of [1, -1]) txt3(letter, '#ffffff', .34, x + nx * .03 * s, 2.77, z + nz * .03 * s, nx * s, nz * s, { d: .015, res: 60 });
+    box(.5, .7, .04, mWhite, x, G0 + 1.85, z, Math.atan2(nx, nz)); };
+  // 벤치
+  const bench = (x, z, ry, L = 2.4) => { box(L, .08, .5, mat('wd', { color: 0x9a7a55, roughness: .8 }), x, G0 + .45, z, ry); box(.08, .45, .45, mSilver, x - Math.cos(ry) * L * .4, G0 + .22, z + Math.sin(ry) * L * .4, ry); box(.08, .45, .45, mSilver, x + Math.cos(ry) * L * .4, G0 + .22, z - Math.sin(ry) * L * .4, ry); };
+
+  // ===== 배치 (OSM 폴리곤, 높이 = PLATEAU 최고점 − 지반 1.5m) =====
+  // 북쪽 보행 캐노피 (OSM 826416678 roof, PLATEAU bldg_7aaf5144 최고 5.2m → 3.7m)
+  canopy([[-1178.8, -58.7], [-1179.1, -55.6], [-1215.4, -57.4], [-1221.2, -62.5], [-1220.5, -83.0], [-1222.7, -83.1], [-1222.6, -86.6], [-1217.9, -86.4], [-1218.6, -65.6], [-1214.2, -60.7]], 3.7);
+  // 택시 승강장·버스 A 캐노피 (OSM 737000018 roof, PLATEAU bldg_19ff4d7a 5.3m → 3.8m)
+  canopy([[-1216.5, -129.4], [-1220.3, -129.1], [-1220.0, -134.8], [-1160.1, -132.3], [-1158.5, -164.6], [-1156.1, -164.5], [-1157.4, -123.5], [-1160.5, -123.6], [-1160.5, -126.7], [-1213.4, -129.3], [-1213.4, -126.0], [-1214.9, -97.5], [-1217.9, -97.7]], 3.8);
+  // 버스 B·C 캐노피 (OSM 826402971 roof)
+  canopy([[-1150.3, -251.6], [-1152.2, -251.6], [-1150.9, -279.5], [-1149.0, -279.4]], 3.6, { pitch: 6 });
+  // 지하철 출입구 (railway=subway_entrance 노드 쪽 변이 개구부)
+  glassPav([[-1179.5, -41.9], [-1184.8, -42.1], [-1184.7, -44.7], [-1179.4, -44.5]], 5.0, { open: 1, no: '04', depth: 4 });          // 西04 (PLATEAU b3f0e5c5 6.5m)
+  glassPav([[-1214.5, -86.4], [-1222.6, -86.6], [-1222.2, -95.6], [-1214.4, -95.6]], 3.8, { open: 1, no: '01' });                     // 西01 (PLATEAU 385dbc1c 5.3m)
+  glassPav([[-1217.7, -74.3], [-1220.9, -74.3], [-1220.9, -85.8], [-1217.7, -85.8]], 4.1, { open: 0, no: '02' });                     // 西02 (PLATEAU 68d032ca, 노드 북측)
+  glassPav([[-1164.5, -94.3], [-1167.8, -94.3], [-1167.8, -105.7], [-1164.4, -105.7]], 3.2, { open: 0, no: '07' });                  // 西07 (PLATEAU 3f6ee7c1 4.6m)
+  glassPav([[-1156.4, -106.2], [-1159.1, -106.2], [-1159.1, -114.8], [-1156.4, -114.8]], 3.2, { open: 0, no: '09' });                // 西09 (PLATEAU 0f41bd4a 4.7m)
+  glassPav([[-1171.3, -133.0], [-1200.3, -134.5], [-1200.0, -140.2], [-1171.3, -139.0]], 4.4, { open: 1, no: '10', depth: 8 });      // 西10 (PLATEAU 576bfdfb 6.1m)
+  portal([[-1164.5, -165.8], [-1164.0, -177.5], [-1158.9, -177.2], [-1159.3, -165.6]], 3.7, 1, '13', 0);                             // 西13 흰 포털 (사진), 남향
+  glassPav([[-1167.8, -216.5], [-1167.1, -235.4], [-1157.5, -235.1], [-1158.1, -216.1]], 4.4, { open: 1, no: '17', depth: 8 });      // 西17 (PLATEAU 756c846d 5.9m)
+  // 博多駅地下駐輪場 출입구 (OSM 209363499 + 노드 amenity=bicycle_parking 710대, PLATEAU d1b88553 6.0m)
+  glassPav([[-1167.7, -241.9], [-1167.0, -256.5], [-1156.8, -256.0], [-1157.5, -241.4]], 4.5, { green: true });
+  { const pm = mat('bk', { color: 0x4a4f55, roughness: .6 }); const x = -1155.0, z = -243.5; box(.55, 2.3, .3, pm, x, G0 + 1.15, z, Math.PI / 2);
+    for (const s of [1, -1]) { txt3('🚲', '#ffffff', .32, x + .17 * s, 1.95, z, s, 0, { d: .015, res: 60 }); txt3('駐輪場', '#ffffff', .12, x + .17 * s, 1.5, z, s, 0, { d: .012, res: 60 }); txt3('P', '#ffffff', .2, x + .17 * s, 1.15, z, s, 0, { d: .012, res: 50 }); } }
+  // 용도 미확인 소형 구조물: 형태·높이만 PLATEAU/OSM대로, 같은 광장 디자인(유리+녹화)으로
+  glassPav([[-1171.9, -56.9], [-1172.0, -52.2], [-1177.5, -52.3], [-1177.4, -57.0]], 4.5);                                           // OSM 333961824
+  glassPav([[-1185.1, -69.4], [-1195.8, -69.8], [-1195.6, -75.8], [-1184.9, -75.4]], 4.6);                                           // OSM 826415754
+  glassPav([[-1159.5, -160.2], [-1164.3, -160.2], [-1164.3, -165.3], [-1159.5, -165.3]], 4.2, { green: false });                    // OSM 826415214 (西13 뒤 유리 박스)
+  glassPav([[-1178.6, -181.7], [-1178.2, -190.6], [-1175.2, -190.5], [-1175.0, -194.1], [-1169.9, -193.9], [-1170.1, -190.3], [-1167.9, -190.2], [-1168.1, -186.3], [-1169.9, -186.4], [-1170.2, -181.4]], 4.3, { green: false }); // OSM 209363498
+  glassPav([[-1200.7, -259.0], [-1201.1, -251.2], [-1208.8, -251.6], [-1208.4, -259.4]], 4.6);                                       // OSM 826415213
+  // 승강장 표지
+  stopBoard(-1156.9, -146, 1, 0, 'A', '博多駅前 A のりば', 3.8); busPole(-1155.3, -153.2, 1, 0, 'A'); bench(-1157.6, -150, Math.PI / 2); bench(-1157.6, -156, Math.PI / 2);
+  stopBoard(-1150.6, -258, 1, 0, 'B', '博多駅前 B のりば', 3.6); stopBoard(-1150.2, -272, 1, 0, 'C', '博多駅前 C のりば', 3.6); busPole(-1148.6, -255, 1, 0, 'B'); busPole(-1148.4, -270, 1, 0, 'C');
+  // 택시 승강장 (OSM amenity=taxi 노드 −1193,−130): 캐노피 아래 표지
+  { const bm = mat('tx', { color: 0x14325c, roughness: .5, emissive: 0x14325c, emissiveIntensity: 0 }); night.push(bm); box(3.2, .55, .1, bm, -1193, G0 + 3.1, -132.2, 0);
+    for (const s of [1, -1]) { txt3('タクシーのりば', '#ffffff', .2, -1193.4, 3.13, -132.2 + .06 * s, 0, s, { d: .02, maxW: 2.2 }); txt3('TAXI', '#f3c614', .2, -1193 + (s > 0 ? 1.2 : -1.2), 3.11, -132.2 + .06 * s, 0, s, { d: .02 }); } }
+  // ── 博多駅前警部交番 (OSM 209363501 amenity=police, PLATEAU ca23b431 6.1m → 4.6m): 짙은 회색 패널 박스, 북면 유리 + 처마, ★POLICE
+  { const P = clean([[-1187.8, -241.7], [-1186.8, -257.1], [-1184.9, -257.0], [-1184.8, -258.4], [-1174.2, -257.8], [-1174.3, -256.4], [-1170.9, -256.2], [-1171.2, -249.6], [-1171.9, -249.6], [-1172.3, -241.9], [-1172.9, -241.9], [-1173.0, -240.9]]);
+    const mP = mat('kp', { color: 0x575b60, roughness: .55, metalness: .25 }), mJ = mat('kj', { color: 0x3f4246, roughness: .7 }), h = 4.6;
+    flat(P, 0, mConc, .12); flat(P, h, mP, .1);
+    for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], [nx, nz, tx, tz, L] = outN(P, i);
+      const north = nz > .8 && L > 8; // 광장 쪽 정면
+      const N = [nx, nz];
+      if (north) { const pt = f => [a[0] + tx * L * f, a[1] + tz * L * f]; // 사진(kb1): 서측 62% 유리 전면 + 흰 처마, 벽돌 기둥, 동측은 짙은 패널(게시창)
+        slab(a, b, 3.1, h + .1, .3, mP, -.15, N); slab(a, pt(.62), .12, 3.1, .05, mGlass, -.6, N); slab(pt(.62), b, .12, 3.1, .12, mP, -.06, N); slab(a, pt(.66), 3.0, 3.22, 2.0, mWhite, .55, N);
+        slab(a, b, .12, 3.0, .1, mat('ki', { color: 0x3a3d40, roughness: .9 }), -2.4, N); // 실내 안쪽 벽
+        box(1.1, .8, .05, mat('pst', { color: 0x7fb0d8, roughness: .5, emissive: 0x7fb0d8, emissiveIntensity: .15 }), a[0] + tx * L * .8 + nx * .01, G0 + 1.6, a[1] + tz * L * .8 + nz * .01, Math.atan2(nx, nz)); // 게시창
+        const n = Math.round(L * .62 / 1.6); for (let k = 0; k <= n; k++) box(.1, 2.95, .14, mSilver, a[0] + tx * L * .62 * k / n - nx * .6, G0 + 1.55, a[1] + tz * L * .62 * k / n - nz * .6, Math.atan2(nx, nz));
+        // 벽돌 무늬 기둥(사진)
+        const bx = a[0] + tx * L * .62, bz = a[1] + tz * L * .62; box(1.0, 2.95, .4, mat('br', { color: 0x8a4b38, roughness: .9 }), bx + nx * .2, G0 + 1.55, bz + nz * .2, Math.atan2(nx, nz));
+        txt3('★ POLICE', '#ffffff', .42, a[0] + tx * L * .72 + nx * .01, 3.95, a[1] + tz * L * .72 + nz * .01, nx, nz, { d: .06, res: 80, w: 700, font: '"Helvetica Neue",Arial,sans-serif' });
+        txt3('博多駅前警部交番', '#ffffff', .2, a[0] + tx * L * .3 + nx * .32, 3.55, a[1] + tz * L * .3 + nz * .32, nx, nz, { d: .02 });
+        // 경광등(빨간 구형 램프)
+        const lm = mat('rl', { color: 0xd01010, emissive: 0xff2010, emissiveIntensity: .6 }); add(new THREE.SphereGeometry(.12, 12, 8), lm, a[0] + tx * L * .58 + nx * .45, G0 + 2.85, a[1] + tz * L * .58 + nz * .45);
+      } else { slab(a, b, .12, h, .1, mP, -.05, N); for (let y = 1.2; y < h; y += 1.15) slab(a, b, y - .015, y + .015, .02, mJ, .01, N); // 패널 줄눈
+        if (nx > .8 && L > 8) txt3('★ POLICE', '#ffffff', .5, (a[0] + b[0]) / 2 + nx * .01, 3.75, (a[1] + b[1]) / 2 + nz * .01, nx, nz, { d: .06, res: 80, w: 700, font: '"Helvetica Neue",Arial,sans-serif' });
+        if (L > 6) { const n = Math.floor(L * .4 / .12); for (let k = 0; k < 8; k++) slab([a[0] + tx * L * .55, a[1] + tz * L * .55], [a[0] + tx * L * .85, a[1] + tz * L * .85], 3.3 + k * .1, 3.33 + k * .1, .06, mJ, .06, N); } } // 루버
+    }
+    collide(P, h); }
+  grp.traverse(o => { if (o.isMesh) o.matrixAutoUpdate = true; });
+  scene.add(grp); world.heroNight = (world.heroNight || []).concat(night); world.plaza = grp;
+  console.log('hakata plaza', grp.children.length);
+}
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
 const SF_KIND = ty => /convenience|supermarket|chemist|pharmacy|variety|cosmetics|alcohol|deli|kiosk/.test(ty) ? 0
   : /pub|bar|karaoke|nightclub/.test(ty) ? 2 : /cafe|bakery|pastry|confectionery|ice_cream/.test(ty) ? 3
