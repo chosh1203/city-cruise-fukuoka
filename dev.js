@@ -3734,7 +3734,7 @@ const CAR_CHOICES = [['prius', 'PRIUS', '프리우스 · ハイブリッド'], [
     if (fly.on && fly.drag) { const dx = e.clientX - fly.lx, dy = e.clientY - fly.ly; fly.lx = e.clientX; fly.ly = e.clientY;
       if (fly.btn === 2) { fly.yaw -= dx * .005; fly.pitch = THREE.MathUtils.clamp(fly.pitch + dy * .004, .18, 1.5); }
       else { const k = fly.dist * 1.15 / innerHeight, cy = Math.cos(fly.yaw), sy = Math.sin(fly.yaw); // 화면 기준 이동(지면 위 평행이동)
-        const mx = (-dx * cy + dy * sy / Math.max(.35, Math.sin(fly.pitch))) * k, mz = (dx * sy + dy * cy / Math.max(.35, Math.sin(fly.pitch))) * k; fly.tx += mx; fly.tz += mz; fly.vel = [mx, mz]; }
+        const mx = (-dx * cy - dy * sy / Math.max(.35, Math.sin(fly.pitch))) * k, mz = (dx * sy - dy * cy / Math.max(.35, Math.sin(fly.pitch))) * k; fly.tx += mx; fly.tz += mz; fly.vel = [mx, mz]; }
       return; }
     if (!orbit.drag) return; const dx = e.clientX - orbit.lx, dy = e.clientY - orbit.ly; orbit.lx = e.clientX; orbit.ly = e.clientY;
     orbit.yaw -= dx * .006; orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + dy * .004, -.22, 1.1); orbit.idle = 0; });
@@ -3765,7 +3765,7 @@ function applyOrbit(dt, base) {
 }
 // 항공뷰
 function updateFly(dt) {
-  if (!fly.drag) { fly.tx += fly.vel[0] * .9; fly.tz += fly.vel[1] * .9; fly.vel = [fly.vel[0] * Math.pow(.02, dt), fly.vel[1] * Math.pow(.02, dt)]; }
+  if (!fly.drag) { fly.tx += fly.vel[0] * .3; fly.tz += fly.vel[1] * .3; const f = Math.pow(.0004, dt); fly.vel = [fly.vel[0] * f, fly.vel[1] * f]; } // 손 뗀 뒤 짧은 관성
   const sp = fly.dist * dt * .9, cy = Math.cos(fly.yaw), sy = Math.sin(fly.yaw); // 키보드: WASD/화살표 이동, Q/E 회전, R/F 높이
   if (keys.w || keys.arrowup) { fly.tx -= sy * sp; fly.tz -= cy * sp; } if (keys.s || keys.arrowdown) { fly.tx += sy * sp; fly.tz += cy * sp; }
   if (keys.a || keys.arrowleft) { fly.tx -= cy * sp; fly.tz += sy * sp; } if (keys.d || keys.arrowright) { fly.tx += cy * sp; fly.tz -= sy * sp; }
@@ -3801,7 +3801,7 @@ function flyToDrive() {
 #flybar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:45;display:none;gap:14px;align-items:center;padding:10px 14px 10px 18px;border-radius:12px;background:rgba(11,13,16,.72);backdrop-filter:blur(8px);color:#f3f1ec;font:500 12px Pretendard,sans-serif}
 #flybar b{font-weight:700;color:#ff8a55}#flybar button{border:0;border-radius:8px;padding:9px 14px;font:700 12px Pretendard,sans-serif;cursor:pointer;background:#ff6a2b;color:#fff}
 body.flymode #speedo,body.flymode #hint,body.flymode #navarrow,body.flymode #prompt{display:none!important}
-@media (max-height:900px){#title{padding:28px 48px 24px}#title h1{font-size:clamp(44px,min(7vw,11vh),120px)}#title p.lead{font-size:13.5px;line-height:1.5}#title .row{margin-top:12px;gap:28px}#title .keys{font-size:11px;gap:4px 10px}#carpick .cc img{height:40px}}`; document.head.appendChild(st);
+@media (max-height:900px){#title{padding:28px 48px 40px}#title h1{font-size:clamp(44px,min(7vw,11vh),120px)}#title p.lead{font-size:13.5px;line-height:1.5}#title .row{margin-top:12px;gap:28px}#title .keys{font-size:11px;gap:4px 10px}#carpick .cc img{height:40px}}`; document.head.appendChild(st);
   const cta = document.querySelector('#title .cta');
   if (cta) { const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:8px;justify-items:start;margin-top:18px';
     box.innerHTML = '<div id="carlbl">SELECT YOUR CAR · 차량 선택</div><div id="carpick"></div>'; const lt = $('loadtxt'); lt.parentNode.insertBefore(box, lt.nextSibling);
