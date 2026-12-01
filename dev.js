@@ -2152,8 +2152,8 @@ async function buildShopSigns() {
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
   //  三越: 渡辺通り 쪽 유리 커튼월 약 40m, 빨간 글자 — 'Fukuoka Mitsukoshi and Solaria Terminal Building'(2017)
   //  岩田屋: きらめき通り 쪽 캐노피 높이, 파란 IWATAYA — 'View of Iwataya at night'(2013) / ソラリアプラザ: 상부, 흰 글자 — 'Solaria Plaza the SW side from Kego Park'(2023)
-  const D3 = [{ k: 'parco', ray: [680, 42.5, -84, 1, 0], h: 3.6 }, { k: 'daimaru', ray: [565, 21, -306, -1, 0], h: 2.8, recolorFrom: .17 },
-    { k: 'mitsukoshi', at: [586, -316], y: 40, h: 3.2, crop: [.235, 1], tint: '#d3141f', dayEI: .12 }, { k: 'solaria', at: [706, -266], y: 37, h: 2.6, tint: '#ffffff', dayEI: .15 },
+  const D3 = [{ k: 'parco', ray: [680, 42.5, -84, 1, 0], h: 3.6 }, { k: 'daimaru', ray: [565, 21, -306, -1, 0], h: 3.2, recolorFrom: .17 },
+    { k: 'mitsukoshi', at: [586, -316], y: 40, h: 4.2, crop: [.235, 1], tint: '#d3141f', dayEI: .12 }, { k: 'solaria', at: [706, -266], y: 37, h: 2.6, tint: '#ffffff', dayEI: .15 },
     { k: 'iwataya', at: [840, -291], y: 8.6, h: 1.9, hero: true, dayEI: .25 }, { k: 'iwataya', at: [814, -232], y: 8.6, h: 1.9, hero: true, dayEI: .25 }];
   { const p = POIS.find(q => q.id === 'riverain'); if (p) D3.push({ k: 'riverain', at: [p.pos.x, p.pos.z], y: 12, h: 2.0 }); }
   const whenTenjin = fn => { let n = 0; const t = () => world.tenjinHero ? fn(world.tenjinHero) : (++n < 120 ? setTimeout(t, 500) : 0); t(); };
@@ -2413,7 +2413,7 @@ function buildCanalCity() {
           const d = p1.clone().sub(p0), m = mk(new THREE.CylinderGeometry(.22, .3, d.length(), 8), sm, 0, 0, 0); m.position.copy(p0).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(up, d.normalize());
           const p2 = new THREE.Vector3(C.x + Math.cos(a) * 10.1, 9.8, C.z + Math.sin(a) * 10.1), e = p1.clone().sub(p2), n = mk(new THREE.CylinderGeometry(.16, .16, e.length(), 6), sm, 0, 0, 0); n.position.copy(p2).addScaledVector(e, .5); n.quaternion.setFromUnitVectors(up, e.normalize()); } }
       // 3) 주황 플레어 링 6단 (위가 좁고 아래 끝이 바깥으로 벌어진 그릇을 엎어 쌓은 형태)
-      { const core = new THREE.MeshStandardMaterial({ color: 0xc8501f, roughness: .55 }), ring = new THREE.MeshStandardMaterial({ color: 0xf06a28, roughness: .4, metalness: .1, side: THREE.DoubleSide });
+      { const core = new THREE.MeshStandardMaterial({ color: 0xb23a16, roughness: .6 }), ring = new THREE.MeshStandardMaterial({ color: 0xe8501a, roughness: .5, metalness: 0, side: THREE.DoubleSide });
         mk(new THREE.CylinderGeometry(9.1, 9.1, 14, 48), core, C.x, 21.6, C.z);
         for (let k = 0; k < 6; k++) { const y0 = 14.8 + k * 2.2; const prof = [[9.1, y0 + 2.1], [9.6, y0 + 1.95], [11.2, y0 + .7], [11.7, y0 + .15], [11.6, y0], [9.1, y0]].map(([r, y]) => new THREE.Vector2(r, y));
           mk(new THREE.LatheGeometry(prof, 64), ring, C.x, 0, C.z); } }
@@ -2424,7 +2424,7 @@ function buildCanalCity() {
         mk(new THREE.CylinderGeometry(8.9, 8.9, .5, 48), new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: .5, metalness: .4 }), C.x, 35, C.z); }
       // 5) 입체 로고들
       if (canalIm) { const m = logo3D(canalIm, { h: 8.2, depth: .5, res: 170, dayEI: .12 }); if (m) { m.position.set(C.x + 22.4, 16.6, C.z + 1); m.rotation.y = Math.PI / 2; G.add(m); } }
-      if (opaIm) { const m = logo3D(opaIm, { h: 2.7, depth: .25, tint: '#ffffff', res: 140, dayEI: .15 }); if (m) { m.position.set(-348.95, 21.2, -305.5); m.rotation.y = Math.PI / 2; G.add(m); } }
+      if (opaIm) { const m = logo3D(opaIm, { h: 3.6, depth: .25, tint: '#ffffff', res: 140, dayEI: .15 }); if (m) { m.position.set(-348.95, 21.2, -305.5); m.rotation.y = Math.PI / 2; G.add(m); } }
       { const c = document.createElement('canvas'); c.width = 1024; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.font = '300 150px "Helvetica Neue",Helvetica,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
         const sp = (txt, y) => { const ch = [...txt], gap = 40; let w = ch.reduce((a, q) => a + g.measureText(q).width, 0) + gap * (ch.length - 1), x = 512 - w / 2; g.textAlign = 'left'; ch.forEach(q => { g.fillText(q, x, y); x += g.measureText(q).width + gap; }); };
         sp('GRAND', 78); sp('HYATT', 226); const m = logo3D(c, { h: 3.4, depth: .18, res: 150, dayEI: .2 }); if (m) { m.position.set(-349.9, 39.2, -180); m.rotation.y = Math.PI / 2; G.add(m); } }
@@ -2459,7 +2459,7 @@ function buildCanalCity() {
         const pm = new THREE.MeshStandardMaterial({ color: 0x5f6468, metalness: .6, roughness: .4 });
         for (const z of [-327, -317]) { mk(new THREE.CylinderGeometry(.42, .42, 7, 16), pm, x - .6, 3.5, z); addCollider(x - .6, z, .6); } }
       // 9) 석등(강가, 드럼 북서 앞) — 기단 2단·간주·중대·화대(火袋)·삿갓·보주
-      { const wx = waterX(-268), x = wx - 3.5, z = -268, sm = new THREE.MeshStandardMaterial({ color: 0x8d8a83, roughness: .9 }), dk = new THREE.MeshStandardMaterial({ color: 0x2b2a27, roughness: .9 });
+      { const wx = waterX(-268), x = wx - 3.5, z = -268, sm = new THREE.MeshStandardMaterial({ color: 0x6f6c66, roughness: .95 }), dk = new THREE.MeshStandardMaterial({ color: 0x2b2a27, roughness: .9 });
         mk(new THREE.BoxGeometry(2.6, .7, 2.6), sm, x, .35, z); mk(new THREE.BoxGeometry(2, .6, 2), sm, x, 1, z); mk(new THREE.CylinderGeometry(.5, .6, 3.4, 12), sm, x, 3, z);
         mk(new THREE.BoxGeometry(1.7, .5, 1.7), sm, x, 4.95, z); mk(new THREE.BoxGeometry(1.25, 1.3, 1.25), sm, x, 5.85, z); mk(new THREE.BoxGeometry(1.28, .7, .8), dk, x, 5.85, z); mk(new THREE.BoxGeometry(.8, .7, 1.28), dk, x, 5.85, z);
         const rf = mk(new THREE.ConeGeometry(1.75, 1.1, 4), sm, x, 7.05, z); rf.rotation.y = Math.PI / 4; mk(new THREE.SphereGeometry(.32, 12, 8), sm, x, 7.85, z); addCollider(x, z, 1.4); }

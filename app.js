@@ -2110,6 +2110,7 @@ async function buildShopSigns() {
     // 바깥(nx,nz)에서 볼 때 텍스트가 바르게 보이도록 오른쪽 방향 계산
     const rx = nz, rz = -nx; // 벽을 바라보는 사람의 오른쪽
     const s = (tx * rx + tz * rz) >= 0 ? 1 : -1; const ux = tx * s, uz = tz * s;
+    if (opt.frame) { opt.frame({ cx, cz, nx, nz, ux, uz }); return true; }
     const P = [[cx - ux * w / 2, y - h / 2, cz - uz * w / 2], [cx + ux * w / 2, y - h / 2, cz + uz * w / 2], [cx + ux * w / 2, y + h / 2, cz + uz * w / 2], [cx - ux * w / 2, y + h / 2, cz - uz * w / 2]];
     const rec = { x: cx, y, z: cz, nx, nz, done: false, parts: [] }; signRecs.push(rec);
     if (opt.fascia) (fasciaQuads[opt.fascia] = fasciaQuads[opt.fascia] || []).push({ P, uv: [[0, 1], [1, 1], [1, 0], [0, 0]], n: [nx, 0, nz], rec });
@@ -2146,10 +2147,23 @@ async function buildShopSigns() {
   try { buildHakataHero(); } catch (e) { console.warn('hakataHero', e); }
   try { buildTenjinHero(); } catch (e) { console.warn('tenjinHero', e); }
   try { buildKitteHero(); } catch (e) { console.warn('kitteHero', e); }
-  // 백화점·상업시설: 실제 로고 (OSM 실제 위치) — 로고가 확인되지 않은 곳만 이름 간판
-  const DEPT_AT = [['iwataya', 840, -291], ['iwataya', 814, -232], ['daimaru', 412, -317], ['daimaru', 504, -324], ['mitsukoshi', 586, -316], ['solaria', 706, -266], ['parco', 781, -70], ['parco', 716, -114], ['parco', 676, -217], ['marui', -1178, -287]];
-  for (const id of ['kitte', 'riverain']) { const p = POIS.find(q => q.id === id); if (p) DEPT_AT.push([id, p.pos.x, p.pos.z]); }
-  for (const [k, x, z] of DEPT_AT) { const im = deptImg[k]; if (!im) continue; place(k, { bg: '#fff', fg: '#000' }, x, z, { logoTex: bigLogo(im), y: 12, h: 2.4, w: 9.6, maxD: 70 }); }
+  // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
+  //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
+  //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
+  //  三越: 渡辺通り 쪽 유리 커튼월 약 40m, 빨간 글자 — 'Fukuoka Mitsukoshi and Solaria Terminal Building'(2017)
+  //  岩田屋: きらめき通り 쪽 캐노피 높이, 파란 IWATAYA — 'View of Iwataya at night'(2013) / ソラリアプラザ: 상부, 흰 글자 — 'Solaria Plaza the SW side from Kego Park'(2023)
+  const D3 = [{ k: 'parco', ray: [680, 42.5, -84, 1, 0], h: 3.6 }, { k: 'daimaru', ray: [565, 21, -306, -1, 0], h: 3.2, recolorFrom: .17 },
+    { k: 'mitsukoshi', at: [586, -316], y: 40, h: 4.2, crop: [.235, 1], tint: '#d3141f', dayEI: .12 }, { k: 'solaria', at: [706, -266], y: 37, h: 2.6, tint: '#ffffff', dayEI: .15 },
+    { k: 'iwataya', at: [840, -291], y: 8.6, h: 1.9, hero: true, dayEI: .25 }, { k: 'iwataya', at: [814, -232], y: 8.6, h: 1.9, hero: true, dayEI: .25 }];
+  { const p = POIS.find(q => q.id === 'riverain'); if (p) D3.push({ k: 'riverain', at: [p.pos.x, p.pos.z], y: 12, h: 2.0 }); }
+  const whenTenjin = fn => { let n = 0; const t = () => world.tenjinHero ? fn(world.tenjinHero) : (++n < 120 ? setTimeout(t, 500) : 0); t(); };
+  for (const e of D3) { const im = deptImg[e.k]; if (!im) continue;
+    const build = () => logo3D(im, { h: e.h, crop: e.crop, tint: e.tint, recolorFrom: e.recolorFrom, dayEI: e.dayEI });
+    if (e.ray) { whenTenjin(root => { root.updateMatrixWorld(true); const [x, y, z, dx, dz] = e.ray; const hit = heroWallHit(root, x, groundY + y, z, dx, dz); if (!hit) return; const m = build(); if (m) mountLogo(m, hit.x + hit.nx * .02, hit.y, hit.z + hit.nz * .02, hit.nx, hit.nz); }); continue; }
+    place(e.k, { bg: '#fff', fg: '#000' }, e.at[0], e.at[1], { y: e.y, w: e.h * 5, maxD: 70, frame: f => {
+      const go = (x, z, nx, nz) => { const m = build(); if (m) mountLogo(m, x, groundY + e.y, z, nx, nz); };
+      if (e.hero) whenTenjin(root => { root.updateMatrixWorld(true); const hit = heroWallHit(root, f.cx + f.nx * 25, groundY + e.y, f.cz + f.nz * 25, -f.nx, -f.nz, 50); hit ? go(hit.x + hit.nx * .02, hit.z + hit.nz * .02, hit.nx, hit.nz) : go(f.cx, f.cz, f.nx, f.nz); });
+      else go(f.cx, f.cz, f.nx, f.nz); } }); }
   const LMN = { hakataza: ['博多座', '#7a1414', '#ffffff'] };
   for (const id in LMN) { const p = POIS.find(q => q.id === id); if (!p) continue; const [t, bg, fg] = LMN[id];
     place(t, { bg, fg }, p.pos.x, p.pos.z, { y: 11, h: 1.6, w: Math.min(16, t.length * 1.1 + 2), maxD: 70 }); }
@@ -2269,6 +2283,78 @@ function heroLogoCanvas(im, w, h, bg, pad = .08, tint) {
     if (tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; if (bg) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = bg; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
 }
+// 로고 이미지 → 입체 채널 레터: 알파 마스크 윤곽 추적(marching squares) → 외곽/구멍 판정 → ExtrudeGeometry.
+// 앞면: 로고 원색(또는 지정 색) 텍스처, 옆면: 같은 색 계열을 어둡게(흰 글자는 알루미늄 회색). 뒷면(z=0)이 벽에 붙고 +z가 바깥.
+function logo3D(im, o = {}) {
+  const Hm = o.h || 3, D = o.depth || Math.max(.14, Hm * .09);
+  const c0 = (o.crop || [0, 1])[0], c1 = (o.crop || [0, 1])[1], sw = im.width * (c1 - c0), sh = im.height;
+  const MH = o.res || 120, pad = 4, MW = Math.max(8, Math.round(MH * sw / sh)), W = MW + pad * 2, Hh = MH + pad * 2;
+  const mc = document.createElement('canvas'); mc.width = W; mc.height = Hh; const mg = mc.getContext('2d', { willReadFrequently: true });
+  const drawAt = (g, k, dx, dy) => g.drawImage(im, im.width * c0, 0, sw, sh, pad * k + dx, pad * k + dy, MW * k, MH * k);
+  if (o.bold) for (let a = 0; a < 12; a++) drawAt(mg, 1, Math.cos(a / 12 * 6.283) * o.bold, Math.sin(a / 12 * 6.283) * o.bold);
+  drawAt(mg, 1, 0, 0);
+  const md = mg.getImageData(0, 0, W, Hh).data, M = new Uint8Array(W * Hh);
+  for (let i = 0; i < W * Hh; i++) M[i] = md[i * 4 + 3] > (o.alphaT || 110) ? 1 : 0;
+  const v = (x, y) => (x < 0 || y < 0 || x >= W || y >= Hh) ? 0 : M[y * W + x];
+  const nb = new Map(), K = (x2, y2) => (x2 + 4) * 65536 + (y2 + 4);
+  const link = (a, b) => { if (!nb.has(a)) nb.set(a, []); if (!nb.has(b)) nb.set(b, []); nb.get(a).push(b); nb.get(b).push(a); };
+  for (let y = -1; y < Hh; y++) for (let x = -1; x < W; x++) {
+    const c = v(x, y) * 8 + v(x + 1, y) * 4 + v(x + 1, y + 1) * 2 + v(x, y + 1); if (c === 0 || c === 15) continue;
+    const T = K(2 * x + 1, 2 * y), R = K(2 * x + 2, 2 * y + 1), B = K(2 * x + 1, 2 * y + 2), L = K(2 * x, 2 * y + 1);
+    switch (c) { case 1: case 14: link(L, B); break; case 2: case 13: link(B, R); break; case 3: case 12: link(L, R); break; case 4: case 11: link(T, R); break;
+      case 6: case 9: link(T, B); break; case 7: case 8: link(T, L); break; case 5: link(T, R); link(L, B); break; case 10: link(L, T); link(B, R); break; }
+  }
+  const seen = new Set(), loops = [];
+  for (const st of nb.keys()) { if (seen.has(st)) continue; const lp = []; let prev = -1, cur = st;
+    while (cur !== undefined && !seen.has(cur)) { seen.add(cur); lp.push([Math.floor(cur / 65536) - 4 >> 0, (cur % 65536) - 4]); const n = nb.get(cur); const nx = n[0] !== prev ? n[0] : n[1]; prev = cur; cur = nx; }
+    if (lp.length > 3) loops.push(lp.map(([a, b]) => [a / 2, b / 2])); }
+  const rdp = (P, eps) => { if (P.length < 3) return P; const keep = new Uint8Array(P.length); keep[0] = keep[P.length - 1] = 1; const S = [[0, P.length - 1]];
+    while (S.length) { const [a, b] = S.pop(); const [ax, ay] = P[a], [bx, by] = P[b], dx = bx - ax, dy = by - ay, Ln = Math.hypot(dx, dy) || 1e-9; let mdv = 0, mi = -1;
+      for (let i = a + 1; i < b; i++) { const d = Math.abs((P[i][0] - ax) * dy - (P[i][1] - ay) * dx) / Ln; if (d > mdv) { mdv = d; mi = i; } }
+      if (mdv > eps && mi > 0) { keep[mi] = 1; S.push([a, mi], [mi, b]); } } return P.filter((_, i) => keep[i]); };
+  const simp = lp => { let f = 0, fd = -1; for (let i = 1; i < lp.length; i++) { const d = (lp[i][0] - lp[0][0]) ** 2 + (lp[i][1] - lp[0][1]) ** 2; if (d > fd) { fd = d; f = i; } }
+    const A = rdp(lp.slice(0, f + 1), o.eps || .55), B = rdp(lp.slice(f).concat([lp[0]]), o.eps || .55); return A.concat(B.slice(1, -1)); };
+  const area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
+  const inside = (p, q) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > q[1]) !== (b[1] > q[1]) && q[0] < (b[0] - a[0]) * (q[1] - a[1]) / (b[1] - a[1]) + a[0]) r = !r; } return r; };
+  const LS = loops.map(simp).filter(p => p.length >= 3).map(p => ({ p, a: Math.abs(area(p)) })).filter(l => l.a > 2.5).sort((a, b) => b.a - a.a);
+  const s = Hm / MH, toV = ([px, py]) => new THREE.Vector2((px - W / 2) * s, (Hh / 2 - py) * s);
+  const shapes = [];
+  LS.forEach((l, i) => { let par = null; for (let j = i - 1; j >= 0; j--) if (inside(LS[j].p, l.p[0])) { par = LS[j]; break; }
+    l.depth = par ? par.depth + 1 : 0;
+    if (l.depth % 2 === 0) { l.shape = new THREE.Shape(l.p.map(toV)); shapes.push(l.shape); } else if (par && par.shape) par.shape.holes.push(new THREE.Path(l.p.map(toV))); });
+  if (!shapes.length) return null;
+  const geo = new THREE.ExtrudeGeometry(shapes, { depth: D, bevelEnabled: false, curveSegments: 1 });
+  { const P = geo.attributes.position, U = geo.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, (P.getX(i) / s + W / 2) / W, (P.getY(i) / s + Hh / 2) / Hh); U.needsUpdate = true; }
+  geo.computeVertexNormals();
+  // 앞면 텍스처: 가장자리 번짐 방지로 색을 바깥쪽으로 팽창시켜 깔고 원본을 위에
+  const k = 4, cc = document.createElement('canvas'); cc.width = W * k; cc.height = Hh * k; const cg = cc.getContext('2d', { willReadFrequently: true });
+  for (let a = 0; a < 12; a++) drawAt(cg, k, Math.cos(a / 12 * 6.283) * 3 * k, Math.sin(a / 12 * 6.283) * 3 * k);
+  drawAt(cg, k, 0, 0);
+  cg.globalCompositeOperation = 'source-atop';
+  if (o.tint) { cg.fillStyle = o.tint; cg.fillRect(0, 0, cc.width, cc.height); }
+  if (o.recolorFrom != null) { cg.fillStyle = o.recolor || '#ffffff'; cg.fillRect(pad * k + MW * k * o.recolorFrom, 0, cc.width, cc.height); }
+  cg.globalCompositeOperation = 'destination-over'; cg.fillStyle = '#808080'; cg.fillRect(0, 0, cc.width, cc.height); cg.globalCompositeOperation = 'source-over';
+  let sr = 0, sg = 0, sb = 0, sn = 0; { const d = cg.getImageData(0, 0, cc.width, cc.height).data; for (let y = 0; y < Hh; y += 2) for (let x = 0; x < W; x += 2) if (M[y * W + x]) { const i = ((y * k + 2) * cc.width + x * k + 2) * 4; sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; sn++; } }
+  const avg = sn ? new THREE.Color(sr / sn / 255, sg / sn / 255, sb / sn / 255) : new THREE.Color(.7, .7, .7);
+  const lum = avg.r * .3 + avg.g * .59 + avg.b * .11;
+  const tex = new THREE.CanvasTexture(cc); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const dayEI = o.dayEI ?? .08;
+  const capM = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.1 : dayEI, roughness: .42, metalness: .08 });
+  capM.userData.dayEI = dayEI; (world.signMats = world.signMats || []).push(capM);
+  const sideCol = o.side != null ? new THREE.Color(o.side) : lum > .82 ? new THREE.Color(0xb3b8bc) : avg.clone().convertSRGBToLinear().multiplyScalar(.55).convertLinearToSRGB();
+  const sideM = new THREE.MeshStandardMaterial({ color: sideCol, roughness: .45, metalness: .45 });
+  const m = new THREE.Mesh(geo, [capM, sideM]); m.castShadow = true; m.userData.w = MW * s; m.userData.h = Hm;
+  return m;
+}
+// 벽(법선 nx,nz)에 로고를 붙인다. 뒷면이 벽, 바깥에서 바르게 읽힘.
+function mountLogo(m, x, y, z, nx, nz, parent) { if (!m) return null; m.position.set(x, y, z); m.rotation.y = Math.atan2(nx, nz); (parent || scene).add(m); return m; }
+// 히어로 모델 표면에 맞춰 붙이기: 바깥에서 벽 쪽으로 레이를 쏴 실제 면 위치·법선을 얻는다
+function heroWallHit(root, x, y, z, dx, dz, maxD = 60) {
+  const rc = new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(dx, 0, dz).normalize(), 0, maxD); rc.firstHitOnly = true;
+  const h = rc.intersectObject(root, true).find(q => q.face); if (!h) return null;
+  const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); n.y = 0; if (n.lengthSq() < .1) return null; n.normalize();
+  if (n.x * dx + n.z * dz > 0) n.negate(); return { x: h.point.x, y: h.point.y, z: h.point.z, nx: n.x, nz: n.z };
+}
 function heroImg(u) { return new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => r(im); im.onerror = () => r(null); im.src = u; }); }
 function buildCanalCity() {
   new GLTFLoader().load('models/canalcity.glb?v=2', async g => {
@@ -2295,14 +2381,89 @@ function buildCanalCity() {
     const canalIm = world.logoImgs?.deptImg?.canal || await heroImg('https://upload.wikimedia.org/wikipedia/commons/5/5e/Canal_City_Hakata_logo.png');
     const opaIm = await heroImg('https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/OPA_Logo.svg/960px-OPA_Logo.svg.png');
     const cokeIm = await heroImg('https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Coca-Cola_logo.svg/1280px-Coca-Cola_logo.svg.png');
-    const setSign = (k, tex, emis = .6) => { const o = signs[k]; if (!o || !tex) return; o.material = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .05, roughness: .5, side: THREE.DoubleSide }); (world.signMats = world.signMats || []).push(o.material); };
-    if (canalIm) setSign('sign_canal', heroLogoCanvas(canalIm, 1100, 320, '#ffffff', .1));
-    if (opaIm) setSign('sign_opa', heroLogoCanvas(opaIm, 900, 320, null, .06, '#ffffff'));
-    { const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const q = c.getContext('2d');
-      q.fillStyle = '#f4f4f2'; q.fillRect(0, 0, 2048, 512);
-      ['#d8262e', '#ef8a1d', '#f2cf1f', '#43a047', '#1e6fc0', '#7b3fa0'].forEach((col, k) => { q.strokeStyle = col; q.lineWidth = 22; q.beginPath(); for (let x = 0; x <= 2048; x += 16) { const y = 150 + k * 34 + Math.sin(x / 2048 * Math.PI * 2) * 60; x ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke(); });
-      if (cokeIm) { q.fillStyle = '#e41e2b'; q.fillRect(1180, 40, 760, 240); const s = Math.min(700 / cokeIm.width, 200 / cokeIm.height); q.drawImage(cokeIm, 1560 - cokeIm.width * s / 2, 160 - cokeIm.height * s / 2, cokeIm.width * s, cokeIm.height * s); }
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 8; setSign('sign_billboard', t); }
+    const xebIm = await heroImg('https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/THE_SUPER_SPORTS_XEBIO_Logo.jpg/960px-THE_SUPER_SPORTS_XEBIO_Logo.jpg');
+    // ── 나카강 쪽 정면 디테일 (사용자 사진 4장 + Commons 'Canal City Hakata 2011'): 원통 타워 = 아래 벽화 원통 → 파란 접시형 캐노피(하늘색 방사형 트러스)
+    //    → 주황 플레어 링 6단 → 회색 리브 원통, 접시 앞 「CANAL CITY」 입체 로고(태양·초승달·물결), OPA 입체 흰 글자, 옥상 코카콜라 적색 광고판, 강변 meiji 광고탑·석등
+    try {
+      const C = new THREE.Vector3(-357.8, 0, -283), hide = n => { const o = root.getObjectByName(n); if (o) o.visible = false; };
+      ['drum_canopy', 'drum_core', 'sign_canal', 'sign_opa', 'sign_billboard', 'hyatt_sign'].forEach(hide);
+      { const o = root.getObjectByName('drum_ring0'); if (o && o.geometry.index) { const g0 = o.geometry, P = g0.attributes.position, I = g0.index.array, keep = [], v = new THREE.Vector3(); o.updateMatrixWorld(true);
+          for (let i = 0; i < I.length; i += 3) { let cx = 0, cz = 0; for (let k = 0; k < 3; k++) { v.fromBufferAttribute(P, I[i + k]).applyMatrix4(o.matrixWorld); cx += v.x / 3; cz += v.z / 3; } if (Math.hypot(cx - C.x, cz - C.z) > 14) keep.push(I[i], I[i + 1], I[i + 2]); }
+          g0.setIndex(keep); } }
+      const G = new THREE.Group(); G.name = 'canalRiver'; root.add(G);
+      const mk = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; G.add(m); return m; };
+      // 1) 하부 원통: 붉은 주황 바탕의 벽화(태양·소용돌이·별)
+      { const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#c9472c'; g.fillRect(0, 0, 2048, 512);
+        let r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
+        for (let k = 0; k < 14; k++) { const x = R() * 2048, y = 120 + R() * 220, rad = 30 + R() * 55; const t = k % 4;
+          if (t === 0) { ['#f3c33c', '#e4572e', '#f7e07a', '#2b6cb3'].forEach((col, j) => { g.strokeStyle = col; g.lineWidth = 9; g.beginPath(); g.arc(x, y, rad - j * 12, 0, 7); g.stroke(); }); }
+          else if (t === 1) { g.strokeStyle = '#f6efe0'; g.lineWidth = 6; g.beginPath(); for (let a = 0; a < 18; a += .2) { const rr = a * rad / 18; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.stroke(); }
+          else if (t === 2) { g.fillStyle = '#f2d03f'; g.beginPath(); for (let a = 0; a < 10; a++) { const rr = a % 2 ? rad * .4 : rad; g.lineTo(x + Math.cos(a * Math.PI / 5 - 1.57) * rr, y + Math.sin(a * Math.PI / 5 - 1.57) * rr); } g.fill(); }
+          else { g.fillStyle = '#3c8d6e'; g.beginPath(); g.arc(x, y, rad * .5, 0, 7); g.fill(); g.strokeStyle = '#f6efe0'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, rad * .75, 0, 7); g.stroke(); } }
+        g.fillStyle = '#2e3236'; g.fillRect(0, 400, 2048, 112); g.fillStyle = 'rgba(190,210,225,.55)'; for (let x = 8; x < 2048; x += 96) g.fillRect(x, 410, 84, 96);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+        mk(new THREE.CylinderGeometry(10.2, 10.2, 9.8, 64, 1, true), new THREE.MeshStandardMaterial({ map: t, roughness: .7, side: THREE.DoubleSide }), C.x, 4.9, C.z); }
+      // 2) 파란 접시형 캐노피(남북으로 긴 타원, 북쪽으로 더 뻗음) + 하늘색 방사형 트러스
+      { const prof = [[10, 9.6], [13.5, 10.4], [17.5, 11.7], [21, 13.1], [22.6, 13.9], [22.9, 14.6], [22.2, 14.8], [10, 14.4]].map(([r, y]) => new THREE.Vector2(r, y));
+        const dish = mk(new THREE.LatheGeometry(prof, 72), new THREE.MeshStandardMaterial({ color: 0x2c4aa6, roughness: .45, metalness: .25, side: THREE.DoubleSide }), C.x, 0, C.z + 2.5);
+        dish.scale.set(1, 1, 1.32);
+        const rim = mk(new THREE.TorusGeometry(22.75, .32, 8, 96), new THREE.MeshStandardMaterial({ color: 0x8fc4ea, roughness: .4, metalness: .3 }), C.x, 14.25, C.z + 2.5); rim.rotation.x = Math.PI / 2; rim.scale.set(1, 1.32, 1);
+        const sm = new THREE.MeshStandardMaterial({ color: 0x6fb2e6, roughness: .45, metalness: .35 }), up = new THREE.Vector3(0, 1, 0);
+        for (let k = 0; k < 20; k++) { const a = k / 20 * Math.PI * 2, p0 = new THREE.Vector3(C.x + Math.cos(a) * 10.1, 4.2, C.z + Math.sin(a) * 10.1), p1 = new THREE.Vector3(C.x + Math.cos(a) * 21.5, 13.4, C.z + 2.5 + Math.sin(a) * 21.5 * 1.32);
+          const d = p1.clone().sub(p0), m = mk(new THREE.CylinderGeometry(.22, .3, d.length(), 8), sm, 0, 0, 0); m.position.copy(p0).addScaledVector(d, .5); m.quaternion.setFromUnitVectors(up, d.normalize());
+          const p2 = new THREE.Vector3(C.x + Math.cos(a) * 10.1, 9.8, C.z + Math.sin(a) * 10.1), e = p1.clone().sub(p2), n = mk(new THREE.CylinderGeometry(.16, .16, e.length(), 6), sm, 0, 0, 0); n.position.copy(p2).addScaledVector(e, .5); n.quaternion.setFromUnitVectors(up, e.normalize()); } }
+      // 3) 주황 플레어 링 6단 (위가 좁고 아래 끝이 바깥으로 벌어진 그릇을 엎어 쌓은 형태)
+      { const core = new THREE.MeshStandardMaterial({ color: 0xb23a16, roughness: .6 }), ring = new THREE.MeshStandardMaterial({ color: 0xe8501a, roughness: .5, metalness: 0, side: THREE.DoubleSide });
+        mk(new THREE.CylinderGeometry(9.1, 9.1, 14, 48), core, C.x, 21.6, C.z);
+        for (let k = 0; k < 6; k++) { const y0 = 14.8 + k * 2.2; const prof = [[9.1, y0 + 2.1], [9.6, y0 + 1.95], [11.2, y0 + .7], [11.7, y0 + .15], [11.6, y0], [9.1, y0]].map(([r, y]) => new THREE.Vector2(r, y));
+          mk(new THREE.LatheGeometry(prof, 64), ring, C.x, 0, C.z); } }
+      // 4) 회색 가로 리브 원통 + 상부 캡
+      { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'); for (let y = 0; y < 256; y += 16) { g.fillStyle = '#c9cdd0'; g.fillRect(0, y, 64, 10); g.fillStyle = '#7e8488'; g.fillRect(0, y + 10, 64, 6); }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(24, 1);
+        mk(new THREE.CylinderGeometry(8.9, 8.9, 6.4, 64, 1, true), new THREE.MeshStandardMaterial({ map: t, roughness: .45, metalness: .5 }), C.x, 31.6, C.z);
+        mk(new THREE.CylinderGeometry(8.9, 8.9, .5, 48), new THREE.MeshStandardMaterial({ color: 0x9aa0a4, roughness: .5, metalness: .4 }), C.x, 35, C.z); }
+      // 5) 입체 로고들
+      if (canalIm) { const m = logo3D(canalIm, { h: 8.2, depth: .5, res: 170, dayEI: .12 }); if (m) { m.position.set(C.x + 22.4, 16.6, C.z + 1); m.rotation.y = Math.PI / 2; G.add(m); } }
+      if (opaIm) { const m = logo3D(opaIm, { h: 3.6, depth: .25, tint: '#ffffff', res: 140, dayEI: .15 }); if (m) { m.position.set(-348.95, 21.2, -305.5); m.rotation.y = Math.PI / 2; G.add(m); } }
+      { const c = document.createElement('canvas'); c.width = 1024; c.height = 300; const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.font = '300 150px "Helvetica Neue",Helvetica,Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const sp = (txt, y) => { const ch = [...txt], gap = 40; let w = ch.reduce((a, q) => a + g.measureText(q).width, 0) + gap * (ch.length - 1), x = 512 - w / 2; g.textAlign = 'left'; ch.forEach(q => { g.fillText(q, x, y); x += g.measureText(q).width + gap; }); };
+        sp('GRAND', 78); sp('HYATT', 226); const m = logo3D(c, { h: 3.4, depth: .18, res: 150, dayEI: .2 }); if (m) { m.position.set(-349.9, 39.2, -180); m.rotation.y = Math.PI / 2; G.add(m); } }
+      // 6) 옥상 코카콜라 적색 광고판(왼쪽 영상 패널 「LOVE HAKATA」, 오른쪽 흰 테 원형 + 흰 Coca-Cola 로고) + 철골 가대
+      { const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#e1141f'; g.fillRect(0, 0, 2048, 512);
+        g.fillStyle = '#16181c'; g.fillRect(70, 70, 760, 372); const gr = g.createLinearGradient(80, 80, 820, 430); gr.addColorStop(0, '#f2b6c8'); gr.addColorStop(1, '#f7e3a3'); g.fillStyle = gr; g.fillRect(84, 84, 732, 344);
+        g.fillStyle = '#d6203a'; g.font = '800 120px "Helvetica Neue",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LOVE', 450, 200); g.fillText('HAKATA', 450, 330);
+        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(1700, 256, 236, 0, 7); g.fill(); g.fillStyle = '#e1141f'; g.beginPath(); g.arc(1700, 256, 214, 0, 7); g.fill();
+        if (cokeIm) { const t2 = document.createElement('canvas'); t2.width = cokeIm.width; t2.height = cokeIm.height; const q = t2.getContext('2d'); q.drawImage(cokeIm, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#fff'; q.fillRect(0, 0, t2.width, t2.height);
+          const s = Math.min(380 / t2.width, 160 / t2.height); g.drawImage(t2, 1700 - t2.width * s / 2, 256 - t2.height * s / 2, t2.width * s, t2.height * s); }
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+        const bm = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.1 : .06, roughness: .5 }); bm.userData.dayEI = .06; (world.signMats = world.signMats || []).push(bm);
+        const edge = new THREE.MeshStandardMaterial({ color: 0xb01019, roughness: .5 });
+        const b = mk(new THREE.BoxGeometry(.7, 10, 40), [bm, edge, edge, edge, edge, edge], -350.6, 41.2, -318); b.material = [bm, edge, edge, edge, edge, edge];
+        const st = new THREE.MeshStandardMaterial({ color: 0x6e7378, metalness: .6, roughness: .45 });
+        for (let z = -336; z <= -300; z += 6) { mk(new THREE.BoxGeometry(.35, 10.5, .35), st, -352.4, 41, z); mk(new THREE.BoxGeometry(2.2, .3, .3), st, -351.5, 37.2, z); } }
+      // 7) XEBIO 간판(OPA 아래 왼쪽) — 공식 로고 상자형
+      if (xebIm) { const t = new THREE.CanvasTexture(xebIm); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.1 : .25, roughness: .5 }); m.userData.dayEI = .25; (world.signMats = world.signMats || []).push(m);
+        const ar = xebIm.width / xebIm.height; const b = mk(new THREE.BoxGeometry(.35, 1.5, 1.5 * ar), [m, new THREE.MeshStandardMaterial({ color: 0x222222 }), new THREE.MeshStandardMaterial({ color: 0x222222 }), new THREE.MeshStandardMaterial({ color: 0x222222 }), new THREE.MeshStandardMaterial({ color: 0x222222 }), new THREE.MeshStandardMaterial({ color: 0x222222 })], -348.9, 13.4, -300 - 1.5 * ar / 2); }
+      // 8) 강변 meiji 광고탑(2개 기둥 위 흰 판) — 강 가장자리를 실측해 배치
+      const waterX = z => { for (let x = -347; x < -250; x += .5) if (isWater(x, z)) return x; return -322; };
+      { const wx = waterX(-322), c = document.createElement('canvas'); c.width = 1280; c.height = 560; const g = c.getContext('2d');
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1280, 560); g.fillStyle = '#123f8f'; g.beginPath(); g.moveTo(1120, 0); g.quadraticCurveTo(1270, 280, 1180, 560); g.lineTo(1280, 560); g.lineTo(1280, 0); g.fill();
+        g.strokeStyle = '#2d6fd0'; g.lineWidth = 14; g.beginPath(); g.moveTo(1090, 0); g.quadraticCurveTo(1230, 280, 1150, 560); g.stroke();
+        g.fillStyle = '#d7000f'; g.font = 'italic 900 92px "Arial Black",Arial,sans-serif'; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText('meiji', 40, 110);
+        g.fillStyle = '#123f8f'; g.font = '700 96px "Hiragino Mincho ProN","Noto Serif JP",serif'; g.fillText('明治', 380, 112);
+        g.font = '900 210px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif'; g.fillText('ブルガリア', 40, 345); g.font = '900 120px "Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif'; g.fillText('ヨーグルト', 260, 500);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+        const fm = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1 : .05, roughness: .55 }); fm.userData.dayEI = .05; (world.signMats = world.signMats || []).push(fm);
+        const fr = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: .5, metalness: .3 }), x = wx - 7;
+        mk(new THREE.BoxGeometry(.5, 6.8, 15.6), [fm, fr, fr, fr, fr, fr], x, 10.2, -322);
+        const pm = new THREE.MeshStandardMaterial({ color: 0x5f6468, metalness: .6, roughness: .4 });
+        for (const z of [-327, -317]) { mk(new THREE.CylinderGeometry(.42, .42, 7, 16), pm, x - .6, 3.5, z); addCollider(x - .6, z, .6); } }
+      // 9) 석등(강가, 드럼 북서 앞) — 기단 2단·간주·중대·화대(火袋)·삿갓·보주
+      { const wx = waterX(-268), x = wx - 3.5, z = -268, sm = new THREE.MeshStandardMaterial({ color: 0x6f6c66, roughness: .95 }), dk = new THREE.MeshStandardMaterial({ color: 0x2b2a27, roughness: .9 });
+        mk(new THREE.BoxGeometry(2.6, .7, 2.6), sm, x, .35, z); mk(new THREE.BoxGeometry(2, .6, 2), sm, x, 1, z); mk(new THREE.CylinderGeometry(.5, .6, 3.4, 12), sm, x, 3, z);
+        mk(new THREE.BoxGeometry(1.7, .5, 1.7), sm, x, 4.95, z); mk(new THREE.BoxGeometry(1.25, 1.3, 1.25), sm, x, 5.85, z); mk(new THREE.BoxGeometry(1.28, .7, .8), dk, x, 5.85, z); mk(new THREE.BoxGeometry(.8, .7, 1.28), dk, x, 5.85, z);
+        const rf = mk(new THREE.ConeGeometry(1.75, 1.1, 4), sm, x, 7.05, z); rf.rotation.y = Math.PI / 4; mk(new THREE.SphereGeometry(.32, 12, 8), sm, x, 7.85, z); addCollider(x, z, 1.4); }
+    } catch (e) { console.warn('canalRiver', e); }
   }, undefined, e => console.warn('canalcity.glb', e));
 }
 // JR 하카타시티(하카타역 빌딩) — Hero volume (models/hakata.glb): OSM 실측 외곽 + PLATEAU 높이, 흰 세로 루버(서·북·남)·회색 리브 패널(동, 선로 쪽)·열주 1층·옥상 츠바메노모리 광장
@@ -2527,7 +2688,47 @@ function buildHakataStation() {
       const mk = (geo, mat, y, off) => { const m = new THREE.Mesh(geo, mat); const nxp = Math.cos(ang), nzp = -Math.sin(ang); m.position.set((x1 + x2) / 2 + nxp * off, y, (z1 + z2) / 2 + nzp * off); m.rotation.y = ang; grp.add(m); return m; };
       mk(new THREE.BoxGeometry(BW, .6, len + .6), dm, 7.5, 0).receiveShadow = true;
       for (const sd of [-1, 1]) mk(new THREE.BoxGeometry(.06, 1.1, len), rm, 8.35, sd * BW / 2);
-      for (let t = 0; t < len; t += 12) { const p = new THREE.Vector3(x1 + (x2 - x1) * t / len, 3.6, z1 + (z2 - z1) * t / len); const c = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 7.2, 10), colM); c.position.copy(p); grp.add(c); addCollider(p.x, p.z, .5); } } }
+      for (let t = 0; t < len; t += 12) { const p = new THREE.Vector3(x1 + (x2 - x1) * t / len, 3.6, z1 + (z2 - z1) * t / len); const c = new THREE.Mesh(new THREE.CylinderGeometry(.35, .35, 7.2, 10), colM); c.position.copy(p); grp.add(c); addCollider(p.x, p.z, .5); } }
+    // 博多駅前 보행자 연결교(とみよ博多駅歩行者連絡橋) 도로 횡단부 — Commons 'Hakata-ekimae Street and Hakata Station Pedestrian Bridge'(2023) 사진:
+    // 철골 지붕이 덮인 다리 + 회색 둥근 측면 띠, 양끝은 지붕 덮인 계단. OSM: 끝 노드 엘리베이터(highway=elevator), 계단 ways 210791048·825789624·825781607·825789627, 분기 825789626
+    { const roofM = new THREE.MeshStandardMaterial({ color: 0x8b9298, metalness: .55, roughness: .4 }), fasM = new THREE.MeshStandardMaterial({ color: 0xa3aaaf, metalness: .3, roughness: .45 });
+      const segAt = (p1, p2, fn) => { const [x1, z1] = p1, [x2, z2] = p2, len = Math.hypot(x2 - x1, z2 - z1), ang = Math.atan2(x2 - x1, z2 - z1); fn((x1 + x2) / 2, (z1 + z2) / 2, len, ang, Math.cos(ang), -Math.sin(ang)); };
+      // 횡단 구간: 지붕·기둥·측면 띠 + 엘리베이터까지 연장
+      const cross = [[-1176.3, -33.2], [-1172.5, -29.5], [-1157.5, -13.5], [-1154.2, -13.8]];
+      for (let i = 0; i < cross.length - 1; i++) segAt(cross[i], cross[i + 1], (cx, cz, len, ang, nxp, nzp) => {
+        const add = (geo, mat, y, off) => { const m = new THREE.Mesh(geo, mat); m.position.set(cx + nxp * off, y, cz + nzp * off); m.rotation.y = ang; m.castShadow = true; grp.add(m); return m; };
+        if (i === 2) { add(new THREE.BoxGeometry(BW, .6, len + .6), dm, 7.5, 0); for (const sd of [-1, 1]) add(new THREE.BoxGeometry(.06, 1.1, len), rm, 8.35, sd * BW / 2); }
+        for (const sd of [-1, 1]) add(new THREE.BoxGeometry(.5, 1.3, len + .5), fasM, 7.0, sd * (BW / 2 + .1));
+        add(new THREE.BoxGeometry(BW + 1.4, .22, len + 1), roofM, 11.3, 0);
+        for (let t = -len / 2 + 1; t < len / 2; t += 6) for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.BoxGeometry(.18, 3.4, .18), roofM); m.position.set(cx + nxp * sd * (BW / 2 + .15) + Math.sin(ang) * t, 9.5, cz + nzp * sd * (BW / 2 + .15) + Math.cos(ang) * t); grp.add(m); } });
+      // 계단: 위 끝(높이 yt) → 아래 끝(yb), 폭 2.6, 철골 경사 지붕
+      const stair = (p1, p2, yt, yb, roof = true) => segAt(p1, p2, (cx, cz, len, ang) => {
+        const rise = yt - yb, n = Math.max(4, Math.round(rise / .17)), slope = Math.atan2(rise, len), hyp = Math.hypot(len, rise), dx = Math.sin(ang), dz = Math.cos(ang);
+        const steps = new THREE.InstancedMesh(new THREE.BoxGeometry(2.6, .17, len / n + .02), dm, n), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+        for (let k = 0; k < n; k++) { const t = (k + .5) / n; M4.compose(new THREE.Vector3(p1[0] + dx * len * t, yt - rise * (k + 1) / n + .085, p1[1] + dz * len * t), Q, new THREE.Vector3(1, 1, 1)); steps.setMatrixAt(k, M4); }
+        steps.receiveShadow = steps.castShadow = true; grp.add(steps);
+        const sl = (geo, mat, y, off) => { const m = new THREE.Mesh(geo, mat); m.position.set(cx + Math.cos(ang) * off, y, cz - Math.sin(ang) * off); m.rotation.set(slope, ang, 0, 'YXZ'); grp.add(m); return m; };
+        const ym = (yt + yb) / 2;
+        sl(new THREE.BoxGeometry(2.6, .35, hyp), fasM, ym - .25, 0);
+        for (const sd of [-1, 1]) { sl(new THREE.BoxGeometry(.25, .9, hyp), fasM, ym + .05, sd * 1.4); sl(new THREE.BoxGeometry(.05, 1.0, hyp), rm, ym + .95, sd * 1.4); }
+        if (roof) { sl(new THREE.BoxGeometry(3.6, .18, hyp + .8), roofM, ym + 3.4, 0);
+          for (let t = .1; t < 1; t += .3) for (const sd of [-1, 1]) { const y0 = yt - rise * t; const m = new THREE.Mesh(new THREE.BoxGeometry(.16, 3.3, .16), roofM); m.position.set(p1[0] + dx * len * t + Math.cos(ang) * sd * 1.65, y0 + 1.75, p1[1] + dz * len * t - Math.sin(ang) * sd * 1.65); grp.add(m); } } });
+      const E = [-1154.2, -13.8];
+      stair(E, [-1140.4, -28.3], 7.5, 0); stair(E, [-1168.1, -0.3], 7.5, 0);           // 건너편 보도 양방향
+      stair([-1167.6, -27.2], [-1184.2, -9.9], 7.5, 0);                                 // 버스터미널 쪽
+      // 남쪽 분기 데크 → 꺾인 계단(층계참)
+      segAt([-1176.5, -34.7], [-1176.2, -44.1], (cx, cz, len, ang) => { const m = new THREE.Mesh(new THREE.BoxGeometry(3.2, .6, len + .6), dm); m.position.set(cx, 7.5, cz); m.rotation.y = ang; grp.add(m);
+        for (const sd of [-1, 1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(.06, 1.1, len), rm); r.position.set(cx + Math.cos(ang) * sd * 1.6, 8.35, cz - Math.sin(ang) * sd * 1.6); r.rotation.y = ang; grp.add(r); } });
+      stair([-1176.2, -44.1], [-1167.9, -46.1], 7.5, 3.6); stair([-1167.9, -46.1], [-1163.7, -52.3], 3.6, 0);
+      { const l = new THREE.Mesh(new THREE.BoxGeometry(3, .35, 3), dm); l.position.set(-1167.9, 3.45, -46.1); grp.add(l); }
+      // 엘리베이터 탑(유리 + 회색 프레임), 다리 끝 너머
+      { const ang = Math.atan2(15, 16), ex = E[0] + Math.sin(ang) * 2.2, ez = E[1] + Math.cos(ang) * 2.2;
+        const gl = new THREE.MeshStandardMaterial({ color: 0x9fb6c4, transparent: true, opacity: .55, roughness: .08, metalness: .4 });
+        const tw = new THREE.Mesh(new THREE.BoxGeometry(3.4, 12.2, 3.4), gl); tw.position.set(ex, 6.1, ez); tw.rotation.y = ang; grp.add(tw);
+        const fr = new THREE.Mesh(new THREE.BoxGeometry(3.6, .6, 3.6), roofM); fr.position.set(ex, 12.4, ez); fr.rotation.y = ang; grp.add(fr);
+        for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.3, 12.2, .3), roofM); p.position.set(ex + (Math.cos(ang) * a + Math.sin(ang) * b) * 1.65, 6.1, ez + (-Math.sin(ang) * a + Math.cos(ang) * b) * 1.65); grp.add(p); }
+        const car = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.4, 2.2), new THREE.MeshStandardMaterial({ color: 0xc9ced2, metalness: .5, roughness: .35 })); car.position.set(ex, 1.3, ez); car.rotation.y = ang; grp.add(car); addCollider(ex, ez, 2.2); } }
+  }
   // 간판
   const panel = (canvas, w, h, s, y, o = .95, emis = .15, day = null) => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     const m = new THREE.MeshStandardMaterial({ map: day ? (() => { const d = new THREE.CanvasTexture(day); d.colorSpace = THREE.SRGBColorSpace; return d; })() : t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.1 : emis, transparent: true, roughness: .5 }); (world.signMats = world.signMats || []).push(m); return plane(w, h, m, s, y, o); };
