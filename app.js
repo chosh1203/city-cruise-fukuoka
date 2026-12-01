@@ -1184,9 +1184,13 @@ async function buildWorld(waterRings) {
   // ---------- 인스턴스 배치
   const TREE_COL = [[0x4f6b33, 0x5d7a3a, 0x6b8442], [0x3f5a2c, 0x4a6632, 0x56713a], [0xc9a23a, 0xb98f2e, 0x7a8a3c]]; // 0 느티 1 녹나무 2 은행(가을)
   const trunks = [], crowns = [];
+  { // 구시다 신사 경내 숲 + 대은행나무 — 가로수와 같은 elm 모델 사용 (buildKushida와 같은 기준점)
+    const K = geo(33.59307, 130.410684), Ox = K.x + 10, Oz = K.z + 4;
+    treeItems.push({ x: Ox + 14, z: Oz - 2, fk: 2, sc: 2.3 });
+    for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, rr = 31 + (i % 3) * 1.4, x = -10 + Math.cos(a) * rr, z = -4 + Math.sin(a) * rr; if (Math.abs(x) < 6 && z < -22) continue; treeItems.push({ x: Ox + x, z: Oz + z, fk: i % 5 ? 1 : 0, sc: 1.25 + (i % 4) * .12 }); } }
   for (const t of treeItems) {
-    const s = .8 + R() * .5, ry = R() * 6.28;
-    const kind = t.kind === 1 ? (R() < .35 ? 2 : 0) : t.kind === 2 ? (R() < .6 ? 1 : 0) : (R() < .2 ? 2 : 0);
+    const s = t.sc || .8 + R() * .5, ry = R() * 6.28;
+    const kind = t.fk !== undefined ? t.fk : t.kind === 1 ? (R() < .35 ? 2 : 0) : t.kind === 2 ? (R() < .6 ? 1 : 0) : (R() < .2 ? 2 : 0);
     const pal = TREE_COL[kind];
     trunks.push({ x: t.x, z: t.z, ry, s }); crowns.push({ x: t.x, z: t.z, ry, s: s * (kind === 1 ? 1.15 : 1), c: pal[(R() * 3) | 0] });
     addCollider(t.x, t.z, .3);
@@ -2428,24 +2432,19 @@ function buildKushida() {
     add(new THREE.ConeGeometry(.9, 2.2, 8), M(0xe2b040, { metalness: .5, roughness: .35 }), x, 13.2, z, 0, false).position.y = 12.1;
     const lit = new THREE.PointLight(0xffe2b0, TIMES[timeIdx].night ? 8 : 0, 22, 1.6); lit.position.set(x, 6, z - 6); grp.add(lit); world.kushidaLight = lit;
   }
-  // ⑦ 영험한 은행나무(大銀杏) — 12월 노란 잎
-  { const x = 14, z = -2; cyl(.95, 9, M(0x5a4636), x, 0, z, 10);
-    for (const [a, b, c2] of [[-2.5, 7.5, -1], [2.2, 8.5, 1.5], [0, 10.5, 0], [-1, 12.5, 1.5], [2, 11.5, -2], [-2.8, 10, 2.2], [1, 14, .2]]) cyl(.35, 4, M(0x5a4636), x + a * .4, 6, z + c2 * .4, 6);
-    const leaf = M(0xe0b42c, { roughness: .9 });
-    for (const [a, b, c2, r] of [[0, 11, 0, 5], [-3, 9.5, 1.5, 3.6], [3, 10, -1, 3.8], [1.5, 13.5, 1.5, 3.4], [-1.5, 14, -1.5, 3], [0, 16, 0, 2.4], [2.6, 8, 2.4, 2.8]]) add(new THREE.IcosahedronGeometry(r, 1), leaf, x + a, b, z + c2);
+  // ⑦ 대은행나무(大銀杏) — 나무 자체는 가로수 elm 모델로 그림(treeItems), 여기선 바닥 은행잎만
+  { const x = 14, z = -2;
     // 떨어진 은행잎
     add(new THREE.CircleGeometry(6, 24).rotateX(-Math.PI / 2), M(0xe8c040, { roughness: 1 }), x, .08, z, 0, false);
   }
   // ⑧ 경내 외곽 숲(진수의 숲) + 테마즈야(手水舎)
-  { const tr = M(0x2f4f2a, { roughness: 1 }), tk = M(0x4b3a2c);
-    for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, rr = 31 + (i % 3) * 1.4, x = -10 + Math.cos(a) * rr, z = -4 + Math.sin(a) * rr; if (Math.abs(x) < 6 && z < -22) continue;
-      cyl(.35, 5, tk, x, 0, z, 6); add(new THREE.IcosahedronGeometry(2.6 + (i % 4) * .4, 1), tr, x, 6.2 + (i % 3), z); }
+  {
     const x = 8, z = -24; for (const [sx, sz] of [[-2, -1.6], [2, -1.6], [-2, 1.6], [2, 1.6]]) cyl(.18, 3, wood, x + sx, 0, z + sz, 8);
     roof(4.4, 3.6, 1.6, .8, 3.0, x, z); box(3, .8, 1.4, stone, x, 0, z); }
   scene.add(grp);
   // 충돌: 주요 건물 둘레 원형 콜라이더
   const col = (lx, lz, w, d) => { for (let x = -w / 2; x <= w / 2; x += 2.5) for (let z = -d / 2; z <= d / 2; z += 2.5) if (Math.abs(x) > w / 2 - 2.6 || Math.abs(z) > d / 2 - 2.6) addCollider(O.x + lx + x, O.z + lz + z, 1.4); };
-  col(0, 0, 19, 14); col(0, 16, 13, 11); col(-19, -6, 9, 9); col(14, -2, 2, 2);
+  col(0, 0, 19, 14); col(0, 16, 13, 11); col(-19, -6, 9, 9);
   for (const sx of [-2.8, 2.8]) addCollider(O.x + sx, O.z - 33, .6);
   for (const sx of [-4.5, 4.5]) addCollider(O.x + sx, O.z - 16, .8);
 }
