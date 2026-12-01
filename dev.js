@@ -2000,7 +2000,14 @@ function fasciaTexture(key, logo) { // 편의점 정면 간판: 1024x160
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
 }
 async function buildShopSigns() {
-  let D; try { D = await (await fetch('data/shops.json')).json(); } catch (e) { console.warn('shops', e); return; }
+  let D; try { D = await (await fetch('data/shops_live.json')).json(); } catch (e) { try { D = await (await fetch('data/shops.json')).json(); } catch (e2) { console.warn('shops', e2); return; } }
+  // 실제 로고 테이블 (Wikidata P154 + Commons, 2026-12-01 OSM 기준, 육안 검수 완료)
+  let LG = { brands: {}, dept: {} }; try { LG = await (await fetch('data/logos.json')).json(); } catch (e) { console.warn('logos', e); }
+  const imgOf = u => new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; const to = setTimeout(() => res(null), 9000); im.onload = () => { clearTimeout(to); try { const t = document.createElement('canvas'); t.width = t.height = 4; t.getContext('2d').drawImage(im, 0, 0, 4, 4); t.getContext('2d').getImageData(0, 0, 1, 1); res(im); } catch (e) { res(null); } }; im.onerror = () => { clearTimeout(to); res(null); }; im.src = u; });
+  const needQ = [...new Set(D.map(r => r[6]).filter(q => q && LG.brands[q]))];
+  const brandImg = {}, deptImg = {};
+  await Promise.all([...needQ.map(async q => { brandImg[q] = await imgOf(LG.brands[q]); }), ...Object.entries(LG.dept || {}).map(async ([k, u]) => { deptImg[k] = await imgOf(u); })]);
+  world.logoImgs = { brandImg, deptImg };
   const logos = {}; await Promise.all(Object.entries(LOGO_SRC).map(async ([k, u]) => { logos[k] = await loadLogo(u); }));
   const fasciaQuads = {};
   if (!bldgRings.length) return;
@@ -2039,6 +2046,16 @@ async function buildShopSigns() {
     g.restore();
     return { a: cur, u0: ox / AW, v0: oy / AH, u1: (ox + CW) / AW, v1: (oy + CH) / AH };
   };
+  // 로고 간판 아틀라스: 셀 512x128 (브랜드당 1번만 그림)
+  const logoCells = {}; let LA = null, lidx = 0;
+  const isLight = im => { const t = document.createElement('canvas'); t.width = 32; t.height = 32; const g = t.getContext('2d'); g.drawImage(im, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data; let s = 0, a = 0; for (let i = 0; i < d.length; i += 4) { const w = d[i + 3] / 255; s += w * (d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255; a += w; } return a > 0 && s / a > .86; };
+  const drawLogoInto = (g, im, X, Y, W, H) => { const dark = isLight(im); g.fillStyle = dark ? '#1b1b1b' : '#ffffff'; g.fillRect(X, Y, W, H); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3; g.strokeRect(X + 1.5, Y + 1.5, W - 3, H - 3);
+    const pw = W - 28, ph = H - 22, sc = Math.min(pw / im.width, ph / im.height); const dw = im.width * sc, dh = im.height * sc; g.drawImage(im, X + (W - dw) / 2, Y + (H - dh) / 2, dw, dh); };
+  const logoCell = (q, im) => { if (logoCells[q]) return logoCells[q];
+    if (!LA || lidx >= 64) { const c = document.createElement('canvas'); c.width = 2048; c.height = 2048; LA = { c, g: c.getContext('2d'), quads: [] }; atlases.push(LA); lidx = 0; }
+    const ox = (lidx % 4) * 512, oy = Math.floor(lidx / 4) * 128; lidx++; drawLogoInto(LA.g, im, ox, oy, 512, 128);
+    return (logoCells[q] = { a: LA, u0: ox / 2048, v0: oy / 2048, u1: (ox + 512) / 2048, v1: (oy + 128) / 2048 }); };
+  const bigLogo = (im) => { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const A = { c, g: c.getContext('2d'), quads: [] }; atlases.push(A); drawLogoInto(A.g, im, 0, 0, 1024, 256); return { a: A, u0: 0, v0: 0, u1: 1, v1: 1 }; };
   const R = rng(2024);
   const neonBox = facadeUniforms.uNeon.value;
   const place = (name, st, sx, sz, opt = {}) => {
@@ -2066,7 +2083,7 @@ async function buildShopSigns() {
     let [nx, nz] = (() => { const [x1, z1] = enToXZ(pe + ed.ne, pn + ed.nn); return [x1 - cx, z1 - cz]; })();
     { const fm = lmAt(cx + nx * 2.5, cz + nz * 2.5), bm = lmAt(cx - nx * 2.5, cz - nz * 2.5); if ((fm & 4) && !(bm & 4)) { nx = -nx; nz = -nz; } } // 앞면이 건물 안쪽이면 뒤집기 (거울 글씨 방지)
     const y = opt.y || 3.3, h = opt.h || .62;
-    const tex = opt.fascia ? null : drawSign(name, st);
+    const tex = opt.fascia ? null : opt.logoTex ? opt.logoTex : drawSign(name, st);
     // 바깥(nx,nz)에서 볼 때 텍스트가 바르게 보이도록 오른쪽 방향 계산
     const rx = nz, rz = -nx; // 벽을 바라보는 사람의 오른쪽
     const s = (tx * rx + tz * rz) >= 0 ? 1 : -1; const ux = tx * s, uz = tz * s;
@@ -2085,7 +2102,7 @@ async function buildShopSigns() {
     return true;
   };
   let placed = 0; const SF = [];
-  for (const [name, ty, x, z, brand, isWay] of D) {
+  for (const [name, ty, x, z, brand, isWay, qid] of D) {
     if (!name || name.length > 22) continue;
     let st = null, label = name;
     for (const [re, s] of BRAND) if (re.test(name) || re.test(brand)) { st = s; if (s.label) label = s.label; break; }
@@ -2093,21 +2110,22 @@ async function buildShopSigns() {
     if (ty === 's:department_store' || ty === 's:mall') continue;
     const inNeon = x > neonBox.x && x < neonBox.y && z > neonBox.z && z < neonBox.w;
     const fk = LOGO_SRC[label] && logos[label] ? label : null;
-    if (place(label, st, x, z, fk ? { fascia: fk, w: 7.2, h: 1.125, y: 3.62, maxD: isWay ? 35 : 22, ty, sfTy: ty } : { vert: inNeon && /a:(pub|bar|karaoke)/.test(ty) && R() < .7, maxD: isWay ? 35 : 22, ty })) placed++;
+    const bim = !fk && qid && brandImg[qid];
+    if (place(label, st, x, z, fk ? { fascia: fk, w: 7.2, h: 1.125, y: 3.62, maxD: isWay ? 35 : 22, ty, sfTy: ty } : bim ? { logoTex: logoCell(qid, bim), w: 3.6, h: .9, maxD: isWay ? 35 : 22, ty } : { vert: inNeon && /a:(pub|bar|karaoke)/.test(ty) && R() < .7, maxD: isWay ? 35 : 22, ty })) placed++;
   }
   try { buildStorefronts(SF); } catch (e) { console.warn('storefronts', e); }
   try { buildUnderpasses(); } catch (e) { console.warn('underpass', e); }
   try { buildOneFukuoka(); } catch (e) { console.warn('one', e); }
   try { buildHakataStation(); } catch (e) { console.warn('hakata', e); }
   try { buildKushida(); } catch (e) { console.warn('kushida', e); }
-  // 랜드마크 이름 간판 (크게)
-  const LMN = { acros: ['ACROS FUKUOKA', '#ffffff', '#2e4a2a'], canal: ['CANAL CITY HAKATA', '#7a1f2a', '#ffffff'], jrcity: ['JR博多シティ  AMU PLAZA', '#ffffff', '#1d2b6b'], kitte: ['KITTE 博多', '#ffffff', '#c8102e'],
-    parco: ['PARCO', '#ffffff', '#111111'], mitsukoshi: ['福岡三越', '#ffffff', '#c8102e'], daimaru: ['大丸 福岡天神店', '#111111', '#ffffff'], solaria: ['SOLARIA PLAZA', '#111111', '#ffffff'],
-    hakataza: ['博多座', '#7a1414', '#ffffff'], riverain: ['博多リバレイン', '#1d2b44', '#ffffff'], one: ['ONE FUKUOKA BLDG.', '#111111', '#ffffff'], station: ['博多駅', '#1d2b6b', '#ffffff'] };
-  { const kp = POIS.find(q => q.id === 'kitte'); if (kp) place('0101 MARUI', { bg: '#ffffff', fg: '#e60012' }, kp.pos.x, kp.pos.z, { y: 7.2, h: 1.5, w: 9, maxD: 70 }); // 하카타 마루이(KITTE 하층)
-    const jp = POIS.find(q => q.id === 'jrcity'); if (jp) place('JR 博多駅  HAKATA STATION', { bg: '#1d2b6b', fg: '#ffffff' }, jp.pos.x, jp.pos.z, { y: 9, h: 1.8, w: 16, maxD: 90 }); }
+  // 백화점·상업시설: 실제 로고 (OSM 실제 위치) — 로고가 확인되지 않은 곳만 이름 간판
+  const DEPT_AT = [['iwataya', 840, -291], ['iwataya', 814, -232], ['daimaru', 412, -317], ['daimaru', 504, -324], ['mitsukoshi', 586, -316], ['solaria', 706, -266], ['parco', 781, -70], ['parco', 716, -114], ['parco', 676, -217], ['marui', -1178, -287]];
+  for (const id of ['canal', 'kitte', 'riverain']) { const p = POIS.find(q => q.id === id); if (p) DEPT_AT.push([id, p.pos.x, p.pos.z]); }
+  for (const [k, x, z] of DEPT_AT) { const im = deptImg[k]; if (!im) continue; place(k, { bg: '#fff', fg: '#000' }, x, z, { logoTex: bigLogo(im), y: 12, h: 2.4, w: 9.6, maxD: 70 }); }
+  const LMN = { acros: ['ACROS FUKUOKA', '#ffffff', '#2e4a2a'], hakataza: ['博多座', '#7a1414', '#ffffff'], one: ['ONE FUKUOKA BLDG.', '#111111', '#ffffff'] };
   for (const id in LMN) { const p = POIS.find(q => q.id === id); if (!p) continue; const [t, bg, fg] = LMN[id];
-    place(t, { bg, fg }, p.pos.x, p.pos.z, { y: 11 + (id === 'jrcity' || id === 'station' ? 6 : 0), h: 1.6, w: Math.min(16, t.length * 1.1 + 2), maxD: 70 }); }
+    place(t, { bg, fg }, p.pos.x, p.pos.z, { y: 11, h: 1.6, w: Math.min(16, t.length * 1.1 + 2), maxD: 70 }); }
+  world.logoImgs = { brandImg, deptImg }; // 하카타역 파사드에서 JR·HANDS 로고 재사용
   // 메쉬 생성
   for (const A of atlases) {
     if (!A.quads.length) continue;
@@ -2134,7 +2152,7 @@ async function buildShopSigns() {
     (world.signMats = world.signMats || []).push(m); signGroup.add(new THREE.Mesh(g, m));
     for (const [rec, a, b] of parts) rec.parts.push([g, a, b]); }
   if (world.signMats) world.signMats.forEach(m => m.emissiveIntensity = TIMES[timeIdx].night ? 1.1 : .05);
-  console.log('shop signs', placed, 'atlases', atlases.length, 'fascia', Object.fromEntries(Object.entries(fasciaQuads).map(([k, v]) => [k, v.length])), 'logos', Object.keys(logos).filter(k => logos[k]).join(','));
+  console.log('shop signs', placed, 'atlases', atlases.length, 'fascia', Object.fromEntries(Object.entries(fasciaQuads).map(([k, v]) => [k, v.length])), 'logos', Object.keys(logos).filter(k => logos[k]).join(','), 'brandLogos', Object.values(brandImg).filter(Boolean).length + '/' + needQ.length, 'dept', Object.keys(deptImg).filter(k => deptImg[k]).join(','));
 }
 
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
@@ -2296,66 +2314,91 @@ function buildOneFukuoka() {
   console.log('ONE FUKUOKA', poly.length, 'verts', area(poly).toFixed(0), 'm2', 'roadHits', roadHits);
 }
 function buildHakataStation() {
-  // JR 하카타시티 서쪽(하카타구치) 파사드 — PLATEAU 측정치: z -255~-55에서 x -1215→-1224, 높이 56.2m
+  // JR 하카타시티 서쪽(하카타구치) 파사드 — 실측: z -255~-55에서 x -1215→-1224, 높이 56.2m
+  // 실제 사진 기준: 짙은 벽 + 촘촘한 은색 세로 루버, 상단 경사 루버 처마, 중앙 좁은 유리 구간에 청동 대형 시계(1/3 높이),
+  // 그 아래 입구 위 「博多駅」, 유리 구간 남쪽에 JR博多city 로고, 북쪽 윙에 HANDS, 남쪽 윙 상부에 흰 「阪急」, 광장에 흰 아치 격자 대지붕
   const zA = -256, zB = -54, xA = -1215 + .05 * 16 + .45, xB = -1215 - .05 * 186 + .45, H = 55.6;
-  const ux = (xB - xA), uz = (zB - zA), L = Math.hypot(ux, uz); const tx = ux / L, tz = uz / L; const nx = tz, nz = -tx; // 바깥(서쪽, +X) 법선
+  const ux = (xB - xA), uz = (zB - zA), L = Math.hypot(ux, uz); const tx = ux / L, tz = uz / L; const nx = tz, nz = -tx;
   const nrm = nx < 0 ? -1 : 1; const NX = nx * nrm, NZ = nz * nrm;
   const at = (s, y, o = 0) => new THREE.Vector3(xA + tx * s + NX * o, y, zA + tz * s + NZ * o);
-  const mkTex = (night) => { const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d');
-    const W = 2048, Hh = 512, sx = W / L, sy = Hh / H; // 1m 당 픽셀
-    const gg = g.createLinearGradient(0, 0, 0, Hh); gg.addColorStop(0, night ? '#0d1522' : '#6f8aa3'); gg.addColorStop(.6, night ? '#111b29' : '#3f5871'); gg.addColorStop(1, night ? '#16202c' : '#2c3d4f'); g.fillStyle = gg; g.fillRect(0, 0, W, Hh);
-    // 층별 창 + 야간 조명
-    for (let f = 0; f < 11; f++) { const y1 = Hh - (f * 5 + 1.2) * sy, y0 = Hh - (f * 5 + 5) * sy;
-      for (let i = 0; i < L / 2.4; i++) { const x0 = i * 2.4 * sx;
-        if (night) { const on = ((i * 13 + f * 7) % 11) < 8; g.fillStyle = on ? (f < 2 ? 'rgba(255,240,215,.95)' : 'rgba(255,228,180,.7)') : 'rgba(20,30,45,.9)'; g.fillRect(x0 + 1, y0, 2.4 * sx - 2, y1 - y0); }
-        else { g.fillStyle = `rgba(200,225,245,${.10 + ((i * 7 + f * 3) % 5) * .035})`; g.fillRect(x0 + 1, y0, 2.4 * sx - 2, y1 - y0); } }
-      g.fillStyle = night ? '#3b4450' : '#d9dee2'; g.fillRect(0, Hh - (f * 5 + 1.2) * sy, W, 1.2 * sy); }
-    // 세로 멀리언(2.4m) + 굵은 기둥(12m)
-    for (let i = 0; i <= L / 2.4; i++) { g.fillStyle = night ? '#2a313a' : '#aeb7bf'; g.fillRect(i * 2.4 * sx - 1, 0, 2, Hh); }
-    for (let i = 0; i <= L / 12; i++) { g.fillStyle = night ? '#4a525c' : '#e6e9eb'; g.fillRect(i * 12 * sx - 4, 0, 8, Hh); }
-    // 중앙 아트리움(유리 대공간) — 폭 44m
-    const c0 = (L / 2 - 22) * sx, c1 = (L / 2 + 22) * sx; const ag = g.createLinearGradient(0, 0, 0, Hh); ag.addColorStop(0, night ? '#24425e' : '#9fc0d8'); ag.addColorStop(1, night ? '#3b5d78' : '#5d7f99');
-    g.fillStyle = ag; g.fillRect(c0, 8 * sy, c1 - c0, Hh - 8 * sy);
-    if (night) { g.fillStyle = 'rgba(255,236,200,.35)'; g.fillRect(c0, Hh - 14 * sy, c1 - c0, 14 * sy); }
-    for (let x = c0; x <= c1; x += 3 * sx) { g.fillStyle = night ? '#5b6b78' : '#e9eef1'; g.fillRect(x - 1.5, 8 * sy, 3, Hh); }
-    for (let y = 8; y < H; y += 3.5) { g.fillStyle = night ? '#4d5c68' : '#dfe6ea'; g.fillRect(c0, Hh - y * sy - 1, c1 - c0, 2); }
-    g.fillStyle = night ? '#7a8590' : '#f4f6f7'; g.fillRect(c0 - 6, 0, 12, Hh); g.fillRect(c1 - 6, 0, 12, Hh); g.fillRect(c0, 0, c1 - c0, 6 * sy);
-    // 지붕 코니스
-    g.fillStyle = night ? '#59626b' : '#f1f3f4'; g.fillRect(0, 0, W, 1.6 * sy);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const mat = new THREE.MeshStandardMaterial({ map: mkTex(false), emissiveMap: mkTex(true), emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1 : 0, roughness: .22, metalness: .4, envMapIntensity: 1.2 });
+  const ROT = Math.atan2(NX, NZ);
+  const GC = L / 2, GW = 24; // 중앙 유리 구간 (s 범위 GC±GW/2)
   const grp = new THREE.Group(); grp.name = 'HAKATA';
-  const pg = new THREE.PlaneGeometry(L, H); const face = new THREE.Mesh(pg, mat);
-  const mid = at(L / 2, H / 2); face.position.copy(mid); face.rotation.y = Math.atan2(NX, NZ); face.receiveShadow = true; grp.add(face);
-  // 사인 패널
-  const sign = (txt, w, h, y, s, o, st) => { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d');
-    if (st.bg) { g.fillStyle = st.bg; g.fillRect(0, 0, c.width, c.height); }
-    g.fillStyle = st.fg; g.font = `${st.wt || 800} ${Math.round(c.height * (st.fs || .62))}px ${st.font || '"Noto Sans JP","Hiragino Sans",Archivo,sans-serif'}`; g.textAlign = 'center'; g.textBaseline = 'middle'; if (st.stroke) { g.lineWidth = c.height * .06; g.strokeStyle = st.stroke; g.lineJoin = 'round'; g.strokeText(txt, c.width / 2, c.height * .54); } g.fillText(txt, c.width / 2, c.height * .54);
-    const tx2 = new THREE.CanvasTexture(c); tx2.colorSpace = THREE.SRGBColorSpace; tx2.anisotropy = 8;
-    const m = new THREE.MeshStandardMaterial({ map: tx2, emissiveMap: tx2, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.2 : .15, transparent: !st.bg, roughness: .5 });
-    (world.signMats = world.signMats || []).push(m);
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.copy(at(s, y, o)); p.rotation.y = face.rotation.y; grp.add(p); return p; };
-  sign('JR博多シティ', 30, 4.2, 50.2, L / 2, .25, { fg: '#ffffff', bg: '#0f2350', fs: .66 });
-  sign('博多駅', 26, 7.5, 13.2, L / 2, .3, { fg: '#ffffff', stroke: '#0f2350', fs: .8, wt: 900 });
-  sign('AMU PLAZA HAKATA', 26, 3, 40, L * .2, .25, { fg: '#ffffff', bg: '#1b1b1b', fs: .58, font: 'Archivo, Helvetica, Arial, sans-serif' });
-  sign('HAKATA STATION', 24, 2.6, 9.4, L / 2, .3, { fg: '#dfe9f3', fs: .7, wt: 700, font: 'Archivo, Helvetica, Arial, sans-serif' });
-  // 대형 시계 (실시간)
-  const cc = document.createElement('canvas'); cc.width = cc.height = 256; const ctex = new THREE.CanvasTexture(cc); ctex.colorSpace = THREE.SRGBColorSpace;
-  const drawClock = () => { const g = cc.getContext('2d'), d = new Date(); g.clearRect(0, 0, 256, 256); g.fillStyle = '#f7f7f2'; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.fill(); g.lineWidth = 10; g.strokeStyle = '#0f2350'; g.stroke();
-    g.fillStyle = '#0f2350'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.save(); g.translate(128, 128); g.rotate(a); g.fillRect(-4, -110, 8, i % 3 ? 14 : 24); g.restore(); }
-    const hand = (a, len, w) => { g.save(); g.translate(128, 128); g.rotate(a); g.fillRect(-w / 2, -len, w, len + 12); g.restore(); };
-    hand(((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2, 62, 10); hand(d.getMinutes() / 60 * Math.PI * 2, 96, 7); ctex.needsUpdate = true; };
-  drawClock(); setInterval(drawClock, 20000);
-  const cm = new THREE.MeshStandardMaterial({ map: ctex, emissiveMap: ctex, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? .9 : .1, transparent: true, roughness: .4 }); (world.signMats = world.signMats || []).push(cm);
-  const clk = new THREE.Mesh(new THREE.CircleGeometry(4.2, 48), cm); clk.position.copy(at(L / 2, 42, .35)); clk.rotation.y = face.rotation.y; grp.add(clk);
-  // 하카타구치 대형 캐노피(유리 지붕 + 기둥)
-  const can = new THREE.MeshStandardMaterial({ color: 0xe8ecef, roughness: .25, metalness: .55, transparent: true, opacity: .82 });
-  const colM = new THREE.MeshStandardMaterial({ color: 0xd5d9dc, roughness: .4, metalness: .6 });
-  const cw = 96, cd = 15; const cmid = at(L / 2, 8.2, cd / 2 + .3);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(cw, .45, cd), can); roof.position.copy(cmid); roof.rotation.y = face.rotation.y + Math.PI / 2; roof.castShadow = true; grp.add(roof);
-  const edge = new THREE.Mesh(new THREE.BoxGeometry(cw, .9, .35), colM); edge.position.copy(at(L / 2, 8.2, cd + .3)); edge.rotation.y = face.rotation.y; grp.add(edge);
-  for (let s = -cw / 2 + 6; s <= cw / 2 - 6; s += 12) { const cp = at(L / 2 + s, 4.1, cd - .5); if (lmAt(cp.x, cp.z) & 2) continue; /* 도로 위 기둥 금지 */ const col = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, 8.2, 12), colM); col.position.copy(cp); col.castShadow = true; grp.add(col); }
-  scene.add(grp); world.hakMat = mat;
+  const plane = (w, h, mat, s, y, o = .3) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.copy(at(s, y, o)); m.rotation.y = ROT; grp.add(m); return m; };
+  // 벽 텍스처(짙은 회색 + 층 띠 + 창) · 야간 조명
+  const mkWall = (night) => { const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); const sy = 512 / H;
+    g.fillStyle = night ? '#141a22' : '#3a3f45'; g.fillRect(0, 0, 1024, 512);
+    for (let f = 0; f < 11; f++) { const y1 = 512 - (f * 4.6 + 8.5) * sy; g.fillStyle = night ? (f % 3 ? 'rgba(255,226,180,.55)' : 'rgba(255,236,200,.75)') : 'rgba(150,175,195,.35)'; g.fillRect(0, y1 - 3.2 * sy, 1024, 3.2 * sy); g.fillStyle = night ? '#232830' : '#55595e'; g.fillRect(0, y1, 1024, .7 * sy); }
+    g.fillStyle = night ? 'rgba(255,230,190,.9)' : '#2b3036'; g.fillRect(0, 512 - 7 * sy, 1024, 7 * sy); // 1층 상가 유리
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const wallMat = new THREE.MeshStandardMaterial({ map: mkWall(false), emissiveMap: mkWall(true), emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1 : 0, roughness: .5, metalness: .3 });
+  // 유리 구간 텍스처
+  const mkGlass = (night) => { const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d'); const gg = g.createLinearGradient(0, 0, 0, 512); gg.addColorStop(0, night ? '#1d3550' : '#86b2d6'); gg.addColorStop(1, night ? '#2c4f6e' : '#4f7fa6'); g.fillStyle = gg; g.fillRect(0, 0, 256, 512);
+    if (night) { g.fillStyle = 'rgba(255,236,200,.45)'; g.fillRect(0, 300, 256, 212); }
+    g.strokeStyle = night ? '#4c6276' : '#d4e2ec'; g.lineWidth = 3; for (let x = 0; x <= 256; x += 21) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); } for (let y = 0; y <= 512; y += 26) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const glassMat = new THREE.MeshStandardMaterial({ map: mkGlass(false), emissiveMap: mkGlass(true), emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1 : 0, roughness: .12, metalness: .5 });
+  // 벽 2구간 + 유리 1구간
+  const sL = GC - GW / 2, sR = GC + GW / 2;
+  plane(sL, H, wallMat, sL / 2, H / 2); plane(L - sR, H, wallMat, (sR + L) / 2, H / 2); plane(GW, H - 2, glassMat, GC, (H - 2) / 2, .5);
+  // 은색 세로 루버 (인스턴스, 유리 구간 제외)
+  { const pos = []; for (let s = .8; s < L; s += 1.6) { if (s > sL - .4 && s < sR + .4) continue; pos.push(s); }
+    const fin = new THREE.InstancedMesh(new THREE.BoxGeometry(.22, H - 8, .9), new THREE.MeshStandardMaterial({ color: 0xc9ced3, roughness: .35, metalness: .7 }), pos.length);
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ROT), S = new THREE.Vector3(1, 1, 1);
+    pos.forEach((s, i) => { M.compose(at(s, 8 + (H - 8) / 2, .75), Q, S); fin.setMatrixAt(i, M); }); fin.castShadow = true; grp.add(fin); }
+  // 상단 경사 루버 처마 (바깥으로 갈수록 위로)
+  { const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#b9bec2'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#8e9398'; for (let x = 0; x < 512; x += 8) g.fillRect(x, 0, 3, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(L / 6, 1);
+    const P = [], U = []; const a0 = at(0, H, 0), a1 = at(L, H, 0), b0 = at(0, H + 3.2, 8), b1 = at(L, H + 3.2, 8);
+    for (const [v, u] of [[a0, [0, 0]], [a1, [1, 0]], [b1, [1, 1]], [a0, [0, 0]], [b1, [1, 1]], [b0, [0, 1]]]) { P.push(v.x, v.y, v.z); U.push(...u); }
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g2.computeVertexNormals();
+    const roofM = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: t, roughness: .5, metalness: .5, side: THREE.DoubleSide })); roofM.castShadow = true; grp.add(roofM); }
+  // 1층 처마 띠
+  { const m = new THREE.Mesh(new THREE.BoxGeometry(L, .6, 3.2), new THREE.MeshStandardMaterial({ color: 0xd8dcdf, roughness: .4, metalness: .5 })); m.position.copy(at(L / 2, 7.3, 1.6)); m.rotation.y = ROT; grp.add(m); }
+  // 간판 유틸
+  const signs = [];
+  const panel = (canvas, w, h, s, y, o = .95, emis = .15) => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.1 : emis, transparent: true, roughness: .5 }); (world.signMats = world.signMats || []).push(m); return plane(w, h, m, s, y, o); };
+  const textCanvas = (txt, px, color, font, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = color; g.font = `${px}px ${font}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2); return c; };
+  const L_IMG = world.logoImgs || { brandImg: {}, deptImg: {} };
+  // 博多駅 (입구 위, 유리 구간)
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); g.fillStyle = 'rgba(40,44,48,.92)'; g.fillRect(0, 0, 1024, 256);
+    g.fillStyle = '#f2f2ee'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 128px "Hiragino Mincho ProN","Noto Serif JP",serif'; g.fillText('博多駅', 512, 100); g.font = '600 46px Archivo, Helvetica, Arial, sans-serif'; g.fillText('HAKATA STATION', 512, 204);
+    panel(c, 12, 3, GC, 10.6, 1.0); }
+  // 청동 대형 시계 (유리 구간, 약 1/3 높이) — 실시간
+  { const cc = document.createElement('canvas'); cc.width = cc.height = 512; const ctex = new THREE.CanvasTexture(cc); ctex.colorSpace = THREE.SRGBColorSpace;
+    const draw = () => { const g = cc.getContext('2d'), d = new Date(); g.clearRect(0, 0, 512, 512); g.save(); g.translate(256, 256);
+      const rg = g.createRadialGradient(0, 0, 200, 0, 0, 252); rg.addColorStop(0, '#8a6a2a'); rg.addColorStop(.5, '#d2a64c'); rg.addColorStop(1, '#6b4e1c'); g.fillStyle = rg; g.beginPath(); g.arc(0, 0, 252, 0, 7); g.fill();
+      g.fillStyle = 'rgba(40,52,64,.55)'; g.beginPath(); g.arc(0, 0, 205, 0, 7); g.fill();
+      g.strokeStyle = '#d9b25a'; g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 170, 0, 7); g.stroke();
+      g.fillStyle = '#e8c76a'; g.font = '700 46px "Times New Roman",serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const RN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']; RN.forEach((n, i) => { const a = i / 12 * Math.PI * 2; g.save(); g.rotate(a); g.translate(0, -212); g.rotate(-a + a); g.fillText(n, 0, 0); g.restore(); });
+      const hand = (a, len, w) => { g.save(); g.rotate(a); g.fillStyle = '#f0d27a'; g.fillRect(-w / 2, -len, w, len + 20); g.restore(); };
+      hand(((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2, 120, 14); hand(d.getMinutes() / 60 * Math.PI * 2, 165, 9); g.fillStyle = '#f0d27a'; g.beginPath(); g.arc(0, 0, 14, 0, 7); g.fill(); g.restore(); ctex.needsUpdate = true; };
+    draw(); setInterval(draw, 20000);
+    const cm = new THREE.MeshStandardMaterial({ map: ctex, emissiveMap: ctex, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? .8 : .08, transparent: true, roughness: .35, metalness: .6 }); (world.signMats = world.signMats || []).push(cm);
+    const clk = new THREE.Mesh(new THREE.CircleGeometry(3.6, 64), cm); clk.position.copy(at(GC, 18.5, 1.0)); clk.rotation.y = ROT; grp.add(clk); }
+  // JR博多city 로고 (유리 구간 바로 남쪽 루버 벽, 약 2/3 높이) — 실제 JR큐슈 로고 이미지
+  { const im = L_IMG.deptImg && L_IMG.deptImg.jrq; const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(8, 28, 200, 200); if (im) { const sc = Math.min(170 / im.width, 170 / im.height); g.drawImage(im, 108 - im.width * sc / 2, 128 - im.height * sc / 2, im.width * sc, im.height * sc); }
+    g.fillStyle = '#e9ecef'; g.font = '600 150px "Hiragino Sans","Noto Sans JP",sans-serif'; g.textBaseline = 'middle'; g.fillText('博多city', 240, 136);
+    panel(c, 11, 2.75, sL - 7.5, 34, 1.3); }
+  // HANDS (북쪽 윙) — 실제 로고
+  { const im = L_IMG.brandImg && L_IMG.brandImg.Q859212; if (im) { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d'); const sc = Math.min(1000 / im.width, 240 / im.height); g.drawImage(im, 512 - im.width * sc / 2, 128 - im.height * sc / 2, im.width * sc, im.height * sc); panel(c, 12, 3, sR + 38, 24, 1.3); } }
+  // 阪急 (남쪽 윙 상부, 흰 글자)
+  panel(textCanvas('阪急', 200, '#ffffff', '700 "Hiragino Mincho ProN","Noto Serif JP",serif', 512, 256), 12, 6, 34, 44, 1.3);
+  // 博多口 광장 흰 아치 격자 대지붕
+  { const wm = new THREE.MeshStandardMaterial({ color: 0xf2f4f5, roughness: .35, metalness: .4 });
+    const s0 = GC - 30, s1 = GC + 30, d0 = 4, d1 = 22, hA = 10.5;
+    const arch = (s) => { const pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; const o = d0 + (d1 - d0) * t; const y = 2 + hA * Math.sin(Math.PI * t) * (1 - .25 * Math.abs(t - .5)); pts.push(at(s, y, o)); } return new THREE.CatmullRomCurve3(pts); };
+    for (let s = s0; s <= s1 + .01; s += 4) { const tube = new THREE.Mesh(new THREE.TubeGeometry(arch(s), 32, .28, 8, false), wm); tube.castShadow = true; grp.add(tube); }
+    for (let k = 1; k < 16; k += 2) { const t = k / 16; const o = d0 + (d1 - d0) * t, y = 2 + hA * Math.sin(Math.PI * t) * (1 - .25 * Math.abs(t - .5)); const a = at(s0, y, o), b = at(s1, y, o); const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 2, .16, 6, false), wm); grp.add(tube); }
+    // 대각 격자
+    for (let s = s0; s < s1; s += 8) for (let k = 0; k < 16; k += 4) { const t0 = k / 16, t1 = (k + 4) / 16; const p = t => [d0 + (d1 - d0) * t, 2 + hA * Math.sin(Math.PI * t) * (1 - .25 * Math.abs(t - .5))];
+      const [o0, y0] = p(t0), [o1, y1] = p(t1); grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(at(s, y0, o0), at(s + 8, y1, o1)), 2, .1, 5, false), wm)); grp.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(at(s + 8, y0, o0), at(s, y1, o1)), 2, .1, 5, false), wm)); }
+    // 다리(지면 고정)
+    for (let s = s0; s <= s1 + .01; s += 12) for (const o of [d0, d1]) { const c2 = new THREE.Mesh(new THREE.CylinderGeometry(.35, .45, 2, 10), wm); c2.position.copy(at(s, 1, o)); grp.add(c2); if (o === d1) addCollider(c2.position.x, c2.position.z, .6); } }
+  scene.add(grp); world.hakMat = wallMat; world.hakGlass = glassMat;
 }
 function buildKushida() {
   // 구시다 신사(櫛田神社) — OpenStreetMap 실측 외곽선(way 45779975)과 경내 건물 실제 배치 기반
@@ -2901,6 +2944,7 @@ function applyEnv() {
   if (world.sfWinMat) world.sfWinMat.uniforms.uNight.value = t.night ? 1 : 0;
   if (world.oneMat) world.oneMat.emissiveIntensity = t.night ? 1 : 0;
   if (world.hakMat) world.hakMat.emissiveIntensity = t.night ? 1 : 0;
+  if (world.hakGlass) world.hakGlass.emissiveIntensity = t.night ? 1 : 0;
   if (world.kushidaLight) world.kushidaLight.intensity = t.night ? 8 : 0;
   if (typeof google !== 'undefined') google.mats.forEach(m => m.color.copy(googleColor()));
   if (traffic.tailMat) { traffic.tailMat.color.set(t.night ? 0xff2a1a : 0x8a1010); traffic.headMat.color.set(t.night ? 0xfff6e0 : 0xd8d6cf); }
