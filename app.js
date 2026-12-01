@@ -400,11 +400,13 @@ function buildTextures() {
 // 건물 아래로 도로가 지나가는 곳(캐널시티 연결동 등): [ax, az, bx, bz, 반폭, 통로 높이] — PLATEAU는 바닥까지 막힌 덩어리라 통로를 뚫음
 const UNDERPASS = [
   [-471.3, -162.9, -456.7, -156.1, 8.6, 4.6, 4.6], // 캐널시티 2층 연결동 밑 도로(왕복 2방향 합친 폭)
-  [-364.7, -20.3, -380.8, -29.9, 6.4, 4.8, 2],
+  [-364.7, -20.3, -380.8, -29.9, 6.4, 4.8, -1], // (아래 고가 구조물 컷에 포함 — 천장 슬래브 없이 컷만)
+  // 하카타강 동쪽 남북 고가(폭 7m·높이 11.4m) — PLATEAU가 바닥까지 막힌 벽으로 만들어 도로를 가로막음 → 9m 아래를 걷어내 상판만 남김
+  [-372.5, -52, -370, -18, 5.2, 9, -1], [-370, -18, -367, 12, 5.2, 9, -1], [-367, 12, -363, 52, 5.2, 9, -1], [-363, 52, -361.6, 76, 5.2, 9, -1],
   [-387.37, 174.15, -389.37, 174.15, 36, 45, -1], // 구시다 신사 경내: PLATEAU 상자 제거(컷 전용, -1) → buildKushida()가 직접 모델링
 ];
-const cutA = Array.from({ length: 6 }, (_, i) => UNDERPASS[i] ? new THREE.Vector4(UNDERPASS[i][0], UNDERPASS[i][1], UNDERPASS[i][2], UNDERPASS[i][3]) : new THREE.Vector4());
-const cutB = Array.from({ length: 6 }, (_, i) => UNDERPASS[i] ? new THREE.Vector2(UNDERPASS[i][4], UNDERPASS[i][5]) : new THREE.Vector2(0, 0));
+const cutA = Array.from({ length: 12 }, (_, i) => UNDERPASS[i] ? new THREE.Vector4(UNDERPASS[i][0], UNDERPASS[i][1], UNDERPASS[i][2], UNDERPASS[i][3]) : new THREE.Vector4());
+const cutB = Array.from({ length: 12 }, (_, i) => UNDERPASS[i] ? new THREE.Vector2(UNDERPASS[i][4], UNDERPASS[i][5]) : new THREE.Vector2(0, 0));
 function inUnderpass(x, y, z) {
   for (const u of UNDERPASS) { if (y >= u[5]) continue; const bx = u[2] - u[0], bz = u[3] - u[1], px = x - u[0], pz = z - u[1]; const h = Math.max(0, Math.min(1, (px * bx + pz * bz) / (bx * bx + bz * bz))); if (Math.hypot(px - bx * h, pz - bz * h) < u[4]) return true; }
   return false;
@@ -484,7 +486,7 @@ function makeFacadeMaterial() {
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm0 = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12]; uniform vec4 uCutA[6]; uniform vec2 uCutB[6];
+uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12]; uniform vec4 uCutA[12]; uniform vec2 uCutB[12];
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof, tSfInt;
 ${ROOM_GLSL}
 vec3 fIntC = vec3(0.0);
@@ -499,7 +501,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
       .replace('#include <color_fragment>', `#include <color_fragment>
   vWNrm = gl_FrontFacing ? normalize(vWNrm0) : -normalize(vWNrm0);
   if (vWPos.y > uTop) discard;
-  for (int i = 0; i < 6; i++) { if (uCutB[i].x > 0.0 && vWPos.y < uCutB[i].y) { vec2 pa = vWPos.xz - uCutA[i].xy, ba = uCutA[i].zw - uCutA[i].xy; float hh = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); if (length(pa - ba * hh) < uCutB[i].x) discard; } }
+  for (int i = 0; i < 12; i++) { if (uCutB[i].x > 0.0 && vWPos.y < uCutB[i].y) { vec2 pa = vWPos.xz - uCutA[i].xy, ba = uCutA[i].zw - uCutA[i].xy; float hh = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); if (length(pa - ba * hh) < uCutB[i].x) discard; } }
   if (uTop < 1e4) { for (int i = 0; i < 10; i++) { if (uLM[i].z > 0.0 && distance(vWPos.xz, uLM[i].xy) < uLM[i].z * .9 && vWPos.y > 3.0) discard; } }
   {
   float wall = 1.0 - smoothstep(.45,.7,abs(vWNrm.y)); fWall = wall;
