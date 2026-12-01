@@ -1981,19 +1981,21 @@ const loadLogo = u => new Promise(res => { const im = new Image(); im.crossOrigi
 function fasciaTexture(key, logo) { // 편의점 정면 간판: 1024x160
   const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d');
   const fit = (im, x, y, w, h) => { const s = Math.min(w / im.width, h / im.height); const dw = im.width * s, dh = im.height * s; return [x + (w - dw) / 2, y + (h - dh) / 2, dw, dh]; };
-  if (key === '7-ELEVEN') {
+  if (key === '7-ELEVEN') { // 실제 매장: 흰 띠 + 주황·초록·빨강 가는 줄무늬가 끝까지, 가운데 흰 사각형 안에 7 로고 (글자 없음)
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 160);
-    [['#f58220', 96], ['#00a051', 114], ['#e1251b', 132]].forEach(([col, y]) => { g.fillStyle = col; g.fillRect(150, y, 874, 14); });
-    if (logo) { const r = fit(logo, 22, 10, 110, 140); g.drawImage(logo, ...r); }
-    g.fillStyle = '#1a1a1a'; g.font = '800 64px "Hiragino Sans","Noto Sans JP",sans-serif'; g.textBaseline = 'middle'; g.fillText('セブン-イレブン', 170, 50);
-  } else if (key === 'FamilyMart') {
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#00a63c'; g.fillRect(0, 0, 1024, 22); g.fillStyle = '#0068b7'; g.fillRect(0, 128, 1024, 32);
-    if (logo) { const r = fit(logo, 120, 30, 784, 92); g.drawImage(logo, ...r); }
-  } else if (key === 'LAWSON') {
-    g.fillStyle = '#0068b7'; g.fillRect(0, 0, 1024, 160);
+    [['#f26f21', 52], ['#00a650', 76], ['#ee1c25', 100]].forEach(([col, y]) => { g.fillStyle = col; g.fillRect(0, y, 1024, 15); });
+    g.fillStyle = 'rgba(0,0,0,.10)'; for (let x = 0; x < 1024; x += 205) g.fillRect(x, 0, 2, 160); // 패널 이음새
+    g.fillStyle = '#ffffff'; g.fillRect(400, 12, 224, 140); g.strokeStyle = '#cfcfcf'; g.lineWidth = 3; g.strokeRect(401.5, 13.5, 221, 137);
+    if (logo) { const r = fit(logo, 412, 20, 200, 124); g.drawImage(logo, ...r); }
+  } else if (key === 'FamilyMart') { // 위 굵은 초록 · 가운데 흰 바탕에 파란 로고 · 아래 파란 띠
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#00a040'; g.fillRect(0, 0, 1024, 50); g.fillStyle = '#0a5fb4'; g.fillRect(0, 122, 1024, 38);
+    if (logo) { const r = fit(logo, 312, 58, 400, 58); g.drawImage(logo, ...r); }
+  } else if (key === 'LAWSON') { // 흰 줄로 칸이 나뉜 파란 띠 + 가운데 흰 박스 안 파란 LAWSON 로고
+    const bg = g.createLinearGradient(0, 0, 0, 160); bg.addColorStop(0, '#5c9de6'); bg.addColorStop(1, '#2f74cf'); g.fillStyle = bg; g.fillRect(0, 0, 1024, 160);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1024, 6); g.fillStyle = 'rgba(255,255,255,.75)'; for (let x = 0; x <= 1024; x += 128) g.fillRect(x - 2, 0, 4, 160);
+    g.fillStyle = '#1d5db5'; g.fillRect(348, 14, 328, 132); g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.strokeRect(358, 24, 308, 112);
     if (logo) { const t = document.createElement('canvas'); t.width = logo.width; t.height = logo.height; const tg = t.getContext('2d'); tg.drawImage(logo, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = '#ffffff'; tg.fillRect(0, 0, t.width, t.height);
-      const r = fit(t, 140, 28, 744, 104); g.drawImage(t, ...r); }
-    g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(0, 148, 1024, 4);
+      const r = fit(t, 374, 40, 276, 80); g.drawImage(t, ...r); }
   }
   g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 4; g.strokeRect(2, 2, 1020, 156);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
