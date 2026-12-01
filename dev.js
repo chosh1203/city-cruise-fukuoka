@@ -672,7 +672,7 @@ const HERO_GML = ['bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크�
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
   /* KITTE博多(博多マルイ) 61m · JRJP博多ビル 59.7m */ 'bldg_96db5ba4', 'bldg_7862419d',
-  /* 福岡朝日ビル (실측 창호 모델로 교체) */ 'bldg_64c28f1e'];
+  /* 博多口 광장 앞 건물들 (실측 창호 모델로 교체): 福岡朝日ビル·福岡センタービル·博多新三井ビル·ルートイン·博多バスターミナル */ 'bldg_64c28f1e', 'bldg_7515afd3', 'bldg_f8ecbf5e', 'bldg_d46fc4ff', 'bldg_7b532f7a'];
 function inPolyXZ(x, z, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
 function heroHideBatches(o) {
   const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid; if (!B || (!HERO_HIDE.length && !HERO_GML.length)) return;
@@ -2151,6 +2151,7 @@ async function buildShopSigns() {
   try { buildTenjinHero(); } catch (e) { console.warn('tenjinHero', e); }
   try { buildKitteHero(); } catch (e) { console.warn('kitteHero', e); }
   try { buildAsahiBldg(); } catch (e) { console.warn('asahi', e); }
+  try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
@@ -2378,6 +2379,14 @@ function buildFacadeBldg(spec) {
       const skip = v.blank && v.blank.includes(i);
       for (const [ya, yb, f] of levels) {
         if (skip || f.kind === 'solid' || L < (sk.minLen || 1.2)) { quad(B.wall, at(0, ya, 0), at(L, ya, 0), at(L, yb, 0), at(0, yb, 0)); continue; }
+        if (f.kind === 'punched' || (sk.punched && f.kind !== 'shop')) { // 개구부형(타일 벽에 뚫린 창): 창 폭·높이·창대 높이를 사진에서 센 값으로
+          const ww = f.ww ?? sk.ww, wh = f.wh ?? sk.wh, sill = f.sill ?? sk.sill, pitch = f.pitch ?? sk.pitch, n = Math.max(1, Math.floor(L / pitch)), w = L / n, d = sk.recess ?? .25, y0w = ya + sill, y1w = Math.min(yb - .1, y0w + wh);
+          quad(B.wall, at(0, ya, 0), at(L, ya, 0), at(L, y0w, 0), at(0, y0w, 0)); quad(B.wall, at(0, y1w, 0), at(L, y1w, 0), at(L, yb, 0), at(0, yb, 0));
+          let sPrev = 0; for (let k = 0; k < n; k++) { const s0 = k * w + (w - ww) / 2, s1 = s0 + ww; quad(B.wall, at(sPrev, y0w, 0), at(s0, y0w, 0), at(s0, y1w, 0), at(sPrev, y1w, 0)); sPrev = s1;
+            quad(rnd() < (sk.lit ?? .4) ? B.glassL : B.glass, at(s0, y0w, -d), at(s1, y0w, -d), at(s1, y1w, -d), at(s0, y1w, -d));
+            quad(B.reveal, at(s0, y0w, 0), at(s1, y0w, 0), at(s1, y0w, -d), at(s0, y0w, -d)); quad(B.reveal, at(s0, y1w, -d), at(s1, y1w, -d), at(s1, y1w, 0), at(s0, y1w, 0));
+            quad(B.reveal, at(s0, y0w, -d), at(s0, y1w, -d), at(s0, y1w, 0), at(s0, y0w, 0)); quad(B.reveal, at(s1, y0w, 0), at(s1, y1w, 0), at(s1, y1w, -d), at(s1, y0w, -d)); }
+          quad(B.wall, at(sPrev, y0w, 0), at(L, y0w, 0), at(L, y1w, 0), at(sPrev, y1w, 0)); continue; }
         const sp = f.spand ?? sk.spand, gTop = yb - (f.head ?? 0), gBot = ya + sp, d = sk.recess ?? .22;
         quad(B.wall, at(0, ya, 0), at(L, ya, 0), at(L, gBot, 0), at(0, gBot, 0));            // 스팬드럴(허리벽) 띠
         if (gTop < yb) quad(B.wall, at(0, gTop, 0), at(L, gTop, 0), at(L, yb, 0), at(0, yb, 0));
@@ -2388,6 +2397,8 @@ function buildFacadeBldg(spec) {
         quad(B.reveal, at(0, gTop, -d), at(L, gTop, -d), at(L, gTop, 0), at(0, gTop, 0));      // 창 윗면
         // 멀리언(세로 창살): 피치마다 돌출 박스
         const mw = (f.mullW ?? sk.mullW) / 2, md = f.mullD ?? sk.mullD;
+        for (const th of (f.transom ?? sk.transom ?? [])) { const yy = ya + th; quad(B.mull, at(0, yy - .06, md), at(L, yy - .06, md), at(L, yy + .06, md), at(0, yy + .06, md)); quad(B.mull, at(0, yy + .06, md), at(L, yy + .06, md), at(L, yy + .06, -d), at(0, yy + .06, -d)); }
+        if (sk.hbar) for (const yy of [gBot, gTop]) { quad(B.mull, at(0, yy - .07, md), at(L, yy - .07, md), at(L, yy + .07, md), at(0, yy + .07, md)); }
         for (let k = 0; k <= n; k++) { const s = k * w; const s0 = Math.max(0, s - mw), s1 = Math.min(L, s + mw);
           quad(B.mull, at(s0, gBot, md), at(s1, gBot, md), at(s1, gTop, md), at(s0, gTop, md));
           quad(B.mull, at(s0, gBot, -d), at(s0, gBot, md), at(s0, gTop, md), at(s0, gTop, -d)); quad(B.mull, at(s1, gBot, md), at(s1, gBot, -d), at(s1, gTop, -d), at(s1, gTop, md)); }
@@ -2430,7 +2441,7 @@ function buildAsahiBldg() {
   const BR = 0x6a5444, F = (n, h, o = {}) => Array.from({ length: n }, () => Object.assign({ h }, o));
   buildFacadeBldg({ name: 'asahi', vols: [
     { poly: podium, y0: 0, y1: 33.3, seed: 3, floors: [{ h: 5.3, kind: 'shop', spand: .5, head: 1.1, pitch: 3.0, mullW: .22 }, ...F(8, 3.5)],
-      skin: { wall: BR, mull: 0x7a6250, glass: 0x34403f, glow: 0xfff0d8, pitch: 1.5, spand: 1.15, mullW: .16, mullD: .12, recess: .22, lit: .55 } },
+      skin: { wall: 0x77604f, mull: 0x856b58, glass: 0x6e7b7e, glow: 0xfff0d8, pitch: 1.5, spand: .95, mullW: .16, mullD: .12, recess: .22, lit: .55 } },
     { poly: tower, y0: 33.3, y1: 50.8, seed: 5, parapet: 1.6, floors: F(5, 3.5),
       skin: { wall: BR, mull: 0x7a6250, glass: 0xc3ccd0, glow: 0xfff3e0, pitch: 1.5, spand: .95, mullW: .16, mullD: .12, recess: .2, lit: .35 } }],
     signs: (() => {
@@ -2454,6 +2465,70 @@ function buildAsahiBldg() {
   // コンフォートホテル 파란 사각 로고(오렌지 C) — 사진: 「コンフォートホテル博多」 앞
   try { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#123f8c'; g.fillRect(0, 0, 256, 256); g.strokeStyle = '#f29a1d'; g.lineWidth = 34; g.beginPath(); g.arc(128, 112, 62, .9, 2 * Math.PI - .9); g.stroke(); g.fillStyle = '#ffffff'; g.font = '700 38px "Helvetica Neue",Arial'; g.textAlign = 'center'; g.fillText('Comfort', 128, 222);
     const m = logo3D(c, { h: 2.0, depth: .25, dayEI: .2 }); if (m) mountLogo(m, -1116.3 - .9 * .3, groundY + 31.6, -89.8 + .435 * .3, -.9, .435); } catch (e) { console.warn('comfort logo', e); }
+}
+// 博多口 광장 앞 건물들 — PLATEAU LOD2(직접 디코딩) 외곽·높이 + Commons 사진에서 센 층수·창 피치·글자
+//  福岡センタービル bldg_7515afd3: 'Fukuoka Center Bldg and Fukuoka Asahi Bldg the view from JR Hakata City'(2025) — 분홍빛 알루미늄 패널, 층마다 가로 유리띠, 1.6m 피치, 최상부 2개 층 무창(Rakuten 간판), 위에서 4번째 층 기계층(어두운 유리)
+//  博多新三井ビル bldg_f8ecbf5e: 'Hakata Shin-mitsui Bldg the façade'(2024) — 흰 격자 커튼월 2.2m 피치, 층마다 회색 스팬드럴·주유리·상부 소창(가로 창살), 1층 열주, 三井住友銀行
+//  ホテルルートイン博多駅前 bldg_d46fc4ff: 'Hotel Route Inn Hakata Ekimae'(Commons) — 갈색 타일 + 작은 개구부 창, 옥상 녹색 유리 간판 「ホテル ルートイン」·R 로고
+//  博多バスターミナル bldg_7b532f7a: 'Hakata Bus Terminal the view ENE from the intersection'(2023)·'Hakata Bus Terminal 20180905' — 크림색 무창 벽, 둥근 모서리 세로 슬릿 창, 남면 층별 입점 간판탑·파란 세로띠, 서면 타공 금속 패널·캐노피 「博多バスターミナル」
+function buildHakataPlazaBldgs() {
+  const F = (n, h, o = {}) => Array.from({ length: n }, () => Object.assign({ h }, o));
+  const SANS = '"Helvetica Neue",Arial,sans-serif', JP = '"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif';
+  const cv = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; };
+  // 福岡センタービル
+  try { const CT = [[-1109.5, -188.0], [-1102.5, -187.7], [-1088.8, -186.9], [-1091.6, -138.8], [-1118.1, -140.1], [-1116.0, -182.9], [-1115.8, -183.8], [-1115.7, -184.6], [-1115.0, -185.4], [-1114.2, -186.2], [-1112.7, -187.4], [-1111.4, -187.8], [-1110.2, -188.0]];
+    const fl = [{ h: 5.5, kind: 'shop', spand: .5, head: 1.0, pitch: 3.2, mullW: .25 }, ...F(7, 3.7), { h: 3.7, spand: .6, head: .3 }, ...F(3, 3.7), { h: 5.1, kind: 'solid' }];
+    const rak = cv(900, 230, (g, w, h) => { g.fillStyle = '#bf0000'; g.font = `italic 800 170px ${SANS}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Rakuten', w / 2, h / 2 - 6); g.fillRect(w * .2, h * .84, w * .6, 12); });
+    buildFacadeBldg({ name: 'center', vols: [{ poly: CT, y0: 0, y1: 51.3, seed: 11, parapet: .8, floors: fl, skin: { wall: 0xb39789, mull: 0xc7ab9d, glass: 0xa3b3ba, glow: 0xfff1dc, pitch: 1.6, spand: 1.75, head: .15, mullW: .14, mullD: .1, recess: .18, lit: .5 } }],
+      signs: [{ path: [[-1115.8, -183.8], [-1118.1, -140.1]], s: 5.6, y: 48.9, h: 1.6, img: rak, d: .2, dayEI: .15, board: [8.6, 2.2], boardCol: 0xf6f6f4 }] }); } catch (e) { console.warn('center', e); }
+  // 博多新三井ビル
+  try { const SM = [[-1094.8, 27.3], [-1082.5, 14.8], [-1127.9, -25.6], [-1139.3, -13.7], [-1128.3, -3.5], [-1105.9, 17.1]], PH = [[-1105.9, 17.3], [-1100.7, 11.8], [-1123.6, -8.9], [-1128.5, -3.5]];
+    buildFacadeBldg({ name: 'shinmitsui', vols: [
+      { poly: SM, y0: 0, y1: 45.9, seed: 13, parapet: .6, floors: [{ h: 6.3, kind: 'shop', spand: .4, head: 1.4, pitch: 4.4, mullW: .5 }, ...F(11, 3.6)],
+        skin: { wall: 0x8f989d, mull: 0xeef1f2, glass: 0x7f8e96, glow: 0xfff3e0, pitch: 2.2, spand: 1.33, head: 0, transom: [2.75], hbar: true, mullW: .12, mullD: .1, recess: .12, lit: .45 } },
+      { poly: PH, y0: 45.9, y1: 51.0, floors: [{ h: 5.1, kind: 'solid' }], skin: { wall: 0xb9bdbf, mull: 0xffffff, glass: 0x888888, pitch: 3, spand: 1, mullW: .1, mullD: .1 } }],
+      signs: [{ path: [[-1082.5, 14.8], [-1127.9, -25.6]], s: 50.5, y: 5.2, h: .85, text: '三井住友銀行', font: `700 200px ${JP}`, color: '#0b5e3a', d: .1, board: [6.4, 1.3], boardCol: 0xf4f4f2, dayEI: .2 }] }); } catch (e) { console.warn('shinmitsui', e); }
+  // ホテルルートイン博多駅前
+  try { const RI = [[-1160.7, 7.4], [-1158.9, 9.0], [-1150.9, 16.4], [-1148.6, 18.5], [-1147.5, 19.5], [-1138.2, 28.0], [-1131.4, 20.0], [-1133.1, 18.5], [-1136.5, 15.6], [-1134.8, 13.6], [-1139.1, 9.8], [-1143.8, 15.3], [-1147.2, 12.2], [-1142.5, 6.8], [-1150.7, -0.3], [-1154.8, 4.4], [-1156.6, 2.8]];
+    const g = buildFacadeBldg({ name: 'routeinn', vols: [{ poly: RI, y0: 0, y1: 45.1, seed: 17, parapet: .6, floors: [{ h: 4.6, kind: 'shop', spand: .4, head: .9, pitch: 3.0, mullW: .2 }, ...F(13, 3.12)],
+      skin: { wall: 0x6f5c51, mull: 0x5a4a40, glass: 0x56636a, glow: 0xffe6c0, punched: true, ww: 1.05, wh: 1.4, sill: .9, pitch: 2.5, recess: .28, lit: .5, mullW: .1, mullD: .05, spand: 1 } }] });
+    // 옥상 녹색 유리 간판 상자 + 글자
+    const gm = new THREE.MeshStandardMaterial({ color: 0x4f9c82, roughness: .15, metalness: .4, transparent: true, opacity: .9, emissive: 0x2f7a62, emissiveIntensity: .05 }); (world.signMats = world.signMats || []).push(gm); gm.userData.dayEI = .05;
+    const a = [-1158.9, 9.0], b = [-1138.2, 28.0], L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L, nx = -tz, nz = tx;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(L, 4.4, 2.6), gm); box.position.set((a[0] + b[0]) / 2 - nx * 1.4, groundY + 45.1 + 2.2, (a[1] + b[1]) / 2 - nz * 1.4); box.rotation.y = Math.atan2(nx, nz); scene.add(box);
+    const t = logo3D(cv(1400, 240, (q, w, h) => { q.fillStyle = '#ffffff'; q.font = `800 190px ${JP}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('ホテル ルートイン', w / 2, h / 2); }), { h: 2.6, depth: .22, dayEI: .3 });
+    if (t) mountLogo(t, (a[0] + b[0]) / 2 - nx * .05, groundY + 47.3, (a[1] + b[1]) / 2 - nz * .05, nx, nz);
+    const e0 = [-1150.7, -0.3], e1 = [-1154.8, 4.4], el = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]), ex = (e1[0] - e0[0]) / el, ez = (e1[1] - e0[1]) / el; // 역 방향 짧은 면: R 로고
+    const R = logo3D(cv(300, 300, (q) => { q.fillStyle = '#2e8b6e'; q.beginPath(); q.arc(150, 150, 140, 0, 7); q.fill(); q.strokeStyle = '#fff'; q.lineWidth = 16; q.beginPath(); q.arc(150, 150, 112, 0, 7); q.stroke(); q.fillStyle = '#fff'; q.font = `italic 900 190px ${SANS}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('R', 150, 160); }), { h: 3.4, depth: .3, dayEI: .3 });
+    if (R) mountLogo(R, (e0[0] + e1[0]) / 2 - ez * .3, groundY + 47.2, (e0[1] + e1[1]) / 2 + ex * .3, -ez, ex);
+  } catch (e) { console.warn('routeinn', e); }
+  // 博多バスターミナル
+  try { const BT = [[-1188.9, -32.8], [-1186.6, -30.7], [-1184.2, -27.2], [-1184.0, -26.6], [-1183.3, -24.7], [-1184.0, -20.6], [-1185.3, -18.2], [-1221.7, 18.5], [-1246.5, 43.4], [-1249.6, 44.8], [-1253.5, 45.6], [-1258.7, 45.9], [-1261.7, 45.0], [-1265.5, 42.0], [-1267.1, 37.8], [-1268.5, 31.3], [-1269.0, 25.3], [-1269.2, 21.7], [-1268.3, 18.5], [-1260.7, -10.2], [-1254.6, -4.7], [-1247.3, -11.8], [-1253.7, -18.5], [-1249.6, -23.1], [-1255.6, -29.1], [-1254.4, -33.4], [-1251.8, -36.4], [-1190.2, -33.6]];
+    const fl = [{ h: 8.0, kind: 'shop', spand: .6, head: 1.2, pitch: 4.0, mullW: .3 }, { h: 3.4, kind: 'solid' }, ...F(5, 4.6, { kind: 'solid' }), ...F(2, 5.6, { kind: 'punched' })];
+    buildFacadeBldg({ name: 'busterminal', vols: [{ poly: BT, y0: 0, y1: 45.6, seed: 19, parapet: 1.2, floors: fl,
+      skin: { wall: 0xe7e1d5, mull: 0xd8d2c6, glass: 0x3f4b55, glow: 0xffefd6, ww: .55, wh: 4.4, sill: .6, pitch: 2.4, recess: .3, lit: .4, pitch2: 2.4, spand: 1, mullW: .2, mullD: .1 } }],
+      signs: [{ path: [[-1190.2, -33.6], [-1251.8, -36.4]], s: 3.5, y: 42.8, h: 2.1, text: '博多バスターミナル', perChar: true, font: `800 200px ${JP}`, color: '#1f5bb5', track: .98, sideCol: 0x1a3d77, dayEI: .2 },
+        { path: [[-1246.5, 43.4], [-1221.7, 18.5], [-1185.3, -18.2]], s: 52, y: 9.6, h: 1.35, text: '博多バスターミナル', font: `800 200px ${JP}`, color: '#1f5bb5', d: .15, dayEI: .25 }] });
+    // 서면 캐노피 띠 + 원기둥 열주
+    const cm = new THREE.MeshStandardMaterial({ color: 0xece7dc, roughness: .55 }), colM = new THREE.MeshStandardMaterial({ color: 0xe9e4d9, roughness: .6 });
+    for (const [a, b] of [[[-1246.5, 43.4], [-1221.7, 18.5]], [[-1221.7, 18.5], [-1185.3, -18.2]]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L, nx = -tz, nz = tx;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(L, 3.0, 2.8), cm); band.position.set((a[0] + b[0]) / 2 + nx * 1.3, groundY + 9.6, (a[1] + b[1]) / 2 + nz * 1.3); band.rotation.y = Math.atan2(nx, nz); band.castShadow = true; scene.add(band);
+      for (let s = 3; s < L; s += 7.5) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 8.1, 16), colM); const px = a[0] + tx * s + nx * 2.4, pz = a[1] + tz * s + nz * 2.4; c.position.set(px, groundY + 4.05, pz); scene.add(c); addCollider(px, pz, .6); }
+      // 타공 금속 패널(12~41m): 점 타공 무늬 — 사진 bt3의 회색 대형 패널
+      const pt = new THREE.CanvasTexture(cv(256, 256, (q, w, h) => { q.fillStyle = '#b9bcbd'; q.fillRect(0, 0, w, h); q.fillStyle = '#8e9294'; for (let y = 4; y < h; y += 8) for (let x = (y % 16 ? 4 : 0); x < w; x += 8) { q.beginPath(); q.arc(x, y, 2.2, 0, 7); q.fill(); } q.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 0; x < w; x += 64) q.fillRect(x, 0, 3, h); }));
+      pt.colorSpace = THREE.SRGBColorSpace; pt.wrapS = pt.wrapT = THREE.RepeatWrapping; pt.repeat.set(L / 8, 29 / 8);
+      const mp = new THREE.Mesh(new THREE.PlaneGeometry(L - 6, 29), new THREE.MeshStandardMaterial({ map: pt, roughness: .5, metalness: .55 })); mp.position.set((a[0] + b[0]) / 2 + nx * .5, groundY + 26.5, (a[1] + b[1]) / 2 + nz * .5); mp.rotation.y = Math.atan2(nx, nz); scene.add(mp); }
+    // 남면: 층별 입점 간판탑(조명 박스) + 파란 세로띠
+    const S0 = [-1190.2, -33.6], S1 = [-1251.8, -36.4], SL = Math.hypot(S1[0] - S0[0], S1[1] - S0[1]), stx = (S1[0] - S0[0]) / SL, stz = (S1[1] - S0[1]) / SL, snx = -stz, snz = stx;
+    const col = cv(360, 1600, (q, w, h) => { const rows = [['博多バスターミナル', '#ffffff', '#1d4fa3', 70], ['namco', '#e60012', '#ffffff', 0], ['紀伊國屋書店', '#ffffff', '#0f3f8f', 0], ['デコホーム', '#1e63b5', '#ffffff', 0], ['DAISO', '#e4007f', '#ffffff', 0], ['しまむら', '#e9546b', '#ffffff', 0], ['ASICS', '#ffffff', '#002f87', 0], ['Avail', '#e60012', '#ffffff', 0]];
+      q.fillStyle = '#f2f2ef'; q.fillRect(0, 0, w, h); let y = 0; const rh = (h - 120) / 7;
+      rows.forEach(([t, bg, fg, hh], i) => { const H = hh || rh; q.fillStyle = bg; q.fillRect(36, y + 8, w - 44, H - 16); q.fillStyle = fg; q.font = `800 ${i ? 74 : 40}px ${i === 1 || i === 4 || i === 6 || i === 7 ? SANS : JP}`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(t, w / 2 + 14, y + H / 2, w - 70); y += H; });
+      q.fillStyle = '#1d4fa3'; q.font = `700 40px ${SANS}`; q.textAlign = 'left'; ['7F', '6F', '5F', '4F'].forEach((f, i) => q.fillText(f, 2, 120 + rh * (i * 1.6 + .5))); });
+    const ct = new THREE.CanvasTexture(col); ct.colorSpace = THREE.SRGBColorSpace; ct.anisotropy = 8; const ctm = new THREE.MeshStandardMaterial({ map: ct, emissiveMap: ct, emissive: 0xffffff, emissiveIntensity: TIMES[timeIdx].night ? 1.1 : .2, roughness: .45 }); ctm.userData.dayEI = .2; (world.signMats = world.signMats || []).push(ctm);
+    const dk = new THREE.MeshStandardMaterial({ color: 0xdedbd2, roughness: .5 });
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(4.6, 20.5, .8), [dk, dk, dk, dk, ctm, dk]); tower.position.set(S0[0] + stx * 9 + snx * .45, groundY + 23.5, S0[1] + stz * 9 + snz * .45); tower.rotation.y = Math.atan2(snx, snz); scene.add(tower);
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.3, 37, .5), new THREE.MeshStandardMaterial({ color: 0x1f6fc6, roughness: .4, metalness: .2 })); stripe.position.set(S0[0] + stx * 13.5 + snx * .3, groundY + 26.5, S0[1] + stz * 13.5 + snz * .3); stripe.rotation.y = Math.atan2(snx, snz); scene.add(stripe);
+  } catch (e) { console.warn('busterminal', e); }
 }
 function heroImg(u) { return new Promise(r => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => r(im); im.onerror = () => r(null); im.src = u; }); }
 function buildCanalCity() {
