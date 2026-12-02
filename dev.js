@@ -2437,15 +2437,14 @@ function buildNCBBldg() {
   const P = ncbRoundPoly(Q, RR, 10).map(p => [p[0], p[1]]);
   const sgn = fkPolyOrient(P);
   const H = 59.7, POD = 11.0, B0 = 35.0, BH = 3.6, RISE = 3.0;
-  const mTile = new THREE.MeshStandardMaterial({ color: 0xd3c09f, roughness: .62, metalness: .12, side: THREE.DoubleSide });
-  const mTileS = new THREE.MeshStandardMaterial({ color: 0xb8a481, roughness: .7, metalness: .1, side: THREE.DoubleSide });
+  const mTile = new THREE.MeshStandardMaterial({ color: 0xcaa77a, roughness: .62, metalness: .12, side: THREE.DoubleSide });
+  const mTileS = new THREE.MeshStandardMaterial({ color: 0xa88a62, roughness: .7, metalness: .1, side: THREE.DoubleSide });
   const mGlass = new THREE.MeshStandardMaterial({ color: 0x3d6386, roughness: .06, metalness: .7, envMapIntensity: 1.3, emissive: 0xffe4b8, emissiveIntensity: 0, side: THREE.DoubleSide }); night.push(mGlass);
   const mBand = new THREE.MeshStandardMaterial({ color: 0x23404f, roughness: .05, metalness: .75, emissive: 0xfff0d8, emissiveIntensity: 0, side: THREE.DoubleSide }); night.push(mBand);
   const mGold = new THREE.MeshStandardMaterial({ color: 0xc9a35e, roughness: .32, metalness: .85, side: THREE.DoubleSide });
   const mWood = new THREE.MeshStandardMaterial({ color: 0xb27a47, roughness: .7, side: THREE.DoubleSide });
-  const mShop = new THREE.MeshStandardMaterial({ color: 0x3e474a, roughness: .08, metalness: .2, emissive: 0xffd09a, emissiveIntensity: .32, side: THREE.DoubleSide }); night.push(mShop);
-  const mGreen = new THREE.MeshStandardMaterial({ color: 0x4b6a33, roughness: 1, flatShading: true }), mGreen2 = new THREE.MeshStandardMaterial({ color: 0x3a5a2a, roughness: 1, flatShading: true });
-  const mFlowerP = new THREE.MeshStandardMaterial({ color: 0xd9748f, roughness: .9 }), mFlowerW = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: .9 });
+  const mShop = new THREE.MeshStandardMaterial({ color: 0x6f7f84, roughness: .05, metalness: .5, emissive: 0xffd9a0, emissiveIntensity: .25, side: THREE.DoubleSide }); night.push(mShop);
+  const mGreen = new THREE.MeshStandardMaterial({ color: 0x4b6a33, roughness: 1, flatShading: true });
   const mDark = new THREE.MeshStandardMaterial({ color: 0x2b2d30, roughness: .9 });
   const A = { tile: [], tileS: [], glass: [], band: [], gold: [], shop: [] };
   const quad = (arr, a, b, c, d) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -2505,7 +2504,7 @@ function buildNCBBldg() {
     const col = new THREE.CylinderGeometry(.55, .55, 1, 16), tuft = new THREE.IcosahedronGeometry(.32, 0);
     let s = 4.5; while (s < L) { const p = at(s), x = p.x - p.nx * 1.6, z = p.z - p.nz * 1.6;
       const lo = new THREE.Mesh(col, mGreen); lo.scale.y = 6.2; lo.position.set(x, G0 + 3.1, z); grp.add(lo);
-      for (let k = 0; k < 46; k++) { const an = k * 2.399, yy = .3 + (k * .127) % 5.8; const t = new THREE.Mesh(tuft, k % 9 === 0 ? mFlowerP : k % 13 === 0 ? mFlowerW : k % 2 ? mGreen : mGreen2); t.scale.setScalar(.45 + (k % 5) * .08); t.position.set(x + Math.cos(an) * .56, G0 + yy, z + Math.sin(an) * .56); grp.add(t); } // 식물·꽃(공식 이미지: 꽃이 섞인 녹화 기둥)
+      for (let k = 0; k < 14; k++) { const an = k * 2.4, yy = .4 + (k * .41) % 5.6; const t = new THREE.Mesh(tuft, mGreen); t.position.set(x + Math.cos(an) * .55, G0 + yy, z + Math.sin(an) * .55); grp.add(t); }
       const hi = new THREE.Mesh(col, mGold); hi.scale.y = POD - .9 - 6.2; hi.position.set(x, G0 + 6.2 + hi.scale.y / 2, z); grp.add(hi);
       const pl = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, .5, 16), mGold); pl.position.set(x, G0 + .25, z); grp.add(pl); // 식재 벤치 받침
       s += 9; } }
