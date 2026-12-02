@@ -667,7 +667,7 @@ function settleTiles(maxN) {
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
 const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아니어서 외곽선 판정은 쓰지 않고 gml_id로 숨긴다)
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = ['bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+const HERO_GML = ['bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
@@ -2133,7 +2133,8 @@ async function buildShopSigns() {
   let placed = 0; const SF = [];
   for (const [name, ty, x, z, brand, isWay, qid] of D) {
     if (!name || name.length > 22) continue;
-    if (x > -1224 && x < -1134 && z > -264 && z < -30) continue; // 博多口 광장: 지하(B1) 상점 POI·2006년 구 교번 좌표 — 지상 시설물은 buildHakataPlaza에서 실측 배치
+    if (x > -1224 && x < -1134 && z > -264 && z < -30) continue;
+    if (x > -1122 && x < -1046 && z > -312 && z < -207) continue; // 西日本シティビル 부지: 1층 점포는 buildNCBBldg에서 상점 유리면에 배치 // 博多口 광장: 지하(B1) 상점 POI·2006년 구 교번 좌표 — 지상 시설물은 buildHakataPlaza에서 실측 배치
     let st = null, label = name;
     for (const [re, s] of BRAND) if (re.test(name) || re.test(brand)) { st = s; if (s.label) label = s.label; break; }
     if (!st) { const arr = TYPE_STYLE[ty] || TYPE_STYLE.default; st = arr[(R() * arr.length) | 0]; }
@@ -2156,6 +2157,7 @@ async function buildShopSigns() {
   try { buildAsahiBldg(); } catch (e) { console.warn('asahi', e); }
   try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
+  try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
@@ -2408,6 +2410,114 @@ function buildHakataPlaza() {
   grp.traverse(o => { if (o.isMesh) o.matrixAutoUpdate = true; });
   scene.add(grp); world.heroNight = (world.heroNight || []).concat(night); world.plaza = grp;
   console.log('hakata plaza', grp.children.length);
+}
+// ------------------------------------------------------------ 西日本シティビル (2026-03-31 준공, 2026-07-21 개업) — 博多駅前3-1-1, 舊 西日本シティ銀行 본점 자리
+//  출처: 西日本シティ銀行·福岡地所 준공 보도자료(2026-04-03, 福岡市 게재) — 지상 14층·지하 4층, 높이 59.7m(지반면 기준), 건축면적 5,084.63㎡
+//        외장: 3XN Architects — 타일과 유리를 교차한 톱니(鋸歯)형 파사드, 9층에 수평으로 깊게 파인 띠로 매스 분절, 저층부 모서리를 들어올림 (日経クロステック, design.co.kr)
+//        외곽: OSM way 719950083 (2026-08-03 갱신, 면적 ≈5,180㎡로 건축면적과 일치)
+//        사진 대조: fukuoka-leapup 2026-08-08 기사 사진(KITTE 쪽에서 본 외관, 明治公園 쪽 외관) — 둥근 모서리, 모래색 타일 핀 + 청색 유리 세로 띠, 9층 연속 유리 띠가 모서리에서 휘어 오름
+//        저층부: 공식 이미지(Plaza A / Route 59 Plaza D) — 목재 루버 처마 + 금색 테두리, 식물로 덮인 원기둥 열주, 안쪽 유리 상점 전면
+//  OSM 노드: Shake Shack(−1104.3,−300.9), Blue Bottle Coffee(−1106.7,−286.4) — 1층 상업존 5점포 중 2곳
+const NCB_FOOT = [[-1053.4, -304.0], [-1057.7, -213.6], [-1110.1, -216.1], [-1115.6, -222.1], [-1111.3, -303.2], [-1107.6, -306.8]];
+function ncbRoundPoly(P, R, seg = 8) { // 각 꼭짓점을 반지름 R 원호로
+  const out = [], n = P.length;
+  for (let i = 0; i < n; i++) { const p = P[(i + n - 1) % n], c = P[i], q = P[(i + 1) % n];
+    const a = [p[0] - c[0], p[1] - c[1]], b = [q[0] - c[0], q[1] - c[1]], la = Math.hypot(...a), lb = Math.hypot(...b); a[0] /= la; a[1] /= la; b[0] /= lb; b[1] /= lb;
+    const th = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1]))); const r = Math.min(R, Math.tan(th / 2) * Math.min(la, lb) * .45); const t = r / Math.tan(th / 2);
+    const s0 = [c[0] + a[0] * t, c[1] + a[1] * t], s1 = [c[0] + b[0] * t, c[1] + b[1] * t]; const bis = [a[0] + b[0], a[1] + b[1]], bl = Math.hypot(...bis); const d = r / Math.sin(th / 2);
+    const o = [c[0] + bis[0] / bl * d, c[1] + bis[1] / bl * d]; let a0 = Math.atan2(s0[1] - o[1], s0[0] - o[0]), a1 = Math.atan2(s1[1] - o[1], s1[0] - o[0]); let da = a1 - a0; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    for (let k = 0; k <= seg; k++) { const an = a0 + da * k / seg; out.push([o[0] + Math.cos(an) * r, o[1] + Math.sin(an) * r, k === 0 || k === seg ? 0 : 1]); } }
+  return out; }
+function buildNCBBldg() {
+  const grp = new THREE.Group(); grp.name = 'NCB_BLDG'; const G0 = groundY; const night = [];
+  const lineX = (p1, p2, p3, p4) => { const d = (p1[0] - p2[0]) * (p3[1] - p4[1]) - (p1[1] - p2[1]) * (p3[0] - p4[0]); const t = ((p1[0] - p3[0]) * (p3[1] - p4[1]) - (p1[1] - p3[1]) * (p3[0] - p4[0])) / d; return [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]; };
+  const F = NCB_FOOT; // 모따기 두 곳을 원래 직교 모서리로 복원한 뒤 둥글림
+  const Q = [F[0], F[1], lineX(F[1], F[2], F[3], F[4]), lineX(F[3], F[4], F[5], F[0])];
+  const RR = 12; // 모서리 반지름: 사진 추정(파사드 핀 약 8~9개가 곡면에 걸림 ≈ 곡면 길이 18~19m → R≈12m)
+  const P = ncbRoundPoly(Q, RR, 10).map(p => [p[0], p[1]]);
+  const sgn = fkPolyOrient(P);
+  const H = 59.7, POD = 11.0, B0 = 35.0, BH = 3.6, RISE = 3.0;
+  const mTile = new THREE.MeshStandardMaterial({ color: 0xcaa77a, roughness: .62, metalness: .12, side: THREE.DoubleSide });
+  const mTileS = new THREE.MeshStandardMaterial({ color: 0xa88a62, roughness: .7, metalness: .1, side: THREE.DoubleSide });
+  const mGlass = new THREE.MeshStandardMaterial({ color: 0x3d6386, roughness: .06, metalness: .7, envMapIntensity: 1.3, emissive: 0xffe4b8, emissiveIntensity: 0, side: THREE.DoubleSide }); night.push(mGlass);
+  const mBand = new THREE.MeshStandardMaterial({ color: 0x23404f, roughness: .05, metalness: .75, emissive: 0xfff0d8, emissiveIntensity: 0, side: THREE.DoubleSide }); night.push(mBand);
+  const mGold = new THREE.MeshStandardMaterial({ color: 0xc9a35e, roughness: .32, metalness: .85, side: THREE.DoubleSide });
+  const mWood = new THREE.MeshStandardMaterial({ color: 0xb27a47, roughness: .7, side: THREE.DoubleSide });
+  const mShop = new THREE.MeshStandardMaterial({ color: 0x6f7f84, roughness: .05, metalness: .5, emissive: 0xffd9a0, emissiveIntensity: .25, side: THREE.DoubleSide }); night.push(mShop);
+  const mGreen = new THREE.MeshStandardMaterial({ color: 0x4b6a33, roughness: 1, flatShading: true });
+  const mDark = new THREE.MeshStandardMaterial({ color: 0x2b2d30, roughness: .9 });
+  const A = { tile: [], tileS: [], glass: [], band: [], gold: [], shop: [] };
+  const quad = (arr, a, b, c, d) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
+  // 둘레를 3.0m 모듈로 나눔 (곡면도 같은 피치)
+  const per = []; let L = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); per.push([a, b, l, L]); L += l; }
+  const at = s => { s = ((s % L) + L) % L; for (const [a, b, l, s0] of per) if (s <= s0 + l) { const t = (s - s0) / (l || 1), tx = (b[0] - a[0]) / (l || 1), tz = (b[1] - a[1]) / (l || 1); return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, nx: tz * sgn, nz: -tx * sgn }; } return at(0); };
+  // 모서리(곡면 중앙) 위치: 9층 띠가 모서리에서 휘어 오름
+  const cornerS = []; { let acc = 0; for (let i = 0; i < P.length; i++) { if (i % 11 === 5) cornerS.push(acc); acc += per[i][2]; } } // 원호 11점 중 가운데
+  const rise = s => { let d = 1e9; for (const c of cornerS) { const dd = Math.min(Math.abs(s - c), L - Math.abs(s - c)); d = Math.min(d, dd); } const k = Math.max(0, 1 - d / 26); return RISE * k * k * (3 - 2 * k); };
+  const MOD = 3.0, NM = Math.round(L / MOD), md = L / NM; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < NM; k++) { const s0 = k * md, s1 = s0 + md, sm = s0 + md * .55; const p0 = at(s0), p2 = at(s1), pm = at(sm);
+    const apex = [pm.x + pm.nx * .55, pm.z + pm.nz * .55]; // 톱니 꼭지점(바깥으로 0.55m)
+    const yb = B0 + rise(s0 + md / 2), yt = yb + BH;
+    const V = (p, y) => [p[0], G0 + y, p[1]], P0 = [p0.x, p0.z], P2 = [p2.x, p2.z];
+    // 하부 몸체 (POD → yb): 유리 띠의 아래 끝이 모듈마다 다름(노렌 모티프, 사진의 들쭉날쭉한 유리 하단)
+    const gLow = POD + 1.0 + [0, 0, 0, 4, 4, 8][Math.floor(rnd() * 6)];
+    quad(A.tile, V(P0, POD), V(apex, POD), V(apex, yb), V(P0, yb));
+    quad(A.tileS, V(apex, POD), V(P2, POD), V(P2, gLow), V(apex, gLow));
+    quad(A.glass, V(apex, gLow), V(P2, gLow), V(P2, yb), V(apex, yb));
+    // 상부 몸체 (yt → H): 유리 띠의 위 끝도 모듈마다 다름
+    const gHigh = H - 1.2 - [0, 0, 0, 4][Math.floor(rnd() * 4)];
+    quad(A.tile, V(P0, yt), V(apex, yt), V(apex, H), V(P0, H));
+    quad(A.glass, V(apex, yt), V(P2, yt), V(P2, gHigh), V(apex, gHigh));
+    quad(A.tileS, V(apex, gHigh), V(P2, gHigh), V(P2, H), V(apex, H));
+    // 9층 띠: 1.4m 안으로 들어간 연속 유리 + 띠 상·하 금색 테두리
+    const r0 = [p0.x - p0.nx * 1.4, p0.z - p0.nz * 1.4], r2 = [p2.x - p2.nx * 1.4, p2.z - p2.nz * 1.4];
+    quad(A.band, V(r0, yb), V(r2, yb), V(r2, yt), V(r0, yt));
+    quad(A.gold, V(P0, yb), V(P2, yb), V(r2, yb), V(r0, yb)); quad(A.gold, V(r0, yt), V(r2, yt), V(P2, yt), V(P0, yt));
+    quad(A.gold, V(P0, yb - .25), V(P2, yb - .25), V(P2, yb), V(P0, yb)); quad(A.gold, V(P0, yt), V(P2, yt), V(P2, yt + .2), V(P0, yt + .2));
+    // 처마(저층부 지붕) 바깥 테두리: 금색 띠
+    quad(A.gold, V(P0, POD - .9), V(P2, POD - .9), V(P2, POD), V(P0, POD));
+  }
+  const mk = (arr, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
+  mk(A.tile, mTile); mk(A.tileS, mTileS); mk(A.glass, mGlass); mk(A.band, mBand); mk(A.gold, mGold);
+  // 층 줄눈(유리 위 가로 멀리언)
+  { const lp = []; for (let y = POD + 4; y < H - .5; y += 4.0) { if (y > B0 - .5 && y < B0 + BH + RISE + .5) continue; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; lp.push(a[0], G0 + y, a[1], b[0], G0 + y, b[1]); } }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3)); grp.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x5a5146, transparent: true, opacity: .55 }))); }
+  // 지붕 + 파라펫(지붕 위 설비는 사진상 보이지 않음)
+  const shp = Pp => new THREE.Shape(Pp.map(([x, z]) => new THREE.Vector2(x, -z)));
+  { const g = new THREE.ShapeGeometry(shp(P)); g.rotateX(-Math.PI / 2); const r = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x9c9890, roughness: .9 })); r.position.y = G0 + H - .3; grp.add(r); }
+  // 저층부(0 → POD): 목재 루버 처마 + 4.5m 들어간 유리 상점 전면 + 식물 원기둥 열주
+  const inset = (Pp, d) => Pp.map((p, i) => { const a = Pp[(i + Pp.length - 1) % Pp.length], b = Pp[(i + 1) % Pp.length]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz); tx /= l; tz /= l; return [p[0] - tz * sgn * d, p[1] + tx * sgn * d]; });
+  const Pin = inset(P, 4.5);
+  { const g = new THREE.ShapeGeometry(shp(P)); g.rotateX(-Math.PI / 2); const so = new THREE.Mesh(g, mWood); so.position.y = G0 + POD - .9; so.receiveShadow = true; grp.add(so); // 처마 밑면
+    const sl = []; const bb = new THREE.Box2(); P.forEach(([x, z]) => bb.expandByPoint(new THREE.Vector2(x, z)));
+    for (let x = bb.min.x; x < bb.max.x; x += .6) { let zs = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[0] - x) * (b[0] - x) < 0) zs.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); } zs.sort((u, v) => u - v);
+      for (let j = 0; j + 1 < zs.length; j += 2) { const z0 = zs[j], z1 = zs[j + 1]; sl.push(x, G0 + POD - .95, z0, x + .25, G0 + POD - .95, z0, x + .25, G0 + POD - .95, z1, x, G0 + POD - .95, z0, x + .25, G0 + POD - .95, z1, x, G0 + POD - .95, z1); } }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(sl, 3)); lg.computeVertexNormals(); grp.add(new THREE.Mesh(lg, new THREE.MeshStandardMaterial({ color: 0x8a5a32, roughness: .8, side: THREE.DoubleSide }))); // 루버 줄
+    const sh = []; for (let i = 0; i < Pin.length; i++) { const a = Pin[i], b = Pin[(i + 1) % Pin.length]; quad(sh, [a[0], G0, a[1]], [b[0], G0, b[1]], [b[0], G0 + POD - .9, b[1]], [a[0], G0 + POD - .9, a[1]]); }
+    mk(sh, mShop);
+    const mu = []; let acc = 0; for (let i = 0; i < Pin.length; i++) { const a = Pin[i], b = Pin[(i + 1) % Pin.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); acc += l; if (acc < 2.8) continue; acc = 0; mu.push(a); }
+    for (const p of mu) { const c = new THREE.Mesh(new THREE.BoxGeometry(.12, POD - .9, .12), mGold); c.position.set(p[0], G0 + (POD - .9) / 2, p[1]); grp.add(c); }
+    for (const y of [5.4]) { const tr = []; for (let i = 0; i < Pin.length; i++) { const a = Pin[i], b = Pin[(i + 1) % Pin.length]; quad(tr, [a[0], G0 + y, a[1]], [b[0], G0 + y, b[1]], [b[0], G0 + y + .35, b[1]], [a[0], G0 + y + .35, a[1]]); } mk(tr, mDark); } // 2층 바닥 띠
+    // 2층 녹화 벽면(사진: 2층 유리 앞 식재 띠)
+    { const gw = []; const Pg = inset(P, 4.2); for (let i = 0; i < Pg.length; i++) { const a = Pg[i], b = Pg[(i + 1) % Pg.length]; quad(gw, [a[0], G0 + 5.75, a[1]], [b[0], G0 + 5.75, b[1]], [b[0], G0 + 6.6, b[1]], [a[0], G0 + 6.6, a[1]]); } mk(gw, mGreen); }
+    // 열주: 둘레 1.6m 안쪽, 약 9m 간격 — 하부는 식물로 덮이고 상부는 금색 금속
+    const col = new THREE.CylinderGeometry(.55, .55, 1, 16), tuft = new THREE.IcosahedronGeometry(.32, 0);
+    let s = 4.5; while (s < L) { const p = at(s), x = p.x - p.nx * 1.6, z = p.z - p.nz * 1.6;
+      const lo = new THREE.Mesh(col, mGreen); lo.scale.y = 6.2; lo.position.set(x, G0 + 3.1, z); grp.add(lo);
+      for (let k = 0; k < 14; k++) { const an = k * 2.4, yy = .4 + (k * .41) % 5.6; const t = new THREE.Mesh(tuft, mGreen); t.position.set(x + Math.cos(an) * .55, G0 + yy, z + Math.sin(an) * .55); grp.add(t); }
+      const hi = new THREE.Mesh(col, mGold); hi.scale.y = POD - .9 - 6.2; hi.position.set(x, G0 + 6.2 + hi.scale.y / 2, z); grp.add(hi);
+      const pl = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, .5, 16), mGold); pl.position.set(x, G0 + .25, z); grp.add(pl); // 식재 벤치 받침
+      s += 9; } }
+  // 1층 점포 간판 (OSM 노드 위치에서 가장 가까운 상점 유리면에 입체 글자)
+  const nearIn = (x, z) => { let best = null, bd = 1e9; for (let i = 0; i < Pin.length; i++) { const a = Pin[i], b = Pin[(i + 1) % Pin.length], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz; let t = ((x - a[0]) * dx + (z - a[1]) * dz) / l2; t = Math.max(0, Math.min(1, t)); const px = a[0] + dx * t, pz = a[1] + dz * t, d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; const l = Math.sqrt(l2); best = { x: px, z: pz, nx: dz / l * sgn, nz: -dx / l * sgn }; } } return best; };
+  const sign3 = (text, col, h, x, z, y, font) => { const p = nearIn(x, z); if (!p) return; const c = document.createElement('canvas'), g = c.getContext('2d'), f = `800 120px ${font}`; g.font = f; c.width = Math.ceil(g.measureText(text).width) + 30; c.height = 156; g.font = f; g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(text, 15, 78);
+    const m = logo3D(c, { h: h * 1.3, depth: .06, res: 90, dayEI: .2 }); if (m) mountLogo(m, p.x + p.nx * .05, G0 + y, p.z + p.nz * .05, p.nx, p.nz); };
+  sign3('SHAKE SHACK', '#1b1b1b', .55, -1104.3, -300.9, 4.4, '"Helvetica Neue",Arial,sans-serif');
+  sign3('BLUE BOTTLE COFFEE', '#2d6fb7', .4, -1106.7, -286.4, 4.4, '"Helvetica Neue",Arial,sans-serif');
+  // 충돌
+  { const c = new THREE.Mesh(new THREE.ExtrudeGeometry(shp(Pin), { depth: 12, bevelEnabled: false }).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); c.position.y = G0; grp.add(c); try { c.geometry.computeBoundsTree(); } catch (e) {} colliders.push(c); }
+  scene.add(grp); world.heroNight = (world.heroNight || []).concat(night); world.ncb = grp;
+  console.log('NCB bldg', P.length, 'pts', NM, 'modules', 'perimeter', L.toFixed(1));
 }
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
 const SF_KIND = ty => /convenience|supermarket|chemist|pharmacy|variety|cosmetics|alcohol|deli|kiosk/.test(ty) ? 0
