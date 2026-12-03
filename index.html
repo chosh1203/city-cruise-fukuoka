@@ -233,6 +233,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </section>
 <div id="fade"></div>
 
-<script type="module" src="app.js"></script>
+<script type="module">import('./app.js?v=' + Math.floor(Date.now() / 60000)); /* 배포 직후에도 브라우저 캐시 대신 최신 app.js */</script>
 </body>
 </html>
