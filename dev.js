@@ -1202,7 +1202,7 @@ async function buildWorld(waterRings) {
     const at = s => { for (const [a, b, l, s0] of seg) if (s <= s0 + l) { const t = (s - s0) / l, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, ux, uz }; } const [a, b, l] = seg[seg.length - 1]; return { x: b[0], z: b[1], ux: (b[0] - a[0]) / l, uz: (b[1] - a[1]) / l }; };
     const names = { 47: '博多屋台よっちゃん', 51.5: '天ぷらと焼鳥 一平', 64: '鶏白湯おでん 交龍' };
     const stalls = []; for (let s = 40; s <= 72; s += 4.0) { const p = at(s); const nx = p.uz * -1, nz = p.ux; // 강 쪽(서·남서) 법선
-        const sgn = (nx > 0 ? 1 : -1); const off = 5.8; /* OSM 屋台 노드가 도로 중심선에서 강 쪽으로 4.3~5m */ stalls.push({ x: p.x + nx * sgn * off, z: p.z + nz * sgn * off, ry: Math.atan2(-nx * sgn, -nz * sgn) * 0 + Math.atan2(nx * sgn, nz * sgn), s }); }
+        const sgn = (nx > 0 ? 1 : -1); const off = 5.8; /* OSM 屋台 노드가 도로 중심선에서 강 쪽으로 4.3~5m */ stalls.push({ x: p.x + nx * sgn * off, z: p.z + nz * sgn * off, ry: Math.atan2(-nx * sgn, -nz * sgn) * 0 + Math.atan2(nx * sgn, nz * sgn), sa: s }); } // (s는 scatter가 배율로 읽으므로 호 길이는 sa)
     for (const st of stalls) addCollider(st.x, st.z, 1.5);
     const wood = new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: .8 }), steel = new THREE.MeshStandardMaterial({ color: 0x9a9fa3, metalness: .6, roughness: .4 }), tarp = new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: .9, side: THREE.DoubleSide, transparent: true, opacity: .92 });
     const cart = mergeGeoms([[new THREE.BoxGeometry(2.6, .95, 1.5), MT(0, .62, -.3)], [new THREE.BoxGeometry(2.9, .07, .55), MT(0, 1.12, .55)], ...[[-1.35, -1.0], [1.35, -1.0], [-1.35, 1.6], [1.35, 1.6]].map(([x, z]) => [new THREE.BoxGeometry(.07, 2.35, .07), MT(x, 1.18, z)]), [new THREE.CylinderGeometry(.18, .18, .12, 10), MT(-1.0, .12, -.95)], [new THREE.CylinderGeometry(.18, .18, .12, 10), MT(1.0, .12, -.95)]]);
@@ -1217,7 +1217,7 @@ async function buildWorld(waterRings) {
     world.lanternMat = new THREE.MeshStandardMaterial({ color: 0xd8402a, emissive: 0xff5a2a, emissiveIntensity: .3, roughness: .6 });
     scatter(lantern, world.lanternMat, stalls, { cull: 700, group: signGroup });
     // 상호 간판(OSM에 이름이 있는 곳만): 지붕 앞 위 흰 라이트박스 + 검은 글자
-    for (const st of stalls) { let nm = null; for (const k in names) if (Math.abs(st.s - +k) < 2.1) nm = names[k]; if (!nm) continue;
+    for (const st of stalls) { let nm = null; for (const k in names) if (Math.abs(st.sa - +k) < 2.1) nm = names[k]; if (!nm) continue;
       const nx = Math.sin(st.ry), nz = Math.cos(st.ry), x = st.x + nx * 1.62, z = st.z + nz * 1.62;
       const bx = new THREE.Mesh(new THREE.BoxGeometry(2.7, .5, .12), new THREE.MeshStandardMaterial({ color: 0xf4f2ea, emissive: 0xfff4dc, emissiveIntensity: .2, roughness: .6 })); bx.position.set(x, groundY + 2.75, z); bx.rotation.y = st.ry; signGroup.add(bx); (world.heroNight = world.heroNight || []).push(bx.material);
       try { const cv = document.createElement('canvas'), g2 = cv.getContext('2d'); g2.font = '700 96px "Hiragino Sans","Noto Sans JP",sans-serif'; cv.width = Math.ceil(g2.measureText(nm).width) + 30; cv.height = 124; g2.font = '700 96px "Hiragino Sans","Noto Sans JP",sans-serif'; g2.fillStyle = '#1b1b1b'; g2.textBaseline = 'middle'; g2.fillText(nm, 15, 62);
@@ -3488,7 +3488,7 @@ function buildUnderpasses() {
 // 그랜드하얏트(필론·GRAND HYATT), 하얏트 저층부(정원 옥상), 센터워크·사우스·노스·비즈니스센터·워싱턴호텔, 운하·선플라자·스카이브리지·드럼(붉은 링+파란 캐노피).
 function heroLogoCanvas(im, w, h, bg, pad = .08, tint) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+  if (bg && !(tint && im)) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } // 틴트할 땐 배경을 나중에(뒤에) 깔아야 로고만 물듦
   if (im) { const s = Math.min(w * (1 - 2 * pad) / im.width, h * (1 - 2 * pad) / im.height); const iw = im.width * s, ih = im.height * s; g.drawImage(im, (w - iw) / 2, (h - ih) / 2, iw, ih);
     if (tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; if (bg) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = bg; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
