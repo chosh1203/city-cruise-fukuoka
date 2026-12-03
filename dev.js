@@ -667,7 +667,7 @@ function settleTiles(maxN) {
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
 const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아니어서 외곽선 판정은 쓰지 않고 gml_id로 숨긴다)
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = [/* 福岡大名ガーデンシティ → buildDaimyoGC */ 'bldg_8d08ab26', 'bldg_5c215595', /* キャナルシティ博多イーストビル → buildCanalEast */ 'bldg_777f682f', /* 天神中央公園 소형 건물·ハレノガーデン → buildTenjinPark */ 'bldg_71d4ffc3', 'bldg_214a22d5', 'bldg_82d1a01b', 'bldg_60b81c91', 'bldg_de7b2564', 'bldg_c974b895', 'bldg_fb84a788', 'bldg_56479364', 'bldg_3ffec1ab', /* 住吉神社 → buildSumiyoshi */ 'bldg_1c44f493', 'bldg_cd844bb2', 'bldg_3c6d0806', 'bldg_df1855cf', 'bldg_ec4b5e0f', /* 警固公園·警固神社·社務所ビル → buildKego */ 'bldg_e7c4a782', 'bldg_aff83f11', 'bldg_018f2eb5', 'bldg_193d87b4', 'bldg_9e3e6a1c', 'bldg_b7b65827', 'bldg_8d8e9bf7', 'bldg_918b8653', 'bldg_9371cb64', 'bldg_9945b006', 'bldg_f5f2c76b', 'bldg_d320b0d2', /* 博多千年門 PLATEAU 상자 */ 'bldg_67687991', /* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+const HERO_GML = [/* ミーナ天神 → buildMina */ 'bldg_b9120b17', /* 福岡大名ガーデンシティ → buildDaimyoGC */ 'bldg_8d08ab26', 'bldg_5c215595', /* キャナルシティ博多イーストビル → buildCanalEast */ 'bldg_777f682f', /* 天神中央公園 소형 건물·ハレノガーデン → buildTenjinPark */ 'bldg_71d4ffc3', 'bldg_214a22d5', 'bldg_82d1a01b', 'bldg_60b81c91', 'bldg_de7b2564', 'bldg_c974b895', 'bldg_fb84a788', 'bldg_56479364', 'bldg_3ffec1ab', /* 住吉神社 → buildSumiyoshi */ 'bldg_1c44f493', 'bldg_cd844bb2', 'bldg_3c6d0806', 'bldg_df1855cf', 'bldg_ec4b5e0f', /* 警固公園·警固神社·社務所ビル → buildKego */ 'bldg_e7c4a782', 'bldg_aff83f11', 'bldg_018f2eb5', 'bldg_193d87b4', 'bldg_9e3e6a1c', 'bldg_b7b65827', 'bldg_8d8e9bf7', 'bldg_918b8653', 'bldg_9371cb64', 'bldg_9945b006', 'bldg_f5f2c76b', 'bldg_d320b0d2', /* 博多千年門 PLATEAU 상자 */ 'bldg_67687991', /* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
@@ -2144,7 +2144,8 @@ async function buildShopSigns() {
   for (const [name, ty, x, z, brand, isWay, qid] of D) {
     if (!name || name.length > 22) continue;
     if (x > -1224 && x < -1134 && z > -264 && z < -30) continue;
-    if (/博多千年門|赤煉瓦文化館|貴賓館|天神ビジネスセンター|ブリッククロス|ヒューリック|住友生命FJ/.test(name)) continue; // 실물 모델로 만든 건물: 상자형 간판 대신 모델 자체
+    if (/博多千年門|赤煉瓦文化館|貴賓館|天神ビジネスセンター|ブリッククロス|ヒューリック|住友生命FJ/.test(name)) continue;
+    if (kgInPoly(x, z, [[734.1, 163.5], [753.8, 221.8], [784.4, 210.5], [752.6, 115.9], [721.4, 125.0]])) continue; // ミーナ天神: 사진에서 읽은 브랜드 판을 buildMina에서 배치 // 실물 모델로 만든 건물: 상자형 간판 대신 모델 자체
     if (x > -1122 && x < -1046 && z > -312 && z < -207) continue; // 西日本シティビル 부지: 1층 점포는 buildNCBBldg에서 상점 유리면에 배치 // 博多口 광장: 지하(B1) 상점 POI·2006년 구 교번 좌표 — 지상 시설물은 buildHakataPlaza에서 실측 배치
     let st = null, label = name;
     for (const [re, s] of BRAND) if (re.test(name) || re.test(brand)) { st = s; if (s.label) label = s.label; break; }
@@ -2170,7 +2171,7 @@ async function buildShopSigns() {
   try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
-  for (const [f, n] of [[buildTBC2, 'tbc2'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc']]) { try { f(); } catch (e) { console.warn(n, e); } }
+  for (const [f, n] of [[buildTBC2, 'tbc2'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina']]) { try { f(); } catch (e) { console.warn(n, e); } }
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
@@ -3256,11 +3257,11 @@ function buildDaimyoGC() {
   for (const [P, top, nm, sd] of [[Wi, 92.0, 'W', 151], [Ei, 107.5, 'E', 152]]) { const fl = []; let y = 16.5; while (y + 4.25 <= top - 1) { fl.push({ h: 4.25 }); y += 4.25; } fl.push({ h: top - y });
     buildFacadeBldg({ name: 'DGC_Tower' + nm, vols: [{ poly: P, y0: 16.5, y1: top, parapet: 2.2, parapetCol: 0x5d82bd, floors: fl, skin: glassSk, seed: sd }] }); }
   { const C = [[1095.9, -179.5], [1093.9, -186.9], [1084.8, -234.0], [1087.1, -225.6]]; const Cc = [C[0], [1093.5, -179.0], [1081.5, -229], [1087.1, -225.6]];
-    const mid = [[1094.6, -181.5], [1092.2, -181.0], [1083.2, -229.4], [1086.0, -230.2]];
+    const mid = [[1097.4, -183.7], [1088.4, -230.3], [1083.5, -229.3], [1092.4, -182.7]]; // 두 동 사이 5m 폭 코어 홈
     buildFacadeBldg({ name: 'DGC_Core', vols: [{ poly: mid, y0: 16.5, y1: 104, parapet: 0, floors: Array.from({ length: 20 }, () => ({ h: 87.5 / 20 })), skin: { glass: 0x1f2a33, wall: 0x22272b, mull: 0x15191c, spand: 1.2, head: .4, pitch: 3, recess: .3, lit: .5, glow: 0xffe9c8 }, seed: 153 }] }); }
   // 탑 꼭대기 사선 절단 느낌: 동쪽동 북측 상부 유리 띠(왕관) — 사진의 경사 상단을 단순화
   // ---- 공원: 돌판 포장 + 인조잔디 + 연못·바위 + 나무 데크 + 식재
-  const stoneP = new THREE.MeshStandardMaterial({ map: kgTex('kgPave'), color: 0xa59f94, roughness: .85 }), turf = new THREE.MeshStandardMaterial({ color: 0x4f9a36, roughness: .95 });
+  const stoneP = new THREE.MeshStandardMaterial({ map: kgTex('kgPave'), color: 0xa59f94, roughness: .85 }), turf = new THREE.MeshStandardMaterial({ color: 0x4a8c33, roughness: .95 });
   kgFlat(grp, PARK, stoneP, .07, 2.6);
   const TURF = [[1110.5, -251.0], [1062.0, -237.2], [1056.5, -256.0], [1104.5, -272.5]]; kgFlat(grp, TURF, turf, .12, 4);
   for (let i = 0; i < 4; i++) { const a = TURF[i], b = TURF[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]); add(new THREE.BoxGeometry(.2, .14, L), new THREE.MeshStandardMaterial({ color: 0x8d8a84 }), (a[0] + b[0]) / 2, .07, (a[1] + b[1]) / 2, Math.atan2(b[0] - a[0], b[1] - a[1])); }
@@ -3280,6 +3281,44 @@ function buildDaimyoGC() {
 function DGC_TREE_LIST() { const t = []; const edge = [[1040.3, -224.6], [1034.5, -243.9], [1046.5, -247.5], [1042.2, -264.1], [1110.1, -283.4], [1120.4, -247.3]];
   for (let i = 0; i < edge.length - 1; i++) { const a = edge[i], b = edge[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 3; s < L - 2; s += 7) { const nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L, px = a[0] + (b[0] - a[0]) * s / L, pz = a[1] + (b[1] - a[1]) * s / L; const sg = kgInPoly(px + nx * 2.6, pz + nz * 2.6, [[1120.4, -247.3], [1040.3, -224.6], [1034.5, -243.9], [1046.5, -247.5], [1042.2, -264.1], [1110.1, -283.4]]) ? 1 : -1; t.push([px + nx * 2.6 * sg, pz + nz * 2.6 * sg, 3.0]); } }
   return t; }
+// ------------------------------------------------------------ ミーナ天神 (天神4-3-8, 8F, 舊 ノース天神) — 사진: Commons 'Mina Tenjin the view from Tenjin Hashiguchi Intersection … 20240916', '20260910 Mina Tenjin'
+//  외곽: OSM 261667489 (남서 모서리 = 天神橋口 교차로 쪽 둥근 모서리, 반경은 사진에서 약 14m로 판독) / 높이: PLATEAU bldg_b9120b17 30.8m
+//  외관: 1·2층 녹색 프레임 유리 + 흰 허리판, 3층 이상 베이지 세로 골(플루팅) 패널, 맨 윗층 작은 정사각 창 띠, 모서리 가운데 아치형 세로 유리창, 서쪽 면 북단 원통형 유리 계단탑,
+//   'mina' 입구 간판, 서쪽 면 브랜드 판(사진에서 읽힌 UNIQLO·GU·LoFt·adidas·Seria만)
+function buildMina() {
+  const G = groundY, grp = new THREE.Group(); grp.name = 'Mina'; scene.add(grp);
+  const A = [765.3, 153.5], C = [752.6, 115.9], B = [721.4, 125.0], u1 = [-.3198, -.9475], u2 = [-.960, .280], t = 13.4;
+  const S = [C[0] - u1[0] * t, C[1] - u1[1] * t], E = [C[0] + u2[0] * t, C[1] + u2[1] * t], arc = []; for (let k = 0; k <= 12; k++) { const s = k / 12, a = (1 - s) * (1 - s), b = 2 * s * (1 - s), c = s * s; arc.push([a * S[0] + b * C[0] + c * E[0], a * S[1] + b * C[1] + c * E[1]]); }
+  const P = [[734.1, 163.5], [753.8, 221.8], [779.7, 211.9], [784.4, 210.5], A, ...arc, B];
+  const H = 30.8, base = 10.0;
+  buildFacadeBldg({ name: 'Mina', vols: [{ poly: P, y0: 0, y1: base, parapet: 0, floors: [{ h: 5.2, kind: 'shop' }, { h: 4.8 }], skin: { glass: 0xa9bec0, wall: 0xeceae3, mull: 0x2a9466, spand: .55, head: .7, pitch: 3.4, mullW: .28, mullD: .14, recess: .2, lit: .85, glow: 0xffefd6, minLen: 1.0, hbar: true }, seed: 171 }] });
+  const rib = new THREE.MeshStandardMaterial({ map: kgTex('mnRib', (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#b9ad94'); gr.addColorStop(.25, '#ddd2bb'); gr.addColorStop(.55, '#e6dcc6'); gr.addColorStop(.8, '#cfc3aa'); gr.addColorStop(1, '#b4a88f'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(80,70,55,.25)'; g.fillRect(0, h - 3, w, 3); }, 64, 64), roughness: .8, side: THREE.DoubleSide });
+  const winBand = new THREE.MeshStandardMaterial({ map: kgTex('mnWin', (g, w, h) => { g.fillStyle = '#ddd2bb'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b3236'; g.fillRect(w * .18, h * .18, w * .64, h * .64); }, 64, 64), roughness: .7, side: THREE.DoubleSide });
+  cceWallBand(grp, P, base, H - 2.2, rib, .62, 3.0);       // 세로 골 패널(0.62m 피치)
+  cceWallBand(grp, P, H - 2.2, H - .6, winBand, 1.55, 1.6); // 윗층 작은 창 띠
+  cceWallBand(grp, kgOffsetPoly(P, .25), H - .6, H + .6, new THREE.MeshStandardMaterial({ color: 0xd8cdb5, roughness: .8, side: THREE.DoubleSide }), 4, 4); // 코니스
+  { const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); const r = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8f9091, roughness: .9, side: THREE.DoubleSide })); r.position.y = G + H + .6; grp.add(r); }
+  { const sh = new THREE.Shape(kgOffsetPoly(P, .6).map(([x, z]) => new THREE.Vector2(x, -z))); sh.holes.push(new THREE.Path(P.map(([x, z]) => new THREE.Vector2(x, -z)))); const g = new THREE.ExtrudeGeometry(sh, { depth: .45, bevelEnabled: false }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2a9466, roughness: .5 })); m.position.y = G + base - .1; grp.add(m); } // 2층 위 녹색 띠
+  // 모서리 가운데 아치형 세로 유리창(12~27m)
+  { const m = arc[6], m2 = arc[7], tx = m2[0] - m[0], tz = m2[1] - m[1], L = Math.hypot(tx, tz), nx = tz / L * fkPolyOrient(P), nz = -tx / L * fkPolyOrient(P); const ry = Math.atan2(nx, nz);
+    const gm = new THREE.MeshStandardMaterial({ color: 0x5f7a86, roughness: .1, metalness: .6, emissive: 0xffe9c8, emissiveIntensity: 0 }); (world.heroNight = world.heroNight || []).push(gm);
+    const sh = new THREE.Shape(); sh.moveTo(-2.3, 0); sh.lineTo(2.3, 0); sh.lineTo(2.3, 13); sh.absarc(0, 13, 2.3, 0, Math.PI, false); sh.lineTo(-2.3, 0);
+    const g = new THREE.ShapeGeometry(sh, 16); const w = new THREE.Mesh(g, gm); w.position.set(m[0] + nx * .08, G + 12.5, m[1] + nz * .08); w.rotation.y = ry; grp.add(w);
+    const fr = new THREE.MeshStandardMaterial({ color: 0x3b4246, metalness: .5 }); for (const dx of [-1.15, 0, 1.15]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.1, 14.5, .12), fr); b.position.set(m[0] + nx * .12 + Math.cos(ry) * dx, G + 12.5 + 7.25, m[1] + nz * .12 - Math.sin(ry) * dx); b.rotation.y = ry; grp.add(b); }
+    for (let y = 1.5; y < 15; y += 1.5) { const b = new THREE.Mesh(new THREE.BoxGeometry(4.6, .08, .12), fr); b.position.set(m[0] + nx * .12, G + 12.5 + y, m[1] + nz * .12); b.rotation.y = ry; grp.add(b); }
+    // 'mina' 입구 간판(모서리 1층 위)
+    const bd = new THREE.Mesh(new THREE.BoxGeometry(7, 1.6, .25), new THREE.MeshStandardMaterial({ color: 0xd8cdb5, roughness: .7 })); bd.position.set(m[0] + nx * .5, G + 7.2, m[1] + nz * .5); bd.rotation.y = ry; grp.add(bd);
+    ntText('mina', '#4a4038', .8, m[0] + nx * .65, 7.2, m[1] + nz * .65, nx, nz, { font: '"Helvetica Neue",Arial,sans-serif', w: 500, d: .05 }); }
+  // 원통형 유리 계단탑(서쪽 면 북단)
+  { const x = 765.3 + .9475 * 1.8, z = 153.5 - .3198 * 1.8, gm = new THREE.MeshStandardMaterial({ color: 0x3e5560, roughness: .1, metalness: .7, emissive: 0xffe9c8, emissiveIntensity: 0 }); (world.heroNight = world.heroNight || []).push(gm);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, H + 3, 24), gm); c.position.set(x, G + (H + 3) / 2, z); c.castShadow = true; grp.add(c);
+    for (let y = 2; y < H + 3; y += 3.2) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.32, .06, 4, 28), new THREE.MeshStandardMaterial({ color: 0x8a9298, metalness: .6 })); r.rotation.x = Math.PI / 2; r.position.set(x, G + y, z); grp.add(r); } addCollider(x, z, 2.5); }
+  // 서쪽 면 브랜드 판(사진 판독분만): 아래→위 2줄
+  { const nx = .9475, nz = -.3198, ry = Math.atan2(nx, nz); const at = s => [S[0] - u1[0] * s + nx * .3, S[1] - u1[1] * s + nz * .3];
+    const brands = [['UNIQLO', '#e60012', '#ffffff', 4, 23.5], ['GU', '#1b3c86', '#ffffff', 8.5, 23.5], ['LoFt', '#f3c623', '#1a1a1a', 13, 23.5], ['adidas', '#1d2b5e', '#ffffff', 4, 18.2], ['Seria', '#203f8f', '#ffffff', 8.5, 18.2]];
+    for (const [txt, bg, fg, s, y] of brands) { const p = at(s); const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.2, .2), new THREE.MeshStandardMaterial({ color: new THREE.Color(bg), roughness: .5, emissive: new THREE.Color(bg), emissiveIntensity: .15 })); b.position.set(p[0], G + y, p[1]); b.rotation.y = ry; grp.add(b);
+      ntText(txt, fg, txt.length > 4 ? .52 : .8, p[0] + nx * .12, y, p[1] + nz * .12, nx, nz, { d: .03, w: 800 }); } }
+}
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
 const SF_KIND = ty => /convenience|supermarket|chemist|pharmacy|variety|cosmetics|alcohol|deli|kiosk/.test(ty) ? 0
   : /pub|bar|karaoke|nightclub/.test(ty) ? 2 : /cafe|bakery|pastry|confectionery|ice_cream/.test(ty) ? 3
