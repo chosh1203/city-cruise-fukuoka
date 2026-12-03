@@ -75,7 +75,7 @@ const POIS = [
    desc:'아크로스 후쿠오카와 나카강 사이에 펼쳐진 도심 공원. 옛 후쿠오카현 공회당 귀빈관(중요문화재)이 남아 있고, 강 건너 나카스의 야경이 잘 보입니다.',
    todo:['구 후쿠오카현 공회당 귀빈관 관람','나카강변 산책과 나카스 야경 감상','잔디 광장에서 휴식'],
    addr:'福岡市中央区天神1丁目', hours:'상시 개방', url:'' },
- { id:'yatai', area:'NAKASU', ko:'나카스 야타이 거리', ja:'中洲屋台', en:'Nakasu Yatai Stalls', lat:33.591350, lon:130.407140, r:45,
+ { id:'yatai', area:'NAKASU', ko:'나카스 야타이 거리', ja:'中洲屋台', en:'Nakasu Yatai Stalls', lat:33.590238, lon:130.408493, r:45,
    photo:TH('3/39','Nakasu02.jpg'),
    desc:'해가 지면 나카강변을 따라 포장마차(야타이)가 줄지어 불을 밝힙니다. 돈코츠 라멘, 오뎅, 야키토리를 강바람과 함께 즐기는 후쿠오카의 대표 밤 풍경입니다.',
    todo:['돈코츠 라멘과 오뎅으로 야식','강에 비친 나카스 네온 감상 — 야간 모드 추천','현지인과 나란히 앉는 야타이 문화 체험'],
@@ -1195,16 +1195,21 @@ async function buildWorld(waterRings) {
   for (let i = 0; i < O.trees.length; i += 2) treeItems.push({ x: O.trees[i], z: O.trees[i + 1], kind: 1 });
   for (const [x, z, r] of CUSTOM_TREES()) if (!(lmAt(x, z) & 7)) treeItems.push({ x, z, fk: r > 4.5 ? 1 : 0, sc: THREE.MathUtils.clamp(r / 2.5, .95, 2.2) }); // 항공사진 수관 위치·크기
   for (const row of O.rows) for (let k = 1; k < row.length; k++) { const a = row[k - 1], b = row[k]; const d = Math.hypot(X(b) - X(a), Z(b) - Z(a)); for (let t = 0; t < d; t += 8) treeItems.push({ x: X(a) + (X(b) - X(a)) * t / d, z: Z(a) + (Z(b) - Z(a)) * t / d, kind: 1 }); }
-  // ---------- 나카스 야타이(포장마차) 거리 — 위치: OSM 屋台 노드(中洲屋台 -52.3,-11.8 · 博多屋台よっちゃん -53.9,-14.3 · 天ぷらと焼鳥 一平 -57.1,-18.4 · 鶏白湯おでん 交龍 -66.9,-27.0)가 늘어선
-  //  나카스 서쪽(那珂川 쪽) 강변길 OSM way 178151746을 따라, 차도 바깥 강 쪽 보도 위. 형태: Commons 'Seiryū Park Fukuoka Hakata Yatai … 20250401', 'Nakasu Yatai Stalls', 'Hakata yatai … 2024 Sept 24'
-  //  (나무 수레 + 비닐 천막 지붕 + 둘레 노렌 + 붉은 초롱 + 위쪽 상호 간판 — 상호는 OSM에 이름이 있는 3곳만 글자로, 나머지는 글자 없이)
-  { const L = [[-9.9, 31.2], [-52.5, -6.3], [-71.7, -27.1], [-78.2, -27.3]]; const seg = []; let tot = 0; for (let i = 1; i < L.length; i++) { const l = Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); seg.push([L[i - 1], L[i], l, tot]); tot += l; }
-    const at = s => { for (const [a, b, l, s0] of seg) if (s <= s0 + l) { const t = (s - s0) / l, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, ux, uz }; } const [a, b, l] = seg[seg.length - 1]; return { x: b[0], z: b[1], ux: (b[0] - a[0]) / l, uz: (b[1] - a[1]) / l }; };
-    const names = { 47: '博多屋台よっちゃん', 51.5: '天ぷらと焼鳥 一平', 64: '鶏白湯おでん 交龍' };
-    const stalls = []; for (let s = 40; s <= 72; s += 4.0) { const p = at(s); const nx = p.uz * -1, nz = p.ux; // 강 쪽(서·남서) 법선
-        const sgn = (nx > 0 ? 1 : -1); const off = 5.8; /* OSM 屋台 노드가 도로 중심선에서 강 쪽으로 4.3~5m */ stalls.push({ x: p.x + nx * sgn * off, z: p.z + nz * sgn * off, ry: Math.atan2(-nx * sgn, -nz * sgn) /* 노렌·손님 자리가 보행로(도로) 쪽, 강이 등 뒤 — 사진 기준 */, sa: s }); } // (s는 scatter가 배율로 읽으므로 호 길이는 sa)
+  // ---------- 나카스 야타이(포장마차) — 위치는 OSM에 개별 등록된 屋台 노드 16곳 그대로(2025 등록, 상호명 포함).
+  //  ① 본 거리: 春吉橋 남쪽, 那珂川 강변 보행 구역 '屋台'(OSM way 1123339428, 포장 보도 8m 폭)를 따라 清流公園 쪽으로 13곳
+  //  ② 春吉橋 북쪽 강변 3곳(交龍·一平·よっちゃん) — 九州ウォーカー "春吉橋の北側に…交龍" 기사와 일치
+  //  (이전 버전 오류: '屋台' 이름이 붙은 노드만 찾아 북쪽 3곳 + 안내 노드만 보고 본 거리 13곳(amenity=pub, 이름에 '屋台' 없음)을 놓쳤음)
+  { const YT = [ // [이름, x, z]
+      ['中洲屋台 省ちゃん', -221.1, -171.7], ['手作り餃子 武ちゃん', -216.9, -167.2], ['博多赤之助', -213.4, -164.1], ['司', -200.6, -151.8], ['ひでちゃんラーメン', -195.4, -146.1],
+      ['中洲十番', -182.5, -135.3], ['小島商店', -180.7, -132.2], ['えんまんや', -176.6, -130.0], ['伸龍', -172.5, -126.8], ['たっちゃん', -169.9, -123.7],
+      ['さんゆう', -160.4, -116.7], ['博多ラーメンさんゆう', -155.4, -110.3], ['博多長浜ラーメン大ちゃん', -150.0, -107.3],
+      ['鶏白湯おでん 交龍', -66.9, -27.0], ['天ぷらと焼鳥 一平', -57.1, -18.4], ['博多屋台よっちゃん', -53.9, -14.3]];
+    const ROWS = [[[-138.5, -94.0], [-228.5, -172.6]], [[-52.5, -6.3], [-71.7, -27.1]]]; // 각 무리의 줄 방향(보행 구역 축 / 강변길)
+    const stalls = YT.map(([nm, x, z]) => { const [p0, p1] = z < -60 ? ROWS[0] : ROWS[1]; const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]); const ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L;
+      let nx = uz, nz = -ux; let w = 0; for (let d = 4; d <= 16; d += 2) w += (isWater(x + nx * d, z + nz * d) ? 1 : 0) - (isWater(x - nx * d, z - nz * d) ? 1 : 0); if (w < 0) { nx = -nx; nz = -nz; } // n = 강 쪽
+      return { x, z, ry: Math.atan2(-nx, -nz) /* 노렌·손님 자리는 보도 쪽, 강이 등 뒤 */, nm }; });
     for (const st of stalls) addCollider(st.x, st.z, 1.5);
-    const wood = new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: .8 }), steel = new THREE.MeshStandardMaterial({ color: 0x9a9fa3, metalness: .6, roughness: .4 }), tarp = new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: .9, side: THREE.DoubleSide, transparent: true, opacity: .92 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: .8 }), tarp = new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: .9, side: THREE.DoubleSide, transparent: true, opacity: .92 });
     const cart = mergeGeoms([[new THREE.BoxGeometry(2.6, .95, 1.5), MT(0, .62, -.3)], [new THREE.BoxGeometry(2.9, .07, .55), MT(0, 1.12, .55)], ...[[-1.35, -1.0], [1.35, -1.0], [-1.35, 1.6], [1.35, 1.6]].map(([x, z]) => [new THREE.BoxGeometry(.07, 2.35, .07), MT(x, 1.18, z)]), [new THREE.CylinderGeometry(.18, .18, .12, 10), MT(-1.0, .12, -.95)], [new THREE.CylinderGeometry(.18, .18, .12, 10), MT(1.0, .12, -.95)]]);
     const bench = mergeGeoms([[new THREE.BoxGeometry(2.6, .06, .35), MT(0, .45, 1.15)], [new THREE.BoxGeometry(.06, .45, .3), MT(-1.1, .22, 1.15)], [new THREE.BoxGeometry(.06, .45, .3), MT(1.1, .22, 1.15)]]);
     const roof = mergeGeoms([[new THREE.BoxGeometry(3.1, .05, 3.0), MT(0, 2.42, .3, .1, 0, 0)]]);
@@ -1216,8 +1221,8 @@ async function buildWorld(waterRings) {
     scatter(noren, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, side: THREE.DoubleSide }), stalls, { cull: 500, group: signGroup });
     world.lanternMat = new THREE.MeshStandardMaterial({ color: 0xd8402a, emissive: 0xff5a2a, emissiveIntensity: .3, roughness: .6 });
     scatter(lantern, world.lanternMat, stalls, { cull: 700, group: signGroup });
-    // 상호 간판(OSM에 이름이 있는 곳만): 지붕 앞 위 흰 라이트박스 + 검은 글자
-    for (const st of stalls) { let nm = null; for (const k in names) if (Math.abs(st.sa - +k) < 2.1) nm = names[k]; if (!nm) continue;
+    // 상호 간판: OSM 노드의 상호명 그대로, 지붕 앞 위 흰 라이트박스 + 검은 글자
+    for (const st of stalls) { const nm = st.nm;
       const nx = Math.sin(st.ry), nz = Math.cos(st.ry), x = st.x + nx * 1.62, z = st.z + nz * 1.62;
       const bx = new THREE.Mesh(new THREE.BoxGeometry(2.7, .5, .12), new THREE.MeshStandardMaterial({ color: 0xf4f2ea, emissive: 0xfff4dc, emissiveIntensity: .2, roughness: .6 })); bx.position.set(x, groundY + 2.75, z); bx.rotation.y = st.ry; signGroup.add(bx); (world.heroNight = world.heroNight || []).push(bx.material);
       try { const cv = document.createElement('canvas'), g2 = cv.getContext('2d'); g2.font = '700 96px "Hiragino Sans","Noto Sans JP",sans-serif'; cv.width = Math.ceil(g2.measureText(nm).width) + 30; cv.height = 124; g2.font = '700 96px "Hiragino Sans","Noto Sans JP",sans-serif'; g2.fillStyle = '#1b1b1b'; g2.textBaseline = 'middle'; g2.fillText(nm, 15, 62);
@@ -3374,7 +3379,8 @@ function cutRoadPassages(o) {
     if (n && on / n >= .4) { tg.via = true; tg.segs = new Set(SG); } }
   // 삼각형 잘게 나눠서 통로 안·5.2m 아래 조각 제거 (모든 속성 보간)
   const attrs = Object.entries(g.attributes), add = attrs.map(() => []), newIdx = []; let nv = P.count;
-  const vtx = (i) => attrs.map(([, at]) => { const v = []; for (let k = 0; k < at.itemSize; k++) v.push(at.array[i * at.itemSize + k]); return v; });
+  const GET = ['getX', 'getY', 'getZ', 'getW']; // PLATEAU 속성은 인터리브(InterleavedBufferAttribute)라 .array를 직접 읽으면 다른 속성 값이 섞임 → 반드시 getX/Y/Z/W로 읽음
+  const vtx = (i) => attrs.map(([, at]) => { const v = []; for (let k = 0; k < at.itemSize; k++) v.push(at[GET[k]](i)); return v; });
   const mix = (a, b) => a.map((arr, j) => attrs[j][0] === '_batchid' ? arr.slice() : arr.map((v, k) => (v + b[j][k]) / 2));
   const push = v => { v.forEach((arr, j) => add[j].push(...arr)); return nv++; };
   const wpos = v => { const p = v[attrs.findIndex(a => a[0] === 'position')]; return [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]]; };
@@ -3390,7 +3396,7 @@ function cutRoadPassages(o) {
       if (cy - tg.gy < lift && inC(cx, cz)) return; // 통로 안 → 제거
       newIdx.push(ia2, ib2, ic2); };
     rec(vtx(ia), vtx(ib), vtx(ic), ia, ib, ic, 0); }
-  if (add[0].length) { attrs.forEach(([name, at], j) => { const arr = new at.array.constructor(at.array.length + add[j].length); arr.set(at.array); arr.set(add[j], at.array.length); g.setAttribute(name, new THREE.BufferAttribute(arr, at.itemSize, at.normalized)); }); }
+  if (add[0].length) { attrs.forEach(([name, at], j) => { const n0 = at.count, k0 = at.itemSize, arr = name === '_batchid' ? new Uint32Array(n0 * k0 + add[j].length) : new Float32Array(n0 * k0 + add[j].length); /* _batchid를 Float32로 올리면 외벽 셰이더에서 메시 전체가 안 그려짐(실측) → 정수 배열 유지 */ for (let i = 0; i < n0; i++) for (let k = 0; k < k0; k++) arr[i * k0 + k] = at[GET[k]](i); arr.set(add[j], n0 * k0); const fin = name === '_batchid' && arr.every(v => v < 65536) ? new Uint16Array(arr) : arr; g.setAttribute(name, new THREE.BufferAttribute(fin, k0, false)); }); }
   const all = keepTri.concat(newIdx); g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
   // 통로 천장 + 좌우 벽(건물 바닥 안쪽만)
   const pos = []; const q = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
