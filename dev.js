@@ -3365,6 +3365,13 @@ function cutRoadPassages(o) {
     let hits = 0; const ss = new Set(); for (const s of SG) { for (let d = 0; d <= s.L; d += 2) { const x = s.ax + s.ux * d, z = s.az + s.uz * d; if (x < x0 || x > x1 || z < z0 || z > z1) continue; if (inTris(T, x, z)) { hits++; ss.add(s); } } }
     if (hits >= 3) target.set(+b, { segs: ss, T, gy: bot.get(+b), h: top.get(+b) - bot.get(+b) }); }
   if (!target.size) return; CUT.hit = (CUT.hit || 0) + target.size;
+  { const gm = gmlOf(o); for (const [b, tg] of target) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ar = 0; for (const t of tg.T) { for (let k = 0; k < 6; k += 2) { x0 = Math.min(x0, t[k]); x1 = Math.max(x1, t[k]); z0 = Math.min(z0, t[k + 1]); z1 = Math.max(z1, t[k + 1]); } ar += Math.abs((t[2] - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (t[3] - t[1])) / 2; }
+    (CUT.log = CUT.log || []).push({ id: gm && gm[b], h: +tg.h.toFixed(1), c: [Math.round((x0 + x1) / 2), Math.round((z0 + z1) / 2)], ext: [Math.round(x1 - x0), Math.round(z1 - z0)], ar: Math.round(ar), segs: tg.segs.size }); } }
+  // 고가도로(도시고속 등)를 PLATEAU가 땅까지 꽉 찬 띠로 만든 경우: 길고 가늘고, 바닥의 40% 이상이 차도 위 → 상판(두께 2m)만 남기고 아래 전부 걷어내고 교각을 세움
+  for (const [b, tg] of target) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ar = 0; for (const t of tg.T) { for (let k = 0; k < 6; k += 2) { x0 = Math.min(x0, t[k]); x1 = Math.max(x1, t[k]); z0 = Math.min(z0, t[k + 1]); z1 = Math.max(z1, t[k + 1]); } ar += Math.abs((t[2] - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (t[3] - t[1])) / 2; }
+    const D = Math.hypot(x1 - x0, z1 - z0); if (!(tg.h > 6 && tg.h < 17 && D > 60 && ar / (D * D) < .3)) continue;
+    let n = 0, on = 0; for (let x = x0; x <= x1; x += 2.5) for (let z = z0; z <= z1; z += 2.5) { if (!inTris(tg.T, x, z)) continue; n++; if (segAt(x, z)) on++; }
+    if (n && on / n >= .4) { tg.via = true; tg.segs = new Set(SG); } }
   // 삼각형 잘게 나눠서 통로 안·5.2m 아래 조각 제거 (모든 속성 보간)
   const attrs = Object.entries(g.attributes), add = attrs.map(() => []), newIdx = []; let nv = P.count;
   const vtx = (i) => attrs.map(([, at]) => { const v = []; for (let k = 0; k < at.itemSize; k++) v.push(at.array[i * at.itemSize + k]); return v; });
@@ -3373,10 +3380,10 @@ function cutRoadPassages(o) {
   const wpos = v => { const p = v[attrs.findIndex(a => a[0] === 'position')]; return [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]]; };
   const keepTri = [];
   for (let t = 0; t < NT; t++) { const ia = idx[t * 3], ib = idx[t * 3 + 1], ic = idx[t * 3 + 2], b = B.getX(ia), tg = target.get(b); if (!tg) { keepTri.push(ia, ib, ic); continue; }
-    const lift = tg.h < CUT.LIFT + .6 ? 1e9 : CUT.LIFT; const segs = [...tg.segs];
-    const inC = (x, z) => { for (const s of segs) { const tt = (x - s.ax) * s.ux + (z - s.az) * s.uz; if (tt < -2 || tt > s.L + 2) continue; if (Math.abs((x - s.ax) * s.uz - (z - s.az) * s.ux) < s.hw) return true; } return false; };
+    const lift = tg.via ? tg.h - 2 : tg.h < CUT.LIFT + .6 ? 1e9 : CUT.LIFT; const segs = [...tg.segs];
+    const inC = tg.via ? () => true : (x, z) => { for (const s of segs) { const tt = (x - s.ax) * s.ux + (z - s.az) * s.uz; if (tt < -2 || tt > s.L + 2) continue; if (Math.abs((x - s.ax) * s.uz - (z - s.az) * s.ux) < s.hw) return true; } return false; };
     const A = W(ia), Bv = W(ib), C = W(ic); const mnx = Math.min(A[0], Bv[0], C[0]), mxx = Math.max(A[0], Bv[0], C[0]), mnz = Math.min(A[2], Bv[2], C[2]), mxz = Math.max(A[2], Bv[2], C[2]), mny = Math.min(A[1], Bv[1], C[1]);
-    if (mny - tg.gy > lift || !segs.some(s => mxx > Math.min(s.ax, s.bx) - s.hw && mnx < Math.max(s.ax, s.bx) + s.hw && mxz > Math.min(s.az, s.bz) - s.hw && mnz < Math.max(s.az, s.bz) + s.hw)) { keepTri.push(ia, ib, ic); continue; }
+    if (mny - tg.gy > lift || (!tg.via && !segs.some(s => mxx > Math.min(s.ax, s.bx) - s.hw && mnx < Math.max(s.ax, s.bx) + s.hw && mxz > Math.min(s.az, s.bz) - s.hw && mnz < Math.max(s.az, s.bz) + s.hw))) { keepTri.push(ia, ib, ic); continue; }
     const rec = (va, vb, vc, ia2, ib2, ic2, depth) => { const pa = wpos(va), pb = wpos(vb), pc = wpos(vc); const L = Math.max(Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]), Math.hypot(pb[0] - pc[0], pb[1] - pc[1], pb[2] - pc[2]), Math.hypot(pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]));
       const cx = (pa[0] + pb[0] + pc[0]) / 3, cy = (pa[1] + pb[1] + pc[1]) / 3, cz = (pa[2] + pb[2] + pc[2]) / 3;
       if (L > 1.4 && depth < 9) { const vab = mix(va, vb), vbc = mix(vb, vc), vca = mix(vc, va); const iab = push(vab), ibc = push(vbc), ica = push(vca); rec(va, vab, vca, ia2, iab, ica, depth + 1); rec(vab, vb, vbc, iab, ib2, ibc, depth + 1); rec(vca, vbc, vc, ica, ibc, ic2, depth + 1); rec(vab, vbc, vca, iab, ibc, ica, depth + 1); return; }
@@ -3387,7 +3394,12 @@ function cutRoadPassages(o) {
   const all = keepTri.concat(newIdx); g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
   // 통로 천장 + 좌우 벽(건물 바닥 안쪽만)
   const pos = []; const q = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
-  for (const [b, tg] of target) { if (tg.h < CUT.LIFT + .6) continue; const y0 = tg.gy, y1 = tg.gy + CUT.LIFT;
+  const pier = [];
+  for (const [b, tg] of target) { if (!tg.via) continue; const yd = tg.gy + tg.h - 2; for (const t of tg.T) pos.push(t[0], yd, t[1], t[2], yd, t[3], t[4], yd, t[5]);
+    // 교각: 바닥 삼각형 무게중심 중 차도 밖인 곳, 서로 22m 이상 떨어지게
+    for (const t of tg.T) { const cx = (t[0] + t[2] + t[4]) / 3, cz = (t[1] + t[3] + t[5]) / 3; if (segAt(cx, cz, 1) || pier.some(p => Math.hypot(p[0] - cx, p[1] - cz) < 22)) continue; pier.push([cx, cz, tg.gy, yd]); } }
+  for (const [x, z, y0, y1] of pier) { const r = 1.1; q([x - r, y0, z - r], [x + r, y0, z - r], [x + r, y1, z - r], [x - r, y1, z - r]); q([x + r, y0, z + r], [x - r, y0, z + r], [x - r, y1, z + r], [x + r, y1, z + r]); q([x - r, y0, z + r], [x - r, y0, z - r], [x - r, y1, z - r], [x - r, y1, z + r]); q([x + r, y0, z - r], [x + r, y0, z + r], [x + r, y1, z + r], [x + r, y1, z - r]); }
+  for (const [b, tg] of target) { if (tg.via || tg.h < CUT.LIFT + .6) continue; const y0 = tg.gy, y1 = tg.gy + CUT.LIFT;
     for (const s of tg.segs) { const nx = s.uz, nz = -s.ux, st = 1.4;
       for (let d = -2; d < s.L + 2; d += st) { for (let o2 = -s.hw; o2 < s.hw - 1e-6; o2 += st) { const o3 = Math.min(o2 + st, s.hw), cx = s.ax + s.ux * (d + st / 2) + nx * (o2 + o3) / 2, cz = s.az + s.uz * (d + st / 2) + nz * (o2 + o3) / 2; if (!inTris(tg.T, cx, cz)) continue;
           const p = (dd, oo) => [s.ax + s.ux * dd + nx * oo, y1, s.az + s.uz * dd + nz * oo]; q(p(d, o2), p(d + st, o2), p(d + st, o3), p(d, o3)); }
