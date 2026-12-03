@@ -689,9 +689,6 @@ function heroHideBatches(o, dupSet) {
 const TILESETS = [
   'https://assets.cms.plateau.reearth.io/assets/bf/d8ff81-ad03-486b-a021-6865e50c3b23/40130_fukuoka-shi_city_2024_citygml_2_op_bldg_3dtiles_40133_chuo-ku_lod2/tileset.json',
   'https://assets.cms.plateau.reearth.io/assets/15/c3e22e-aa0a-411c-b34d-d40035ae940b/40130_fukuoka-shi_city_2024_citygml_2_op_bldg_3dtiles_40132_hakata-ku_lod2/tileset.json',
-  // LOD1(높이 상자) 타일셋: LOD2 타일이 없는 구역(祇園·御供所町·東長寺·博多千年門 일대 등)은 LOD2 타일셋만으로는 건물이 통째로 비어 있었음 → 같이 불러오고, LOD2에 있는 건물(gml_id 동일)은 LOD1 쪽을 숨김
-  'https://assets.cms.plateau.reearth.io/assets/39/0650bd-2980-4f07-8a33-ec9908ba8f80/40130_fukuoka-shi_city_2024_citygml_2_op_bldg_3dtiles_40133_chuo-ku_lod1/tileset.json',
-  'https://assets.cms.plateau.reearth.io/assets/19/b41be6-0ae1-4e9a-90b6-fe059b4d1ade/40130_fukuoka-shi_city_2024_citygml_2_op_bldg_3dtiles_40132_hakata-ku_lod1/tileset.json',
 ];
 const LOD2_IDS = new Set(), LOD1_MESHES = new Set();
 const gmlOf = o => { let bt = null; for (let p = o; p && !bt; p = p.parent) bt = p.batchTable; try { return bt && bt.getPropertyArray('gml_id'); } catch (e) { return null; } };
