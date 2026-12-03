@@ -3369,9 +3369,9 @@ function buildTenjinSouth() {
     const GL = S.slice(2, 14); tj3Line(grp, GL, sgS, 8.5, HS, mCurt, 3, 4.5, .35); tj3Line(grp, GL, sgS, 0, 8.5, mShop, 5, 8.5, .45);
     // 서면 최상부 유리 띠(사진: 공원 쪽에서 본 높은 부분 꼭대기 층)
     tj3Line(grp, S.slice(0, 3), sgS, 44, HS, mCurt, 3, 4.5, .3);
-    // 유리 원통 2개(큰 것: PLATEAU 63.5m 원형 꼭짓점 중심 549,-367 반지름 5.3 / 작은 것: 사진 비례 추정)
+    // 유리 원통(PLATEAU 63.5m 원형 꼭짓점: 중심 549,-367 반지름 5.3, OSM 외곽의 볼록한 부분과 일치)
     const cylT = curtain.clone(); cylT.needsUpdate = true; cylT.repeat.set(10, 12); const mCyl = mat(cylT, .1, .5);
-    for (const [cx, cz, r, top] of [[549.0, -367.0, 5.3, 63.5], [540.5, -375.5, 4.4, 56.0]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top - 8.5, 28, 1, true), mCyl); c.position.set(cx, G + 8.5 + (top - 8.5) / 2, cz); c.castShadow = true; grp.add(c); const cap = new THREE.Mesh(new THREE.CylinderGeometry(r + .25, r + .25, .6, 28), mGrey); cap.position.set(cx, G + top, cz); grp.add(cap); }
+    for (const [cx, cz, r, top] of [[549.0, -367.0, 5.3, 63.5]]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, top - 8.5, 28, 1, true), mCyl); c.position.set(cx, G + 8.5 + (top - 8.5) / 2, cz); c.castShadow = true; grp.add(c); const cap = new THREE.Mesh(new THREE.CylinderGeometry(r + .25, r + .25, .6, 28), mGrey); cap.position.set(cx, G + top, cz); grp.add(cap); }
     // 옥상 철골 프레임(PLATEAU 67m 상자 자리 · 사진: 속이 빈 철골 틀)
     { const C = [[574, -371.5], [580, -376], [590.5, -362], [585, -357.5]], y0 = HS, y1 = 67, bars = [], th = .45;
       const bar = (a, b) => bars.push([a, b]); for (let i = 0; i < 4; i++) { const a = C[i], b = C[(i + 1) % 4]; for (const y of [y0, (y0 + y1) / 2, y1]) bar([a[0], y, a[1]], [b[0], y, b[1]]); bar([a[0], y0, a[1]], [a[0], y1, a[1]]); bar([a[0], y0, a[1]], [b[0], (y0 + y1) / 2, b[1]]); bar([b[0], (y0 + y1) / 2, b[1]], [a[0], y1, a[1]]); }
@@ -3389,13 +3389,13 @@ function buildTenjinSouth() {
     { const p = edgeAt(S.slice(0, 2), .3), [nx, nz] = outN(p, sgS); mark(p.x + nx * .35, 48.8, p.z + nz * .35, nx, nz, 2.3); } }
   // ════ 2) 솔라리아 플라자 ════
   { const B = [[748.2, -248.8], [726.3, -241.1], [706.6, -235.0], [693.7, -232.0], [653.0, -285.8], [652.7, -289.3], [697.9, -302.7], [727.9, -313.1]];
-    const NB = [[688, -244], [698, -273], [731, -289.5], [741, -292.5], [754, -248.5], [697, -232]];
-    const TW = [[659, -282], [736.5, -306.5], [741, -292.5], [694, -278], [679.5, -274], [667.5, -271]];
+    const NB = [[688, -244], [698, -273], [731, -289.5], [734.4, -292.5], [748.0, -248.6], [697, -232]]; // PLATEAU 지붕 외곽 — OSM 외벽 밖으로 나간 꼭짓점은 외벽선에 맞춤
+    const TW = [[659, -282], [730.0, -306.5], [734.4, -292.5], [694, -278], [679.5, -274], [667.5, -271]];
     // 외벽: 베이지 판넬 + 고르지 않은 가로 띠창(사진 남면 비례를 그대로 옮김) — 텍스처 한 장이 0~69m 전체를 덮음
-    const band = (g, w, h, H, list, darkAt) => { g.fillStyle = '#d4ccbf'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 1, h); for (let y = 0; y < H; y += 4.2) g.fillRect(0, h - y / H * h, w, 1);
+    const band = (g, w, h, H, list, darkAt) => { g.fillStyle = '#c9c0b1'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.06)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 1, h); for (let y = 0; y < H; y += 4.2) g.fillRect(0, h - y / H * h, w, 1);
       for (const [y0, y1] of list) { const a = h - y1 / H * h, b = h - y0 / H * h, gr = g.createLinearGradient(0, a, 0, b); gr.addColorStop(0, '#9fc0dc'); gr.addColorStop(1, '#5f86a8'); g.fillStyle = gr; g.fillRect(0, a, w, b - a); g.fillStyle = 'rgba(230,236,240,.8)'; for (let x = 0; x < w; x += 32) g.fillRect(x, a, 2, b - a); }
       g.fillStyle = '#5c5a58'; for (const [y0, y1, x0, x1] of darkAt) g.fillRect(x0 * w, h - y1 / H * h, (x1 - x0) * w, (y1 - y0) / H * h); };
-    const plazaT = T('tsPlaza', 256, 1024, (g, w, h) => band(g, w, h, 69, [[9.4, 10.8], [14.6, 15.8], [19.2, 20.6], [24.4, 25.8], [28.8, 30.2], [33.4, 34.8], [37.8, 39.2], [45.2, 47.0], [49.4, 51.0], [53.4, 55.0], [57.4, 59.0], [61.8, 63.6]], [[19.2, 20.6, .0, .1], [33.4, 34.8, .55, .62], [61.8, 63.6, .3, .36]]));
+    const plazaT = T('tsPlaza', 256, 1024, (g, w, h) => band(g, w, h, 69, [[9.4, 10.8], [14.6, 15.8], [19.2, 20.6], [24.4, 25.8], [28.8, 30.2], [33.4, 34.8], [37.8, 39.2], [45.2, 47.0], [49.4, 51.0], [53.4, 55.0], [57.4, 59.0], [61.8, 63.6]], []));
     const mPl = new THREE.MeshStandardMaterial({ map: plazaT, roughness: .75 }), plW = (P, y0, y1) => cceWallBand(grp, P, y0, y1, mPl, 32, 69);
     cceWallBand(grp, kgOffsetPoly(B, .2), 0, 6.2, mShop, 5, 6.2); plW(B, 6.2, 43); kgFlat(grp, B, mRoof, 43, 6); collide(B, 0, 43);
     plW(NB, 43, 48); kgFlat(grp, NB, mRoof, 48, 6); plW(TW, 43, 69); kgFlat(grp, TW, mRoof, 69, 6); collide(TW, 0, 69);
@@ -3403,7 +3403,7 @@ function buildTenjinSouth() {
     { const sgB = fkPolyOrient(B), SF = [[652.7, -289.3], [697.9, -302.7], [727.9, -313.1]]; const atr = T('tsAtrium', 256, 256, (g, w, h) => { g.fillStyle = '#e9dcc0'; g.fillRect(0, 0, w, h); const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(120,150,170,.9)'); gr.addColorStop(1, 'rgba(255,236,200,.6)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#26282a'; for (let x = 0; x <= w; x += 64) g.fillRect(x - 3, 0, 6, h); for (let y = 0; y <= h; y += 64) g.fillRect(0, y - 3, w, 6); });
       const p0 = edgeAt(SF, .42), p1 = edgeAt(SF, .66); tj3Line(grp, [[p0.x, p0.z], [p1.x, p1.z]], sgB, 0, 22, new THREE.MeshStandardMaterial({ map: atr, roughness: .2, metalness: .2 }), 4.2, 4.4, .3);
       // SOLARIA 로고: 탑 남면 오른쪽 위(흰 글자) — Commons 'Solaria logo.png'
-      const sgT = fkPolyOrient(TW), tp = edgeAt([[659, -282], [736.5, -306.5]], .14), [nx, nz] = outN(tp, sgT); logoAt('solaria', { h: 2.6, tint: '#ffffff', dayEI: .15 }, tp.x, 65.2, tp.z, nx, nz, 12); } }
+      const sgT = fkPolyOrient(TW), tp = edgeAt([[659, -282], [730.0, -306.5]], .16), [nx, nz] = outN(tp, sgT); logoAt('solaria', { h: 3.6, res: 220, tint: '#ffffff', dayEI: .35 }, tp.x, 65.0, tp.z, nx, nz, 18); } }
   // ════ 3) 파르코 신관(2014, 지상 6층) + 福岡駅通り 위 유리 연결다리 2개 ════
   { const P = [[794.0, -101.6], [761.7, -91.6], [771.3, -63.9], [772.4, -60.2], [773.2, -57.6], [775.6, -51.0], [781.8, -47.5], [807.0, -54.0]], H = 32.5;
     const dia = T('tsParcoNew', 256, 256, (g, w, h) => { g.fillStyle = '#eceeef'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9cdd0'; g.lineWidth = 2; for (let k = -w; k < w * 2; k += 64) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + h * .5, h); g.stroke(); } for (let y = 0; y < h; y += 64) { g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(0, y, w, 2); } });
@@ -3413,8 +3413,8 @@ function buildTenjinSouth() {
     // 연결다리: 本館 동면 x≈757.2 ↔ 新館 서면 x≈769.2 (z≈-70 단면), 사진 비례로 높이 추정
     const glassT = T('tsBridgeGlass', 256, 128, (g, w, h) => { g.fillStyle = '#f2f3f3'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,224,170,.8)'; g.fillRect(0, h * .12, w, h * .6); g.fillStyle = '#e8ebec'; for (let x = 0; x < w; x += 32) g.fillRect(x, h * .12, 3, h * .6); g.fillStyle = '#cfd5d8'; g.fillRect(0, h * .72, w, h * .28); });
     const mBr = new THREE.MeshStandardMaterial({ map: glassT, roughness: .3, metalness: .1, emissive: 0x2a2418, emissiveMap: glassT });
-    for (const [y0, y1] of [[11.5, 16.5], [21.5, 26.5]]) { const bx = new THREE.Mesh(new THREE.BoxGeometry(14, y1 - y0, 9), mBr); bx.position.set(763.2, G + (y0 + y1) / 2, -70); bx.castShadow = true; grp.add(bx); }
-    for (const z of [-73.6, -66.4]) for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.BoxGeometry(.35, .35, 6.6), mGrey); br.position.set(763.2 + s * 2.4, G + 19, z); br.rotation.set(0, Math.PI / 2, s * .9); grp.add(br); } }
+    const mW = new THREE.MeshStandardMaterial({ color: 0xe6e8e8, roughness: .5 }); for (const [y0, y1] of [[11.5, 16.5], [21.5, 26.5]]) { const bx = new THREE.Mesh(new THREE.BoxGeometry(14, y1 - y0, 9), [mW, mW, mW, mW, mBr, mBr]); bx.position.set(763.2, G + (y0 + y1) / 2, -70); bx.castShadow = true; grp.add(bx); }
+    for (const z of [-74.2, -65.8]) { for (const s of [-1, 1]) { const br = new THREE.Mesh(new THREE.BoxGeometry(.35, 6.4, .35), mGrey); br.position.set(763.2 + s * 2.2, G + 19, z); br.rotation.z = s * .62; grp.add(br); } const po = new THREE.Mesh(new THREE.BoxGeometry(.35, 5, .35), mGrey); po.position.set(763.2, G + 19, z); grp.add(po); } /* 두 다리 사이 철골(사진: V자 사선 + 기둥) */ }
 }
 function buildMina() {
   const G = groundY, grp = new THREE.Group(); grp.name = 'Mina'; scene.add(grp);
