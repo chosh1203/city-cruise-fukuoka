@@ -667,7 +667,7 @@ function settleTiles(maxN) {
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
 const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아니어서 외곽선 판정은 쓰지 않고 gml_id로 숨긴다)
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = ['bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+const HERO_GML = [/* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
@@ -2158,6 +2158,7 @@ async function buildShopSigns() {
   try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
+  for (const [f, n] of [[buildTBC2, 'tbc2'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj']]) { try { f(); } catch (e) { console.warn(n, e); } }
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
@@ -2520,6 +2521,105 @@ function buildNCBBldg() {
   scene.add(grp); world.heroNight = (world.heroNight || []).concat(night); world.ncb = grp;
   console.log('NCB bldg', P.length, 'pts', NM, 'modules', 'perimeter', L.toFixed(1));
 }
+// ------------------------------------------------------------ PLATEAU 2024 이후 준공되어 게임에 없던 건물들 (게임 안에서 PLATEAU 높이를 직접 측정해 빈 땅임을 확인)
+//  외곽: OSM way 실측 / 층수·높이: 각 사업자 준공 보도자료·福岡市 天神ビッグバンボーナス 인정 빌딩 페이지 / 외벽: 준공 사진 판독
+function ntSoffits(P, ys, mat) { // 층마다 바닥 아랫면(위층이 튀어나온 곳이 비어 보이지 않게)
+  for (const y of ys) { const g = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); g.rotateX(-Math.PI / 2); mat.side = THREE.DoubleSide; const m = new THREE.Mesh(g, mat); m.position.y = groundY + y - .02; scene.add(m); } }
+function ntText(text, col, h, x, y, z, nx, nz, o = {}) { const fpx = 120, c = document.createElement('canvas'), g = c.getContext('2d'), f = `${o.w || 700} ${fpx}px ${o.font || '"Helvetica Neue",Arial,sans-serif'}`; g.font = f;
+  c.width = Math.ceil(g.measureText(text).width) + 30; c.height = 156; g.font = f; g.fillStyle = col; g.textBaseline = 'middle'; g.fillText(text, 15, 78);
+  const m = logo3D(c, { h: h * 1.3, depth: o.d || .08, res: o.res || 90, dayEI: o.dayEI ?? .15 }); return m ? mountLogo(m, x, groundY + y, z, nx, nz) : null; }
+// 天神ビジネスセンターⅡ — 2026-06-30 준공, 8-04 개업. 天神1-10-10, 높이 약 87.5m, 지상 18층·塔屋 2층, 건축면적 약 3,517㎡, 디자인 重松象平/OMA
+//  보도자료: "建物ボリュームの角を緩やかな曲線で削りとった" / 준공 사진(福岡地所 PR TIMES 2026-07-09): 전면 반사 유리 커튼월, 층마다 가로 줄눈, 저층부 모서리가 층 단위로 계단지며 곡면으로 깎임
+function buildTBC2() {
+  const Q = [[571.1, -44.4], [554.1, -96.2], [485.6, -76.2], [499.8, -30.3]]; // OSM 1194240667 (작은 홈 1곳 생략)
+  const sk = { glass: 0x8fb0cf, wall: 0x9aa5ad, mull: 0xb9c2c9, spand: .32, pitch: 1.5, mullW: .07, mullD: .06, recess: .05, lit: .3, glow: 0xfff1d8 };
+  const fl = [6.5, 5.0]; for (let i = 0; i < 16; i++) fl.push(4.4); // 1층 6.5 + 2층 5.0 + 3~18층 4.4 → 81.9m
+  const vols = []; let y = 0; const CARVE = 34, RMAX = 11;
+  fl.forEach((h, i) => { const t = Math.max(0, 1 - y / CARVE), r = RMAX * Math.pow(t, 1.5); const P = r > .4 ? ncbRoundPoly(Q, r, 6).map(p => [p[0], p[1]]) : Q;
+    vols.push({ poly: P, y0: y, y1: y + h, parapet: i === fl.length - 1 ? 1.2 : 0, floors: [{ h, kind: i === 0 ? 'shop' : 'glass' }], skin: sk, seed: 31 + i }); y += h; });
+  // 塔屋(2층): 안쪽으로 물러난 설비층, 같은 유리 — 총 높이 87.5m
+  const Pi = Q.map(p => { const c = [Q.reduce((a, q) => a + q[0], 0) / 4, Q.reduce((a, q) => a + q[1], 0) / 4]; return [c[0] + (p[0] - c[0]) * .6, c[1] + (p[1] - c[1]) * .6]; });
+  vols.push({ poly: Pi, y0: y, y1: 87.5, parapet: .6, floors: [{ h: 87.5 - y, kind: 'solid' }], skin: { ...sk, wall: 0x7d8790 }, seed: 99 });
+  buildFacadeBldg({ name: 'TBC2', vols });
+  { const ys = []; let yy = 0; fl.forEach(h => { ys.push(yy); yy += h; }); ntSoffits(Q, ys.slice(1, 9), new THREE.MeshStandardMaterial({ color: 0x8a939a, roughness: .7 })); }
+  // 1층 광장 쪽 사인: 準공 사진에는 외벽 대형 사인이 보이지 않아 넣지 않음
+}
+// 天神ブリッククロス — 2025-04-09 준공. 天神1-14-18, 北棟 지상 18층·南棟 13층 (日本生命·積水ハウス 보도자료)
+//  외벽: 赤煉瓦文化館·天神地下街를 잇는 "レンガ調の化粧壁" — 사진(Commons 'TENJIN BRICK CROSS', 보도자료 외관): 짙은 갈색 굵은 격자(칸마다 가는 창살 1개, 아래쪽 작은 유리 가로대), 저층 2개층은 벽돌 기둥 열주
+//  높이는 공표값을 찾지 못해 층고 4.25m(저층부 10m)로 계산 — 北棟 약 78m, 南棟 약 57m
+function buildBrickCross() {
+  const N = [[543.8, 130.6], [505.3, 153.4], [503.7, 148.0], [489.1, 98.3], [509.7, 98.3], [532.9, 91.2]];
+  const S = [[489.1, 98.3], [478.2, 61.4], [483.5, 59.8], [497.4, 55.7], [509.7, 98.3]];
+  const sk = { glass: 0x5f7f9c, wall: 0x3b302b, mull: 0x3b302b, spand: .35, head: .25, pitch: 3.2, mullW: .5, mullD: .38, recess: .2, lit: .4, transom: [.85], sub: 1, hbar: true };
+  const base = [{ h: 5.5, kind: 'shop' }, { h: 4.5, kind: 'shop' }];
+  const up = n => Array.from({ length: n }, () => ({ h: 4.25 }));
+  buildFacadeBldg({ name: 'BrickCrossN', vols: [{ poly: N, y0: 0, y1: 10 + 16 * 4.25, parapet: 1.0, floors: base.concat(up(16)), skin: sk, seed: 41 }] });
+  buildFacadeBldg({ name: 'BrickCrossS', vols: [{ poly: S, y0: 0, y1: 10 + 11 * 4.25, parapet: 1.0, floors: base.concat(up(11)), skin: sk, seed: 43 }] });
+  // 저층부 벽돌 기둥 열주 + 어두운 처마 띠 (사진·보도자료 이미지)
+  const brick = new THREE.MeshStandardMaterial({ color: 0x7b4434, roughness: .9 }), dark = new THREE.MeshStandardMaterial({ color: 0x2a2624, roughness: .6, metalness: .3 });
+  for (const P of [N, S]) { const sg = fkPolyOrient(P);
+    for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < 4) continue; const tx = (x2 - x1) / L, tz = (z2 - z1) / L, nx = tz * sg, nz = -tx * sg;
+      const n = Math.max(1, Math.round(L / 6.4)); for (let k = 0; k <= n; k++) { const s = Math.min(L - .6, Math.max(.6, k * L / n)); const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, 10, .9), brick); b.position.set(x1 + tx * s + nx * .45, groundY + 5, z1 + tz * s + nz * .45); b.rotation.y = Math.atan2(nx, nz); b.castShadow = true; scene.add(b); }
+      const c = new THREE.Mesh(new THREE.BoxGeometry(L, .7, 1.6), dark); c.position.set((x1 + x2) / 2 + nx * .8, groundY + 10.2, (z1 + z2) / 2 + nz * .8); c.rotation.y = Math.atan2(nx, nz); scene.add(c); } }
+}
+// ヒューリックスクエア福岡天神 — 2024-12 준공(상업 2025-01-31 개업). 天神2-8-49, 지상 19층·높이 약 92m (福岡市 인정 빌딩 페이지)
+//  층 구성(Impress 기사 단면도): B2~2F 상업 / 3~8F 오피스 / 9F 옥상정원(空中階 庭園) / 10~19F 호텔(ザ・ゲートホテル) / 최상부 스카이로비·레스토랑 + 기계실
+//  사진(공식 외관): 저층 어두운 유리 / 오피스층 베이지 띠 + 청색 리본창 / 9층 녹화 / 호텔층 베이지 격자에 개구창 / 상부 2개층 연속 유리 / 접은 종이 같은 다면체 크라운(HULIC 마크)
+//  사진 비율로 잰 높이: 저층 11m · 오피스 25m · 정원층 4.7m · 호텔 27m · 스카이로비 7m · 크라운 18m (합 92.7m)
+function buildHulicSquare() {
+  const P = [[845.4, -64.8], [833.5, -109.6], [808.2, -102.9], [820.1, -58.1]]; // OSM 178655107, 북변(845→820)이 明治通り
+  const beige = 0xd8cab0;
+  const Pin = (() => { const c = [P.reduce((a, q) => a + q[0], 0) / 4, P.reduce((a, q) => a + q[1], 0) / 4]; return P.map(p => [c[0] + (p[0] - c[0]) * .9, c[1] + (p[1] - c[1]) * .93]); })();
+  buildFacadeBldg({ name: 'Hulic', vols: [
+    { poly: P, y0: 0, y1: 11, parapet: 0, floors: [{ h: 6, kind: 'shop' }, { h: 5, kind: 'shop' }], skin: { glass: 0x3e4b52, wall: 0x2f3336, mull: 0x2a2d30, spand: .3, pitch: 1.8, mullW: .12, mullD: .1, recess: .15 }, seed: 51 },
+    { poly: P, y0: 11, y1: 36.2, parapet: 0, floors: Array.from({ length: 6 }, () => ({ h: 4.2 })), skin: { glass: 0x6f9ec4, wall: beige, mull: 0xc9bca2, spand: 1.5, head: .25, pitch: 1.5, mullW: .06, mullD: .05, recess: .2, lit: .5, hbar: true }, seed: 52 },
+    { poly: Pin, y0: 36.2, y1: 40.9, parapet: 0, floors: [{ h: 4.7 }], skin: { glass: 0x33424a, wall: 0x6b6458, mull: 0x5b554b, spand: .2, pitch: 3, mullW: .1, mullD: .08, recess: .1, lit: .6 }, seed: 53 },
+    { poly: P, y0: 40.9, y1: 68.1, parapet: 0, floors: Array.from({ length: 8 }, () => ({ h: 3.4 })), skin: { glass: 0x4f7896, wall: beige, mull: beige, punched: true, ww: 1.15, wh: 1.95, sill: .8, pitch: 1.75, recess: .35, lit: .55, minLen: 1 }, seed: 54 },
+    { poly: P, y0: 68.1, y1: 75.1, parapet: 0, floors: [{ h: 3.5 }, { h: 3.5 }], skin: { glass: 0x2c3e4c, wall: beige, mull: 0xb9ad94, spand: .35, pitch: 1.6, mullW: .06, mullD: .05, recess: .1, lit: .6 }, seed: 55 },
+  ] });
+  // 9층 정원: 테두리 화단 + 나무
+  const green = new THREE.MeshStandardMaterial({ color: 0x4f6f36, roughness: 1, flatShading: true });
+  for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4], c = Pin[i], d = Pin[(i + 1) % 4], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let k = 1; k < L; k += 1.6) { const t = k / L, x = (a[0] + (b[0] - a[0]) * t + c[0] + (d[0] - c[0]) * t) / 2, z = (a[1] + (b[1] - a[1]) * t + c[1] + (d[1] - c[1]) * t) / 2;
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.6 + (k * 7 % 3) * .15, 0), green); m.position.set(x, groundY + 36.9 + (k % 3) * .3, z); m.scale.y = .8 + (k % 2) * .5; scene.add(m); } }
+  // 크라운(75.1 → 92): 접은 종이처럼 안팎으로 꺾인 베이지 삼각 패널 3단 + 북측 상단 HULIC 마크
+  { const pos = [], sg = fkPolyOrient(P), rows = 3, y0 = 75.1, y1 = 92, rh = (y1 - y0) / rows;
+    for (let i = 0; i < 4; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % 4], L = Math.hypot(x2 - x1, z2 - z1), tx = (x2 - x1) / L, tz = (z2 - z1) / L, nx = tz * sg, nz = -tx * sg; const n = Math.max(2, Math.round(L / 4.2));
+      const pt = (s, y, o) => [x1 + tx * s + nx * o, groundY + y, z1 + tz * s + nz * o];
+      for (let r = 0; r < rows; r++) { const ya = y0 + r * rh, yb = ya + rh; for (let k = 0; k < n; k++) { const sa = k * L / n, sb = (k + 1) * L / n, sm = (sa + sb) / 2, o = ((k + r) % 2 ? .9 : -.3);
+        pos.push(...pt(sa, ya, 0), ...pt(sb, ya, 0), ...pt(sm, (ya + yb) / 2, o), ...pt(sb, ya, 0), ...pt(sb, yb, 0), ...pt(sm, (ya + yb) / 2, o), ...pt(sb, yb, 0), ...pt(sa, yb, 0), ...pt(sm, (ya + yb) / 2, o), ...pt(sa, yb, 0), ...pt(sa, ya, 0), ...pt(sm, (ya + yb) / 2, o)); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xdcd0b8, roughness: .55, metalness: .1, side: THREE.DoubleSide, flatShading: true })); m.castShadow = true; scene.add(m);
+    const cap = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))); cap.rotateX(-Math.PI / 2); const cm = new THREE.Mesh(cap, new THREE.MeshStandardMaterial({ color: 0x8e8a82, roughness: .9 })); cm.position.y = groundY + 91.6; scene.add(cm);
+    const [a, b] = [P[0], P[3]], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]); const nx = (b[1] - a[1]) / L * -sg, nz = -(b[0] - a[0]) / L * -sg;
+    const nn = (() => { const cx = P.reduce((s, q) => s + q[0], 0) / 4, cz = P.reduce((s, q) => s + q[1], 0) / 4; const d = Math.sign((mx - cx) * nx + (mz - cz) * nz) || 1; return [nx * d, nz * d]; })();
+    ntText('HULIC', '#127a8c', 1.3, mx + nn[0] * 1.0, 88.6, mz + nn[1] * 1.0, nn[0], nn[1], { w: 800 }); }
+}
+// 天神住友生命FJビジネスセンター — 2025-06 준공. 天神2-8-35, 지상 24층·높이 약 113m, 건축면적 약 1,885㎡ (福岡市 인정 빌딩 페이지·보도자료)
+//  계획 설명(data-max 2022): 각 층 오피스에서 바로 나가는 발코니, 敷地 북서 코너 광장 / 사진(Commons '天神住友生命FJビジネスセンター'): 세로 핀 유리 커튼월 + 둥근 모서리에 층마다 둥근 발코니와 흰 세로 핀
+//  게임에는 철거 전 건물 4동(38~46m)이 남아 있어 숨김 처리. 둥근 모서리 = OSM 외곽의 북서 모따기(979.3,−109.1)~(965,−96.1)
+function buildFJ() {
+  const lx = (p1, p2, p3, p4) => { const d = (p1[0] - p2[0]) * (p3[1] - p4[1]) - (p1[1] - p2[1]) * (p3[0] - p4[0]); const t = ((p1[0] - p3[0]) * (p3[1] - p4[1]) - (p1[1] - p3[1]) * (p3[0] - p4[0])) / d; return [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]; };
+  const NWc = lx([917.7, -83.2], [965.0, -96.1], [984.3, -121.8], [984.9, -119.5]);
+  const Q = [[917.7, -83.2], [906.6, -123.4], [957.8, -137.4], [963.6, -116.2], [984.3, -121.8], NWc];
+  // 북서 모서리만 둥글게(R 16m) — 나머지는 그대로
+  const R = ncbRoundPoly(Q, 16, 12); const P = []; let arc = [];
+  R.forEach((p, i) => { const vi = Math.floor(i / 13); if (vi === 5) { P.push([p[0], p[1]]); arc.push([p[0], p[1]]); } else if (i % 13 === 6) P.push(Q[vi]); });
+  const fl = [7, 5]; for (let i = 0; i < 22; i++) fl.push(4.4); // 108.8m + 크라운
+  const sk = { glass: 0x9db3c7, wall: 0x8e9aa3, mull: 0xc8cfd4, spand: .4, pitch: 1.5, mullW: .1, mullD: .45, recess: .1, lit: .35 };
+  buildFacadeBldg({ name: 'FJ', vols: [{ poly: P, y0: 0, y1: 108.8, parapet: 4.2, parapetCol: 0xc8cfd4, floors: fl.map((h, i) => ({ h, kind: i < 2 ? 'shop' : 'glass' })), skin: sk, seed: 61 }] });
+  // 둥근 모서리: 층마다 1.8m 내민 발코니 슬래브 + 유리 난간 + 흰 세로 핀(전 높이)
+  const cx = arc.reduce((s, p) => s + p[0], 0) / arc.length, cz = arc.reduce((s, p) => s + p[1], 0) / arc.length;
+  const ctr = (() => { const a = arc[0], b = arc[arc.length - 1], m = arc[Math.floor(arc.length / 2)]; const ax = (a[0] + b[0]) / 2, az = (a[1] + b[1]) / 2; return [ax - (m[0] - ax) * 1.6, az - (m[1] - az) * 1.6]; })();
+  const outP = arc.map(p => { const dx = p[0] - ctr[0], dz = p[1] - ctr[1], l = Math.hypot(dx, dz); return [p[0] + dx / l * 1.8, p[1] + dz / l * 1.8]; });
+  const slabM = new THREE.MeshStandardMaterial({ color: 0xd9dcdf, roughness: .6 }), finM = new THREE.MeshStandardMaterial({ color: 0xf0f1f2, roughness: .45 }), railM = new THREE.MeshStandardMaterial({ color: 0xbfd0dc, roughness: .05, metalness: .3, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false });
+  const ring = arc.concat(outP.slice().reverse()); const shp = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
+  let y = 12; for (let i = 2; i < 24; i++) { const g = new THREE.ExtrudeGeometry(shp, { depth: .3, bevelEnabled: false }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, slabM); m.position.y = groundY + y; m.castShadow = true; scene.add(m);
+    const rp = []; for (let k = 0; k < outP.length - 1; k++) { const a = outP[k], b = outP[k + 1]; rp.push(a[0], groundY + y + .3, a[1], b[0], groundY + y + .3, b[1], b[0], groundY + y + 1.4, b[1], a[0], groundY + y + .3, a[1], b[0], groundY + y + 1.4, b[1], a[0], groundY + y + 1.4, a[1]); }
+    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.computeVertexNormals(); scene.add(new THREE.Mesh(rg, railM)); y += 4.4; }
+  for (let k = 0; k < outP.length; k++) { const p = outP[k], dx = p[0] - ctr[0], dz = p[1] - ctr[1], l = Math.hypot(dx, dz); for (const off of [0, .5]) { if (off && k === outP.length - 1) continue;
+      const q = off ? [(p[0] + outP[k + 1][0]) / 2, (p[1] + outP[k + 1][1]) / 2] : p; const f = new THREE.Mesh(new THREE.BoxGeometry(.12, 109 - 12, .7), finM); f.position.set(q[0] + dx / l * .2, groundY + 12 + 48.5, q[1] + dz / l * .2); f.rotation.y = Math.atan2(dx, dz); f.castShadow = true; scene.add(f); } }
+}
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
 const SF_KIND = ty => /convenience|supermarket|chemist|pharmacy|variety|cosmetics|alcohol|deli|kiosk/.test(ty) ? 0
   : /pub|bar|karaoke|nightclub/.test(ty) ? 2 : /cafe|bakery|pastry|confectionery|ice_cream/.test(ty) ? 3
@@ -2720,6 +2820,8 @@ function buildFacadeBldg(spec) {
         for (let k = 0; k <= n; k++) { const s = k * w; const s0 = Math.max(0, s - mw), s1 = Math.min(L, s + mw);
           quad(B.mull, at(s0, gBot, md), at(s1, gBot, md), at(s1, gTop, md), at(s0, gTop, md));
           quad(B.mull, at(s0, gBot, -d), at(s0, gBot, md), at(s0, gTop, md), at(s0, gTop, -d)); quad(B.mull, at(s1, gBot, md), at(s1, gBot, -d), at(s1, gTop, -d), at(s1, gTop, md)); }
+        if (sk.sub) for (let k = 0; k < n; k++) for (let j = 1; j <= sk.sub; j++) { const s = k * w + w * j / (sk.sub + 1), hw = .035, dd = Math.min(md, .08); // 칸 안의 가는 세로 창살
+          quad(B.mull, at(s - hw, gBot, dd), at(s + hw, gBot, dd), at(s + hw, gTop, dd), at(s - hw, gTop, dd)); }
       }
     }
     const mk = (arr, m) => { if (!arr.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
