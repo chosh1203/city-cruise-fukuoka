@@ -3817,7 +3817,7 @@ function buildTenjinDaimaru() {
       g.fillStyle = terra; g.fillRect(0, 0, w, h); grain(g, w, h, 13); joints(g, w, h, 64, 96); g.fillStyle = '#3a2219'; g.fillRect(wx, wy, ww, wh); g.fillStyle = '#56636d'; g.fillRect(wx + 5, wy + 5, ww - 10, wh - 10); });
     // 띠 바로 아래 작은 정사각창 한 줄(27.4~30m, 서면 사진 2)
     const squares = nmat('dmSq', 128, 132, (g, w, h, em) => { const s = 54; if (em) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffe8c2'; g.fillRect(w / 2 - s / 2 + 5, 30, s - 10, s - 10); return; } g.fillStyle = terra; g.fillRect(0, 0, w, h); grain(g, w, h, 14); joints(g, w, h, 64, 132); g.fillStyle = '#2b2422'; g.fillRect(w / 2 - s / 2, 25, s, s); g.fillStyle = '#4d5a63'; g.fillRect(w / 2 - s / 2 + 5, 30, s - 10, s - 10); });
-    // 남면 넓은 가로창 기둥(계단·엘리베이터 홀): 2.6×1.4m, 4.9m마다 — 별도 판
+    // 남면 넓은 가로창 기둥(계단·엘리베이터 홀): 3.4×1.8m, 4.9m마다 — 별도 판
     const shopM = shop('dmShop2', '#3b2a22');
     // ── 면별 벽
     wall(O, hsg, 0, 5.2, shopM, 6, 5.2);
@@ -3841,7 +3841,7 @@ function buildTenjinDaimaru() {
     // ── 남면 가로창 기둥: 모서리(PH7)에서 35% 지점, 7.6~28m에 4.9m마다
     { const [x1, z1] = PH[7], [x2, z2] = PH[6], l = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / l, uz = (z2 - z1) / l, nx = -uz * hsg, nz = ux * hsg, c = .35 * l;
       const wm = night(new THREE.MeshStandardMaterial({ map: T('dmWide', 128, 64, (g, w, h) => { g.fillStyle = '#3a2219'; g.fillRect(0, 0, w, h); g.fillStyle = '#5d6d78'; g.fillRect(5, 5, w - 10, h - 10); g.fillStyle = '#3a2219'; for (const x of [w / 3, 2 * w / 3]) g.fillRect(x - 2, 5, 4, h - 10); }), roughness: .35, metalness: .2, emissive: 0xffe6c0, emissiveIntensity: 0 }));
-      const wg = new THREE.PlaneGeometry(2.6, 1.4); for (let y = 7.6; y < 28; y += 4.9) { const m = new THREE.Mesh(wg, wm); m.position.set(x1 + ux * c + nx * .06, G + y, z1 + uz * c + nz * .06); m.rotation.y = Math.atan2(nx, nz); grp.add(m); } }
+      const wg = new THREE.PlaneGeometry(3.4, 1.8); for (let y = 7.8; y < 28; y += 4.9) { const m = new THREE.Mesh(wg, wm); m.position.set(x1 + ux * c + nx * .06, G + y, z1 + uz * c + nz * .06); m.rotation.y = Math.atan2(nx, nz); grp.add(m); } }
     // ── 짙은 회색 금속 계단탑(사진: #55585c 계열, 가로 줄눈, 작은 창 2열 엇갈림) — 본체보다 3.4m 높고 안테나
     const grey = nmat('dmGrey2', 128, 256, (g, w, h, em) => { const R = rng(21); const win = [[w * .22, h * .18], [w * .64, h * .62]];
       if (em) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (const [x, y] of win) if (R() < .5) { g.fillStyle = '#ffe9c4'; g.fillRect(x + 3, y + 3, 18, 26); } return; }
