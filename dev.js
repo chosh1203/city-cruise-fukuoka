@@ -3396,7 +3396,7 @@ function cutRoadPassages(o) {
       if (cy - tg.gy < lift && inC(cx, cz)) return; // 통로 안 → 제거
       newIdx.push(ia2, ib2, ic2); };
     rec(vtx(ia), vtx(ib), vtx(ic), ia, ib, ic, 0); }
-  if (add[0].length) { attrs.forEach(([name, at], j) => { const n0 = at.count, k0 = at.itemSize, arr = new Float32Array(n0 * k0 + add[j].length); for (let i = 0; i < n0; i++) for (let k = 0; k < k0; k++) arr[i * k0 + k] = at[GET[k]](i); arr.set(add[j], n0 * k0); g.setAttribute(name, new THREE.BufferAttribute(arr, k0, false)); }); }
+  if (add[0].length) { attrs.forEach(([name, at], j) => { const n0 = at.count, k0 = at.itemSize, arr = name === '_batchid' ? new Uint32Array(n0 * k0 + add[j].length) : new Float32Array(n0 * k0 + add[j].length); /* _batchid를 Float32로 올리면 외벽 셰이더에서 메시 전체가 안 그려짐(실측) → 정수 배열 유지 */ for (let i = 0; i < n0; i++) for (let k = 0; k < k0; k++) arr[i * k0 + k] = at[GET[k]](i); arr.set(add[j], n0 * k0); const fin = name === '_batchid' && arr.every(v => v < 65536) ? new Uint16Array(arr) : arr; g.setAttribute(name, new THREE.BufferAttribute(fin, k0, false)); }); }
   const all = keepTri.concat(newIdx); g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
   // 통로 천장 + 좌우 벽(건물 바닥 안쪽만)
   const pos = []; const q = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
