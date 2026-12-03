@@ -3965,7 +3965,7 @@ function buildTenjinDaimaru() {
     // 탑 꼭대기 흰 ELGALA 글자(남면 서쪽 끝 맨 위, 스트리트뷰 2024.12)
     { const a = TW[12], b = TW[0], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, nx = -uz * ps, nz = ux * ps, lx = nz, lz = -nx, cx = a[0] + ux * 7 + nx * .12, cz = a[1] + uz * 7 + nz * .12;
       [...'ELGALA'].forEach((ch, k) => { const m = ccChar3D(ch, 1.3, '#f4f2ec'); if (m) mountLogo(m, cx + lx * (k - 2.5) * 1.0, G + TH - 1.3, cz + lz * (k - 2.5) * 1.0, nx, nz, grp); }); }
-    // ── 흰 원통형 탑(북동, 0~64m, 스트리트뷰 2024.11 ×3): 동쪽에서 북쪽으로 둥글게 감기는 D자 평면, 가는 가로 줄눈 판넬, 곡면 남쪽 1/3 지점에 작은 정사각창 세로 한 줄,
+    // ── 흰 원통형 탑(북동, 0~64m, 스트리트뷰 2024.11 ×3): 동쪽에서 북쪽으로 둥글게 감기는 D자 평면, 가는 가로 줄눈 판넬, 곡면 남쪽 끝에서 약 1/5 지점에 작은 정사각창 세로 한 줄,
     //    북동쪽 위(약 50·54m)에 비스듬한 삼각 차양 2개. 평면: 남서 (394.4,-296.3)·남동 (383.8,-290.9)·북동 (389.7,-271.1)·북서 (404.1,-278.4) — PLATEAU 64m 지붕 꼭짓점
     { const SW = WTsw, SE = [383.8, -290.9], NW = WTnw, C1 = [387.08, -274.63], C2 = [396.86, -273.05], N = 28, cur = [];
       for (let i = 0; i <= N; i++) { const t = i / N, q = 1 - t; cur.push([q * q * q * SE[0] + 3 * q * q * t * C1[0] + 3 * q * t * t * C2[0] + t * t * t * NW[0], q * q * q * SE[1] + 3 * q * q * t * C1[1] + 3 * q * t * t * C2[1] + t * t * t * NW[1]]); }
@@ -3973,7 +3973,7 @@ function buildTenjinDaimaru() {
       const wtM = mat(T('eg2Cyl', 256, 256, (g, w, h) => { const R = rng(71); g.fillStyle = '#e9e7e1'; g.fillRect(0, 0, w, h); for (let i = 0; i < 200; i++) { g.fillStyle = `rgba(${R() < .5 ? '0,0,0' : '255,255,255'},.03)`; g.fillRect(R() * w, R() * h, 6 + R() * 16, 2 + R() * 4); } g.fillStyle = 'rgba(80,80,80,.2)'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 1); g.fillStyle = 'rgba(80,80,80,.16)'; for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 1, h); }), .55);
       wall(WT.concat([WT[0]]), wsg, 0, 64, wtM, 1.6, 1.6); kgFlat(grp, WT, mRoof, 64, 4); wall(WT.concat([WT[0]]), wsg, 63.6, 64.1, whiteM, 3, 1, .06); collide(WT, 0, 64);
       const at = t => { const k = Math.min(N - 1, Math.floor(t * N)), f = t * N - k, a = cur[k], b = cur[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / l, tz = (b[1] - a[1]) / l; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, tz * wsg, -tx * wsg]; };
-      const wins = []; { const [x, z, nx, nz] = at(.3); for (let y = 9.5; y < 62; y += 3.4) wins.push([x + nx * .03, G + y, z + nz * .03, Math.atan2(nx, nz)]); }
+      const wins = []; { const [x, z, nx, nz] = at(.12); for (let y = 9.5; y < 62; y += 3.4) wins.push([x + nx * .03, G + y, z + nz * .03, Math.atan2(nx, nz)]); }
       const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.15, 1.05), new THREE.MeshStandardMaterial({ color: 0x23282b, roughness: .3, metalness: .3 }), wins.length); wins.forEach(([x, y, z, r], k) => { Q.setFromAxisAngle(Yv, r); M4.compose(new THREE.Vector3(x, y, z), Q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, M4); }); grp.add(im);
       const finG = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(.6, 3.0)]), { depth: .22, bevelEnabled: false }).rotateX(Math.PI / 2);
       for (const y of [50.4, 53.8]) { const [x, z, nx, nz] = at(.74), f = new THREE.Mesh(finG, whiteM); f.position.set(x, G + y, z); f.rotation.order = 'YXZ'; f.rotation.y = Math.atan2(nx, nz); f.rotation.x = .32; f.castShadow = true; grp.add(f); } }
