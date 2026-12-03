@@ -520,7 +520,7 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   vec2 msz = SW[st];
   const float GF = 4.5;
   vec4 tc; vec3 tnm;
-  if (y < GF) {
+  if (false) { // 1층 가짜 상점(임의 쇼윈도·실내) 텍스처 제거 — 위층 외벽을 그대로 내림
     vec2 mc = vec2(u / 6.0, y / 4.5);
     float sr = h11(floor(mc.x) * 1.7 + vBid * 1.3); int k6 = int(floor(sr * 5.999)); float s = float(k6 < 3 ? k6 : k6 + 1);
     vec2 so = vec2(mod(s, 4.0) * .25, floor(s / 4.0) * .5);
@@ -1123,7 +1123,7 @@ async function buildWorld(waterRings) {
       const v = 8 + R() * (total - 16); if (!jNear(v)) { const [x, z, l] = at(v); const sgn = ri % 2 ? -1 : 1; const px = x + l[0] * (r.hw + .55) * sgn, pz = z + l[1] * (r.hw + .55) * sgn;
         if (!(lmAt(px, pz) & 1)) { vend.push({ x: px, z: pz, ry: Math.atan2(-l[0] * sgn, -l[1] * sgn), c: [0xd8262a, 0x1f5fb0, 0xf2f2f0, 0x2f8a3e][(R() * 4) | 0] }); addCollider(px, pz, .55); } } }
     // 전봇대 + 전선 (생활도로)
-    if (r.c >= 6 && r.s !== 'parking_aisle' && total > 25 && R() < .3) { // 도심(텐진·하카타)은 대부분 지중화 — 좁은 골목 일부만
+    if (false && r.c >= 6 && r.s !== 'parking_aisle' && total > 25 && R() < .3) { // 전봇대·전선 제거(사용자 요청: 실제 도심은 지중화)
       const sgn = ri % 2 ? 1 : -1; let prev = null;
       for (let v = 8 + R() * 8; v < total - 3; v += 36 + R() * 8) {
         if (js.some(([jv, jn]) => Math.abs(v - jv) < jR.get(jn) + .5)) { continue; }
@@ -2150,9 +2150,10 @@ async function buildShopSigns() {
     const inNeon = x > neonBox.x && x < neonBox.y && z > neonBox.z && z < neonBox.w;
     const fk = LOGO_SRC[label] && logos[label] ? label : null;
     const bim = !fk && qid && brandImg[qid];
+    if (!fk && !bim) continue; // 공식 로고가 확인된 실제 브랜드 매장만 간판 표시 — 상호를 임의 글자판으로 만든 가짜 간판 제거
     if (place(label, st, x, z, fk ? { fascia: fk, w: 7.2, h: 1.125, y: 3.62, maxD: isWay ? 35 : 22, ty, sfTy: ty } : bim ? { logoTex: logoCell(qid, bim), w: 3.6, h: .9, maxD: isWay ? 35 : 22, ty } : { vert: inNeon && /a:(pub|bar|karaoke)/.test(ty) && R() < .7, maxD: isWay ? 35 : 22, ty })) placed++;
   }
-  try { buildStorefronts(SF); } catch (e) { console.warn('storefronts', e); }
+  // buildStorefronts(SF); — 임의로 만든 가짜 상점 전면(쇼윈도·차양·노렌) 제거
   try { buildUnderpasses(); } catch (e) { console.warn('underpass', e); }
   // ONE FUKUOKA는 tenjin.glb 히어로 모델로 교체 (구 절차적 모델 buildOneFukuoka 미사용)
   try { buildHakataStation(); } catch (e) { console.warn('hakata', e); }
