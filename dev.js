@@ -3283,39 +3283,39 @@ function DGC_TREE_LIST() { const t = []; const edge = [[1040.3, -224.6], [1034.5
   return t; }
 // ------------------------------------------------------------ ミーナ天神 (天神4-3-8, 8F, 舊 ノース天神) — 사진: Commons 'Mina Tenjin the view from Tenjin Hashiguchi Intersection … 20240916', '20260910 Mina Tenjin'
 //  외곽: OSM 261667489 (남서 모서리 = 天神橋口 교차로 쪽 둥근 모서리, 반경은 사진에서 약 14m로 판독) / 높이: PLATEAU bldg_b9120b17 30.8m
-//  외관: 1·2층 녹색 프레임 유리 + 흰 허리판, 3층 이상 베이지 세로 골(플루팅) 패널, 맨 윗층 작은 정사각 창 띠, 모서리 가운데 아치형 세로 유리창, 서쪽 면 북단 원통형 유리 계단탑,
-//   'mina' 입구 간판, 서쪽 면 브랜드 판(사진에서 읽힌 UNIQLO·GU·LoFt·adidas·Seria만)
+//  외관: 1·2층 녹색 프레임 유리 + 흰 허리판, 3층 이상 베이지 세로 골(플루팅) 패널, 맨 윗층 작은 정사각 창 띠, 모서리 가운데 아치형 세로 유리창, 남쪽 면 동쪽 끝 원통형 유리 계단탑,
+//   渡辺通り 쪽 북쪽 날개는 한 단 낮음(높이는 사진 비례로 약 22m 추정), 'mina' 입구 간판, 남쪽 면 브랜드 판(사진에서 읽힌 UNIQLO·GU·LoFt·adidas·Seria만)
 function buildMina() {
   const G = groundY, grp = new THREE.Group(); grp.name = 'Mina'; scene.add(grp);
   const A = [765.3, 153.5], C = [752.6, 115.9], B = [721.4, 125.0], u1 = [-.3198, -.9475], u2 = [-.960, .280], t = 13.4;
   const S = [C[0] - u1[0] * t, C[1] - u1[1] * t], E = [C[0] + u2[0] * t, C[1] + u2[1] * t], arc = []; for (let k = 0; k <= 12; k++) { const s = k / 12, a = (1 - s) * (1 - s), b = 2 * s * (1 - s), c = s * s; arc.push([a * S[0] + b * C[0] + c * E[0], a * S[1] + b * C[1] + c * E[1]]); }
-  const P = [[734.1, 163.5], [753.8, 221.8], [779.7, 211.9], [784.4, 210.5], A, ...arc, B];
-  const H = 30.8, base = 10.0;
-  buildFacadeBldg({ name: 'Mina', vols: [{ poly: P, y0: 0, y1: base, parapet: 0, floors: [{ h: 5.2, kind: 'shop' }, { h: 4.8 }], skin: { glass: 0xa9bec0, wall: 0xeceae3, mull: 0x2a9466, spand: .55, head: .7, pitch: 3.4, mullW: .28, mullD: .14, recess: .2, lit: .85, glow: 0xffefd6, minLen: 1.0, hbar: true }, seed: 171 }] });
+  const J = [731.2, 155.0]; // 높은 남쪽동 / 낮은 북쪽동(渡辺通り 쪽 날개) 경계 — 사진에서 모서리 북쪽으로 약 25m 지나 한 단 낮아짐
+  const PS = [A, ...arc, B, J], PN = [J, [734.1, 163.5], [753.8, 221.8], [779.7, 211.9], [784.4, 210.5], A];
+  const base = 10.0;
   const rib = new THREE.MeshStandardMaterial({ map: kgTex('mnRib', (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#b9ad94'); gr.addColorStop(.25, '#ddd2bb'); gr.addColorStop(.55, '#e6dcc6'); gr.addColorStop(.8, '#cfc3aa'); gr.addColorStop(1, '#b4a88f'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(80,70,55,.25)'; g.fillRect(0, h - 3, w, 3); }, 64, 64), roughness: .8, side: THREE.DoubleSide });
   const winBand = new THREE.MeshStandardMaterial({ map: kgTex('mnWin', (g, w, h) => { g.fillStyle = '#ddd2bb'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b3236'; g.fillRect(w * .18, h * .18, w * .64, h * .64); }, 64, 64), roughness: .7, side: THREE.DoubleSide });
-  cceWallBand(grp, P, base, H - 2.2, rib, .62, 3.0);       // 세로 골 패널(0.62m 피치)
-  cceWallBand(grp, P, H - 2.2, H - .6, winBand, 1.55, 1.6); // 윗층 작은 창 띠
-  cceWallBand(grp, kgOffsetPoly(P, .25), H - .6, H + .6, new THREE.MeshStandardMaterial({ color: 0xd8cdb5, roughness: .8, side: THREE.DoubleSide }), 4, 4); // 코니스
-  { const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); const r = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x8f9091, roughness: .9, side: THREE.DoubleSide })); r.position.y = G + H + .6; grp.add(r); }
-  { const sh = new THREE.Shape(kgOffsetPoly(P, .6).map(([x, z]) => new THREE.Vector2(x, -z))); sh.holes.push(new THREE.Path(P.map(([x, z]) => new THREE.Vector2(x, -z)))); const g = new THREE.ExtrudeGeometry(sh, { depth: .45, bevelEnabled: false }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x2a9466, roughness: .5 })); m.position.y = G + base - .1; grp.add(m); } // 2층 위 녹색 띠
-  // 모서리 가운데 아치형 세로 유리창(12~27m)
-  { const m = arc[6], m2 = arc[7], tx = m2[0] - m[0], tz = m2[1] - m[1], L = Math.hypot(tx, tz), nx = tz / L * fkPolyOrient(P), nz = -tx / L * fkPolyOrient(P); const ry = Math.atan2(nx, nz);
+  const corn = new THREE.MeshStandardMaterial({ color: 0xd8cdb5, roughness: .8, side: THREE.DoubleSide }), roofM = new THREE.MeshStandardMaterial({ color: 0x8f9091, roughness: .9, side: THREE.DoubleSide }), green = new THREE.MeshStandardMaterial({ color: 0x2a9466, roughness: .5 });
+  for (const [P, H, nm] of [[PS, 30.8, 'S'], [PN, 22.4, 'N']]) {
+    buildFacadeBldg({ name: 'Mina' + nm, vols: [{ poly: P, y0: 0, y1: base, parapet: 0, floors: [{ h: 5.2, kind: 'shop' }, { h: 4.8 }], skin: { glass: 0xa9bec0, wall: 0xeceae3, mull: 0x2a9466, spand: .55, head: .7, pitch: 3.4, mullW: .28, mullD: .14, recess: .2, lit: .85, glow: 0xffefd6, minLen: 1.0, hbar: true }, seed: nm === 'S' ? 171 : 172 }] });
+    cceWallBand(grp, P, base, H - 2.2, rib, .62, 3.0); cceWallBand(grp, P, H - 2.2, H - .6, winBand, 1.55, 1.6); cceWallBand(grp, kgOffsetPoly(P, .25), H - .6, H + .6, corn, 4, 4);
+    { const sh = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); const r = new THREE.Mesh(g, roofM); r.position.y = G + H + .6; grp.add(r); }
+    { const sh = new THREE.Shape(kgOffsetPoly(P, .6).map(([x, z]) => new THREE.Vector2(x, -z))); sh.holes.push(new THREE.Path(P.map(([x, z]) => new THREE.Vector2(x, -z)))); const g = new THREE.ExtrudeGeometry(sh, { depth: .45, bevelEnabled: false }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, green); m.position.y = G + base - .1; grp.add(m); } }
+  // 모서리 가운데 아치형 세로 유리창(12~27m) + 'mina' 입구 간판
+  { const m = arc[6], m2 = arc[7], tx = m2[0] - m[0], tz = m2[1] - m[1], L = Math.hypot(tx, tz), nx = tz / L * fkPolyOrient(PS), nz = -tx / L * fkPolyOrient(PS); const ry = Math.atan2(nx, nz);
     const gm = new THREE.MeshStandardMaterial({ color: 0x5f7a86, roughness: .1, metalness: .6, emissive: 0xffe9c8, emissiveIntensity: 0 }); (world.heroNight = world.heroNight || []).push(gm);
     const sh = new THREE.Shape(); sh.moveTo(-2.3, 0); sh.lineTo(2.3, 0); sh.lineTo(2.3, 13); sh.absarc(0, 13, 2.3, 0, Math.PI, false); sh.lineTo(-2.3, 0);
-    const g = new THREE.ShapeGeometry(sh, 16); const w = new THREE.Mesh(g, gm); w.position.set(m[0] + nx * .08, G + 12.5, m[1] + nz * .08); w.rotation.y = ry; grp.add(w);
+    const w = new THREE.Mesh(new THREE.ShapeGeometry(sh, 16), gm); w.position.set(m[0] + nx * .08, G + 12.5, m[1] + nz * .08); w.rotation.y = ry; grp.add(w);
     const fr = new THREE.MeshStandardMaterial({ color: 0x3b4246, metalness: .5 }); for (const dx of [-1.15, 0, 1.15]) { const b = new THREE.Mesh(new THREE.BoxGeometry(.1, 14.5, .12), fr); b.position.set(m[0] + nx * .12 + Math.cos(ry) * dx, G + 12.5 + 7.25, m[1] + nz * .12 - Math.sin(ry) * dx); b.rotation.y = ry; grp.add(b); }
     for (let y = 1.5; y < 15; y += 1.5) { const b = new THREE.Mesh(new THREE.BoxGeometry(4.6, .08, .12), fr); b.position.set(m[0] + nx * .12, G + 12.5 + y, m[1] + nz * .12); b.rotation.y = ry; grp.add(b); }
-    // 'mina' 입구 간판(모서리 1층 위)
     const bd = new THREE.Mesh(new THREE.BoxGeometry(7, 1.6, .25), new THREE.MeshStandardMaterial({ color: 0xd8cdb5, roughness: .7 })); bd.position.set(m[0] + nx * .5, G + 7.2, m[1] + nz * .5); bd.rotation.y = ry; grp.add(bd);
     ntText('mina', '#4a4038', .8, m[0] + nx * .65, 7.2, m[1] + nz * .65, nx, nz, { font: '"Helvetica Neue",Arial,sans-serif', w: 500, d: .05 }); }
-  // 원통형 유리 계단탑(서쪽 면 북단)
-  { const x = 765.3 + .9475 * 1.8, z = 153.5 - .3198 * 1.8, gm = new THREE.MeshStandardMaterial({ color: 0x3e5560, roughness: .1, metalness: .7, emissive: 0xffe9c8, emissiveIntensity: 0 }); (world.heroNight = world.heroNight || []).push(gm);
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, H + 3, 24), gm); c.position.set(x, G + (H + 3) / 2, z); c.castShadow = true; grp.add(c);
-    for (let y = 2; y < H + 3; y += 3.2) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.32, .06, 4, 28), new THREE.MeshStandardMaterial({ color: 0x8a9298, metalness: .6 })); r.rotation.x = Math.PI / 2; r.position.set(x, G + y, z); grp.add(r); } addCollider(x, z, 2.5); }
-  // 서쪽 면 브랜드 판(사진 판독분만): 아래→위 2줄
-  { const nx = .9475, nz = -.3198, ry = Math.atan2(nx, nz); const at = s => [S[0] - u1[0] * s + nx * .3, S[1] - u1[1] * s + nz * .3];
-    const brands = [['UNIQLO', '#e60012', '#ffffff', 4, 23.5], ['GU', '#1b3c86', '#ffffff', 8.5, 23.5], ['LoFt', '#f3c623', '#1a1a1a', 13, 23.5], ['adidas', '#1d2b5e', '#ffffff', 4, 18.2], ['Seria', '#203f8f', '#ffffff', 8.5, 18.2]];
+  // 원통형 유리 계단탑: 높은 동 남쪽 면 동쪽 끝
+  { const x = 721.4 - .28 * 1.4 + .96 * .3, z = 125.0 - .96 * 1.4 - .28 * .3, H = 33.5, gm = new THREE.MeshStandardMaterial({ color: 0x3e5560, roughness: .1, metalness: .7, emissive: 0xffe9c8, emissiveIntensity: 0 }); (world.heroNight = world.heroNight || []).push(gm);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, H, 24), gm); c.position.set(x, G + H / 2, z); c.castShadow = true; grp.add(c);
+    for (let y = 2; y < H; y += 3.2) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.32, .06, 4, 28), new THREE.MeshStandardMaterial({ color: 0x8a9298, metalness: .6 })); r.rotation.x = Math.PI / 2; r.position.set(x, G + y, z); grp.add(r); } addCollider(x, z, 2.5); }
+  // 남쪽 면 브랜드 판(사진 판독분만, 모서리 쪽부터): 위줄 UNIQLO·GU·LoFt / 아래줄 adidas·Seria
+  { const nx = -.280, nz = -.960, ry = Math.atan2(nx, nz); const at = s => [E[0] + u2[0] * s + nx * .3, E[1] + u2[1] * s + nz * .3];
+    const brands = [['UNIQLO', '#e60012', '#ffffff', 3, 23.5], ['GU', '#1b3c86', '#ffffff', 7.4, 23.5], ['LoFt', '#f3c623', '#1a1a1a', 11.8, 23.5], ['adidas', '#1d2b5e', '#ffffff', 3, 18.2], ['Seria', '#203f8f', '#ffffff', 7.4, 18.2]];
     for (const [txt, bg, fg, s, y] of brands) { const p = at(s); const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.2, .2), new THREE.MeshStandardMaterial({ color: new THREE.Color(bg), roughness: .5, emissive: new THREE.Color(bg), emissiveIntensity: .15 })); b.position.set(p[0], G + y, p[1]); b.rotation.y = ry; grp.add(b);
       ntText(txt, fg, txt.length > 4 ? .52 : .8, p[0] + nx * .12, y, p[1] + nz * .12, nx, nz, { d: .03, w: 800 }); } }
 }
