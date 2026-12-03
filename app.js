@@ -3955,7 +3955,9 @@ function buildTenjinDaimaru() {
     const YP = 27 + 3.2 * 4; // 39.8m: 분홍 창 격자(층고 3.2m)가 탑과 끊김 없이 이어지도록 4개 층 단위로 맞춤(PLATEAU 39m)
     wall([PK[0], PK[1], PK[2], PK[3], PK[4], PK[5], PK[6], PK[7]], ps, 27, YP, pink, 2.5, 3.2); wall([PK[7], PK[8], PK[9], PK[10]], ps, 27, YP, whiteW, 4, 4); wall([PK[10], PK[11], PK[0]], ps, 27, YP, pink, 2.5, 3.2);
     kgFlat(grp, PK, mRoof, YP - .1, 6); collide(PK, 27, YP - 27);
-    const st = fkPolyOrient(TW); wall(TW.concat([TW[0]]), st, YP, 60, pink, 2.5, 3.2); wall(TW.concat([TW[0]]), st, 59.55, 60.0, whiteM, 3, 1, .06); kgFlat(grp, TW, mRoof, 60, 6); collide(TW, YP, 60 - YP);
+    TW[7] = P(53.86, 0); TW[8] = P(8.76, 0); // 탑 남면을 기단·분홍 몸체 남면(b=0)과 같은 면으로(원래 0~0.35m 안쪽) → 39.8m 이음새 틈 없음
+    const st = fkPolyOrient(TW); wall(TW.slice(8).concat(TW.slice(0, 8)), st, YP, 60, pink, 2.5, 3.2); wall([TW[8], TW[7]], ps, YP, 60, pink, 2.5, 3.2); // 남면은 분홍 몸체와 같은 시작점·방향 → 창 격자 그대로 이어짐
+    wall(TW.concat([TW[0]]), st, 59.55, 60.0, whiteM, 3, 1, .06); kgFlat(grp, TW, mRoof, 60, 6); collide(TW, YP, 60 - YP);
     const sm = fkPolyOrient(MR); wall(MR.concat([MR[0]]), sm, 60, 64, whiteM, 3, 4); kgFlat(grp, MR, mRoof, 64, 4);
     // 탑 꼭대기 흰 ELGALA 글자(남면 서쪽 끝, 스트리트뷰)
     { const a = TW[7], b = TW[8], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, nx = uz * st, nz = -ux * st;
