@@ -3765,7 +3765,9 @@ function buildCanalBizHotel() {
       { const eq = r.getObjectByName('south_eq0'), polys = [POD, WH, BC].map(P => kgOffsetPoly(P, 1.0)), inP = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
         if (eq) { eq.updateMatrixWorld(true); eq.traverse(m => { if (!m.isMesh || !m.geometry) return; const g = m.geometry, p = g.attributes.position, idx = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i), keep = [], v = new THREE.Vector3(), c = new THREE.Vector3();
           for (let t = 0; t < idx.length; t += 3) { c.set(0, 0, 0); for (let k = 0; k < 3; k++) c.add(v.fromBufferAttribute(p, idx[t + k])); c.multiplyScalar(1 / 3).applyMatrix4(m.matrixWorld); if (polys.some(P => inP(P, c.x, c.z))) continue; keep.push(idx[t], idx[t + 1], idx[t + 2]); }
-          g.setIndex(keep); }); } } }; t(); }
+          g.setIndex(keep);
+          // 博多ウオーク 지붕(26m→저층부 높이로 낮춤) 위에 있던 설비는 같이 내림
+          const inv = m.matrixWorld.clone().invert(), dy = 26 - (YP - .3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); if (v.y >= 25.5 && v.y <= 30.5 && v.x > -460 && v.x < -374 && v.z > -278 && v.z < -104) { v.y -= dy; v.applyMatrix4(inv); p.setXYZ(i, v.x, v.y, v.z); } } p.needsUpdate = true; g.computeBoundingSphere(); }); } } }; t(); }
 }
 function buildMina() {
   const G = groundY, grp = new THREE.Group(); grp.name = 'Mina'; scene.add(grp);
