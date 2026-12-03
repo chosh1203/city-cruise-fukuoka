@@ -3845,11 +3845,11 @@ function buildTenjinDaimaru() {
     // ── 남동 계단탑(스트리트뷰 2024.8·2025.1): 밝은 회색 금속 패널(세로 줄눈 1.2m), 층마다 작은 창 2개가 한 쌍으로 면 가운데 한 줄, 본체보다 3.4m 높고 안테나
     //    본관 경계면(PH6→B)은 그대로 두고 바깥 면만 0.5m 내밀어 닫힌 입체로 만듦 → 모서리 틈 없음
     const GTP = 70.0, GTo = kgOffsetPoly(GT, [.5, .5, .5, .5, 0, .5]), gsg = fkPolyOrient(GTo);
-    const greyM = mat(T('dmGrey3', 256, 256, (g, w, h) => { const R = rng(31); g.fillStyle = '#9fa09d'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 4) { g.fillStyle = `rgba(${R() < .5 ? '0,0,0' : '255,255,255'},${(R() * .035).toFixed(3)})`; g.fillRect(x, 0, 4, h); }
+    const greyM = mat(T('dmGrey4', 256, 256, (g, w, h) => { const R = rng(31); g.fillStyle = '#8b8c89'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 4) { g.fillStyle = `rgba(${R() < .5 ? '0,0,0' : '255,255,255'},${(R() * .035).toFixed(3)})`; g.fillRect(x, 0, 4, h); }
       g.fillStyle = 'rgba(40,40,40,.32)'; for (let x = 0; x < w; x += 85) g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(255,255,255,.18)'; for (let x = 2; x < w; x += 85) g.fillRect(x, 0, 1, h); g.fillStyle = 'rgba(40,40,40,.12)'; g.fillRect(0, 0, w, 1); }), .55, .25);
     wall(GTo.concat([GTo[0]]), gsg, 0, GTP, greyM, 3.6, 3.6); kgFlat(grp, GTo, new THREE.MeshStandardMaterial({ color: 0x8c8d8b, roughness: .8 }), GTP, 4);
     wall(GTo.concat([GTo[0]]), gsg, GTP, GTP + .45, new THREE.MeshStandardMaterial({ color: 0xb9bab7, roughness: .5, metalness: .3 }), 3, 1, .06); // 꼭대기 두겁
-    { const winTex = T('dmGtWin', 64, 96, (g, w, h) => { g.fillStyle = '#5d605f'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9cbc8'; g.fillRect(3, 3, w - 6, h - 6); const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#7a8c96'); gr.addColorStop(.5, '#3c4a52'); gr.addColorStop(1, '#2b353b'); g.fillStyle = gr; g.fillRect(8, 8, w - 16, h - 16); g.fillStyle = '#c9cbc8'; g.fillRect(8, h * .58, w - 16, 3); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(8, 8, w - 16, 5); });
+    { const winTex = T('dmGtWin2', 64, 96, (g, w, h) => { g.fillStyle = '#4a4d4f'; g.fillRect(0, 0, w, h); g.fillStyle = '#6e7173'; g.fillRect(2, 2, w - 4, h - 4); const gr = g.createLinearGradient(0, 0, w * .7, h); gr.addColorStop(0, '#5f707a'); gr.addColorStop(.45, '#2a343a'); gr.addColorStop(1, '#1c2327'); g.fillStyle = gr; g.fillRect(5, 5, w - 10, h - 10); g.fillStyle = '#6e7173'; g.fillRect(5, h * .6, w - 10, 3); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(5, 5, w - 10, 6); g.fillRect(5, 5, 5, h - 10); });
       const mOff = new THREE.MeshStandardMaterial({ map: winTex, roughness: .25, metalness: .3 }), mOn = night(new THREE.MeshStandardMaterial({ map: winTex, roughness: .25, metalness: .3, emissive: 0xffe4b8, emissiveIntensity: 0 }));
       const on = [], off = [], sills = [], R = rng(77);
       for (const fi of [0, 3, 5]) { const [x1, z1] = GTo[fi], [x2, z2] = GTo[(fi + 1) % GTo.length], l = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / l, uz = (z2 - z1) / l, nx = uz * gsg, nz = -ux * gsg, cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
@@ -3882,7 +3882,7 @@ function buildTenjinDaimaru() {
   const E2 = [[383.2, -311.0], [436.2, -338.3], [439.0, -334.6], [455.8, -312.1], [436.5, -300.3], [438.8, -295.9], [410.1, -281.5], [389.6, -271.2], [384.1, -290.7], [391.6, -294.7], [384.1, -308.6]];
   const E1 = [[489.8, -268.5], [488.1, -267.3], [490.4, -263.8], [491.8, -264.2], [495.9, -250.1], [481.4, -245.5], [480.2, -249.8], [476.0, -246.9], [441.1, -290.9], [438.8, -295.9], [436.5, -300.3], [455.8, -312.1]];
   const TW = [[403, -288], [439, -301], [446, -306], [441, -316], [436, -327], [440, -329], [436, -335], [431, -336], [391, -315], [399, -299], [401, -296], [401, -292]]; // PLATEAU 60m 지붕 외곽
-  const MR = [[425, -321], [440, -329], [436, -335], [431, -336], [422, -328]], WG = [[392, -295], [404, -278], [400.6, -276.2], [388.7, -293.2]];
+  const MR = [[425, -321], [440, -329], [436, -335], [431, -336], [422, -328]];
   { const s2 = fkPolyOrient(E2), C = E2[0], uL = Math.hypot(E2[1][0] - C[0], E2[1][1] - C[1]), u = [(E2[1][0] - C[0]) / uL, (E2[1][1] - C[1]) / uL], v = [-u[1], u[0]];
     const P = (a, b) => [C[0] + a * u[0] + b * v[0], C[1] + a * u[1] + b * v[1]], ns = [-v[0], -v[1]], ne = [-u[0], -u[1]]; // 남면·동면 바깥 법선
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Yv = new THREE.Vector3(0, 1, 0);
@@ -3938,7 +3938,7 @@ function buildTenjinDaimaru() {
     plane(14, 5.4, gf, P(7, 0), 2.7, ns, .05); plane(16, 5.4, gf, P(0, 8), 2.7, ne, .05); // 필로티 안쪽 유리 상점면
     for (const [a, y] of [[6, 12.5], [6, 17.5]]) plane(1.3, 1.3, sqM, P(a, -2), y, ns); plane(1.3, 1.3, sqM, P(-2, 13), 16, ne); plane(2.2, 1.6, new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: .6 }), P(10, -2), 15, ns);
     // ELGALA 브론즈 글자(동면, 필로티 위 7m) — 바깥에서 왼→오(+v 방향)로 읽힘
-    [...'ELGALA'].forEach((ch, k) => { const m = ccChar3D(ch, 1.5, '#8a6a3c'); const p = P(-2, 4.4 + k * 1.05); if (m) mountLogo(m, p[0] + ne[0] * .1, G + 7.2, p[1] + ne[1] * .1, ne[0], ne[1], grp); });
+    [...'ELGALA'].forEach((ch, k) => { const m = ccChar3D(ch, 1.5, '#8a6a3c'); const p = P(-2, 3.6 + k * 1.05); if (m) mountLogo(m, p[0] + ne[0] * .1, G + 7.2, p[1] + ne[1] * .1, ne[0], ne[1], grp); });
     // 파란 유리 상자(21.4~30.2m): 모서리를 감싸며 덩어리 면보다 0.8m 더 나옴 — 위·아래 흰 판 + 유리 + 흰 멀리언 격자
     { const GB = [P(-2.8, -2.8), P(14, -2.8), P(14, 10), P(-2.8, 10)], gs = fkPolyOrient(GB);
       slab(GB, 21.4, 22.2, whiteM); slab(GB, 29.2, 30.2, whiteM);
@@ -3950,8 +3950,8 @@ function buildTenjinDaimaru() {
       const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: .4 }), mul.length);
       mul.forEach(([x, y, z, a, sx, sy, sz], k) => { Q.setFromAxisAngle(Yv, a); M4.compose(new THREE.Vector3(x, G + y, z), Q, new THREE.Vector3(sx, sy, sz)); im.setMatrixAt(k, M4); }); im.castShadow = true; grp.add(im); }
 
-    // ── 분홍 몸체 27~39m(모서리 덩어리 자리 제외) + 탑 39~60m + 흰 기계실 64m
-    const PK = [P(14, 0), E2[1], E2[2], E2[3], E2[4], E2[5], E2[6], E2[7], E2[8], E2[9], P(0, 16), P(14, 16)], ps = fkPolyOrient(PK);
+    // ── 분홍 몸체 27~39m(탑 동쪽 면 a=8.76 바깥의 모서리 덩어리 자리만 제외 — 탑이 덩어리 위로 떠 보이지 않게) + 탑 39~60m + 흰 기계실 64m
+    const PK = [P(8.76, 0), E2[1], E2[2], E2[3], E2[4], E2[5], E2[6], E2[7], E2[8], E2[9], P(0, 16), P(8.76, 16)], ps = fkPolyOrient(PK);
     wall([PK[0], PK[1], PK[2], PK[3], PK[4], PK[5], PK[6], PK[7]], ps, 27, 39, pink, 2.5, 3.2); wall([PK[7], PK[8], PK[9], PK[10]], ps, 27, 39, whiteW, 4, 4); wall([PK[10], PK[11], PK[0]], ps, 27, 39, pink, 2.5, 3.2);
     kgFlat(grp, PK, mRoof, 39, 6); collide(PK, 27, 12);
     const st = fkPolyOrient(TW); wall(TW.concat([TW[0]]), st, 39, 60, pink, 2.5, 3.2); wall(TW.concat([TW[0]]), st, 59.55, 60.0, whiteM, 3, 1, .06); kgFlat(grp, TW, mRoof, 60, 6); collide(TW, 39, 21);
@@ -3959,12 +3959,14 @@ function buildTenjinDaimaru() {
     // 탑 꼭대기 흰 ELGALA 글자(남면 서쪽 끝, 스트리트뷰)
     { const a = TW[7], b = TW[8], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, nx = uz * st, nz = -ux * st;
       const lx = nz, lz = -nx, cx = a[0] + ux * 6 + nx * .12, cz = a[1] + uz * 6 + nz * .12; [...'ELGALA'].forEach((ch, k) => { const m = ccChar3D(ch, 1.7, '#f4f2ec'); if (m) mountLogo(m, cx + lx * (k - 2.5) * 1.2, G + 57.4, cz + lz * (k - 2.5) * 1.2, nx, nz, grp); }); }
-    // ── 흰 날개벽: 39m(남쪽 끝, 수직)에서 볼록한 곡선으로 올라가 북쪽 끝 67m(수평) — 단면을 두께 4m로 밀어냄 + 곡선을 따라 내려오는 작은 검은 창 한 줄
-    { const a = WG[0], b = WG[1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, th = 4.0, Y0 = 39, Y1 = 67, sh = new THREE.Shape(), N = 24;
-      sh.moveTo(0, Y0 - 1); sh.lineTo(L, Y0 - 1); for (let i = 0; i <= N; i++) { const t = Math.PI / 2 * (1 - i / N); sh.lineTo(L * (1 - Math.cos(t)), Y0 + (Y1 - Y0) * Math.sin(t)); }
-      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 1 }), whiteM); m.rotation.y = Math.atan2(-uz, ux); m.position.set(a[0], G, a[1]); m.castShadow = true; grp.add(m);
-      const wins = [], ox = -uz, oz = ux; // 두께 방향
-      for (let y = Y0 + 2.2; y < Y1 - 2.5; y += 3.2) { const t = Math.asin(Math.min(1, (y + 2.4 - Y0) / (Y1 - Y0))), x = L * (1 - Math.cos(t)) + 2.2; if (x > L - 1) continue; for (const [d, s] of [[-.03, -1], [th + .03, 1]]) wins.push([a[0] + ux * x + ox * d, G + y, a[1] + uz * x + oz * d, Math.atan2(ox * s, oz * s)]); }
+    // ── 흰 날개벽(스트리트뷰 2024.8): 남면과 나란한 판(b 10~13.5) — 탑 동쪽 면(a=8.76) 꼭대기 66m에서 시작해 볼록한 곡선으로 동쪽으로 내려와 31.6m에서 수직이 되고
+    //    동쪽 끝은 땅까지 내려가 모서리 덩어리 동면보다 0.5m 나옴(ELGALA 글자 바로 옆 흰 띠) + 곡선을 따라 내려오는 작은 검은 창 한 줄
+    { const L = 11.26, Yb = 31.6, Yt = 66, th = 3.5, A = P(8.76, 13.5), sh = new THREE.Shape(), N = 28; sh.moveTo(0, 0); sh.lineTo(L, 0); sh.lineTo(L, Yb);
+      for (let i = 1; i <= N; i++) { const t = Math.PI / 2 * (1 - i / N); sh.lineTo(L * Math.sin(t), Yb + (Yt - Yb) * Math.cos(t)); }
+      const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 1 }), whiteM); m.rotation.y = Math.atan2(u[1], -u[0]); m.position.set(A[0], G, A[1]); m.castShadow = m.receiveShadow = true; grp.add(m); collide([P(8.76, 10), P(-2.5, 10), P(-2.5, 13.5), P(8.76, 13.5)], 0, Yt);
+      const wins = [], rs = Math.atan2(ns[0], ns[1]), rn = Math.atan2(-ns[0], -ns[1]), re = Math.atan2(ne[0], ne[1]);
+      for (let y = Yb + 2.4; y < Yt - 2; y += 3.2) { const t = Math.acos(Math.min(1, (y + 1.6 - Yb) / (Yt - Yb))), x = Math.max(1.2, L * Math.sin(t) - 2.0), a = 8.76 - x, p1 = P(a, 10), p2 = P(a, 13.5); wins.push([p1[0] + ns[0] * .03, G + y, p1[1] + ns[1] * .03, rs], [p2[0] - ns[0] * .03, G + y, p2[1] - ns[1] * .03, rn]); }
+      for (let y = 8.5; y < Yb; y += 3.6) { const p = P(-2.5, 11.75); wins.push([p[0] + ne[0] * .03, G + y, p[1] + ne[1] * .03, re]); }
       const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.0, 1.1), new THREE.MeshStandardMaterial({ color: 0x1f2326, roughness: .3, metalness: .3 }), wins.length); wins.forEach(([x, y, z, r], k) => { Q.setFromAxisAngle(Yv, r); M4.compose(new THREE.Vector3(x, y, z), Q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, M4); }); grp.add(im); }
     // E1(대丸 東館 북쪽, 42~44m): 크림 석재 + 작은 창
     const s1 = fkPolyOrient(E1), r1 = E1.concat([E1[0]]); wall(r1, s1, 0, 5.4, gf, 6, 5.4); wall(r1, s1, 5.4, 43, rustWin, 6.3, 8.4); kgFlat(grp, E1, mRoof, 43, 6); collide(E1, 0, 43);
