@@ -2878,7 +2878,13 @@ function kgInPoly(x, z, P) { let c = false; for (let i = 0, j = P.length - 1; i 
 // 각 변을 바깥쪽으로 d[i]만큼 민 다각형(변 방향 유지, 이웃 변과의 교점)
 function kgOffsetPoly(P, d) { const n = P.length, sg = fkPolyOrient(P), L = [];
   for (let i = 0; i < n; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % n], l = Math.hypot(x2 - x1, z2 - z1) || 1, tx = (x2 - x1) / l, tz = (z2 - z1) / l, nx = tz * sg, nz = -tx * sg, o = typeof d === 'number' ? d : d[i]; L.push([x1 + nx * o, z1 + nz * o, tx, tz]); }
-  const out = []; for (let i = 0; i < n; i++) { const a = L[(i + n - 1) % n], b = L[i]; const den = a[2] * b[3] - a[3] * b[2]; if (Math.abs(den) < 1e-6) { out.push([b[0], b[1]]); continue; } const t = ((b[0] - a[0]) * b[3] - (b[1] - a[1]) * b[2]) / den; out.push([a[0] + a[2] * t, a[1] + a[3] * t]); }
+  const out = []; for (let i = 0; i < n; i++) { const a = L[(i + n - 1) % n], b = L[i], la = Math.hypot(P[i][0] - P[(i + n - 1) % n][0], P[i][1] - P[(i + n - 1) % n][1]);
+    const ae = [a[0] + a[2] * la, a[1] + a[3] * la]; // 이전 변의 끝점(밀린 위치)
+    const lim = 2.5 * Math.max(Math.abs(typeof d === 'number' ? d : d[i]), Math.abs(typeof d === 'number' ? d : d[(i + n - 1) % n])) + .05;
+    const den = a[2] * b[3] - a[3] * b[2]; let p = null;
+    if (Math.abs(den) > 1e-6) { const t = ((b[0] - a[0]) * b[3] - (b[1] - a[1]) * b[2]) / den; p = [a[0] + a[2] * t, a[1] + a[3] * t]; }
+    if (!p || Math.hypot(p[0] - P[i][0], p[1] - P[i][1]) > lim) p = [(ae[0] + b[0]) / 2, (ae[1] + b[1]) / 2]; // 거의 평행한 변: 교점이 멀리 튀지 않게 두 끝점 중간
+    out.push(p); }
   return out; }
 
 // ------------------------------------------------------------ 警固公園 (2012 재정비) + 警固神社 + 社務所ビル(2023, 地上9F)
@@ -3027,13 +3033,13 @@ add(new THREE.BoxGeometry(.5, 1.25, L), granite, (a[0] + b[0]) / 2, .62, (a[1] +
     buildFacadeBldg({ name: 'Shintokuden2', vols: [{ poly: [Fh.at(-12.6, -5.6), Fh.at(12.6, -5.6), Fh.at(12.6, 5.6), Fh.at(-12.6, 5.6)].reverse(), y0: 4.6, y1: 8.2, parapet: 0, floors: [{ h: 3.6 }], skin: { glass: 0x6e5a42, wall: 0xc9c4b9, mull: 0x4e4a44, spand: .4, head: .6, pitch: 3.0, recess: .3, lit: .7, glow: 0xffcf8a }, seed: 53 }] });
     jpRoof(grp, Fh, { ridge: 'f', hl: 14.4, hw: 7.4, y0: 8.1, yr: 10.1, type: 'iri', irL: .9, irW: .2, y1: 9.6, exp: 1.1, mats: jpRoofMats('tile'), th: .3, oni: false, ridgeW: .35, ridgeH: .3, gable: new THREE.MeshStandardMaterial({ color: 0xc9c4b9 }) }); }
   // 社務所ビル(2023 준공, 地上9F): 1·2층 짙은 유리 기단 + 3~9층 층마다 비스듬한 목재 처마(경사 소핏)와 화분대가 엇갈리며 돌출 — 사진 'Kego-jinja Shamusho Bldg …'
-  { const P = [[674.7, -453.9], [640.7, -442.8], [636.2, -441.3], [629.1, -462.1], [651.9, -472.2], [658.3, -459.0], [671.5, -463.6]];
+  { const P = [[674.7, -453.9], [636.2, -441.3], [629.1, -462.1], [651.9, -472.2], [658.3, -459.0], [671.5, -463.6]]; // 일직선 위 꼭짓점(640.7,-442.8) 제거
     buildFacadeBldg({ name: 'KegoShamusho', vols: [{ poly: kgOffsetPoly(P, -.6), y0: 0, y1: 9.2, parapet: 0, floors: [{ h: 5.0, kind: 'shop' }, { h: 4.2 }], skin: { glass: 0x2a2e31, wall: 0x1e2022, mull: 0x111214, spand: .3, head: .4, pitch: 2.4, recess: .3, lit: .7, glow: 0xffd9a0 }, seed: 61 }] });
     const R = rng(23), fasc = new THREE.MeshStandardMaterial({ color: 0x232527, roughness: .6, metalness: .3, side: THREE.DoubleSide }), sof = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: .75, side: THREE.DoubleSide }), plant = new THREE.MeshStandardMaterial({ color: 0x5b7a3a, roughness: 1 });
     const Pin = kgOffsetPoly(P, -1.4); let y = 9.2;
     for (let k = 0; k < 7; k++) { const h = 3.9;
       buildFacadeBldg({ name: 'KegoShamusho' + k, vols: [{ poly: Pin, y0: y, y1: y + h - .9, parapet: 0, floors: [{ h: h - .9 }], skin: { glass: 0x9fb3ba, wall: 0x2a2c2e, mull: 0x3a3d40, spand: .25, head: .1, pitch: 1.8, recess: .08, lit: .45, glow: 0xfff0d8 }, seed: 70 + k }] });
-      const Po = kgOffsetPoly(P, P.map(() => -.2 + R() * 1.4)); const yt = y + h, yb = yt - 1.0; // 바깥 윤곽(층마다 다르게 돌출) ← 안쪽 유리선
+      const Po = kgOffsetPoly(P, P.map(() => .25 + R() * .9)); const yt = y + h, yb = yt - 1.0; // 바깥 윤곽(층마다 다르게 돌출) ← 안쪽 유리선
       const pos = [], top = []; for (let i = 0; i < P.length; i++) { const j = (i + 1) % P.length, a = Po[i], b = Po[j], c = Pin[j], d = Pin[i];
         pos.push(a[0], G + yt - .3, a[1], b[0], G + yt - .3, b[1], c[0], G + yb, c[1], a[0], G + yt - .3, a[1], c[0], G + yb, c[1], d[0], G + yb, d[1]); // 경사 소핏
         top.push(a[0], G + yt, a[1], b[0], G + yt, b[1], c[0], G + yt, c[1], a[0], G + yt, a[1], c[0], G + yt, c[1], d[0], G + yt, d[1]);
