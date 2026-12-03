@@ -656,7 +656,7 @@ function settleTiles(maxN) {
       P.needsUpdate = true; if (A) A.needsUpdate = true;
       g.computeBoundingBox(); g.computeBoundingSphere();
       if (!LOD1_MESHES.has(o)) try { cutRoadPassages(o); } catch (e) { console.warn('cut', e); } // 씬에 붙은 뒤(최종 행렬)에만 도로 판정 가능
-      try { g.computeBoundsTree(); } catch (e2) {}
+      try { o.geometry.computeBoundsTree(); } catch (e2) {}
     } catch (err) {}
     if (++n >= maxN) break;
   }
@@ -3396,8 +3396,14 @@ function cutRoadPassages(o) {
       if (cy - tg.gy < lift && inC(cx, cz)) return; // 통로 안 → 제거
       newIdx.push(ia2, ib2, ic2); };
     rec(vtx(ia), vtx(ib), vtx(ic), ia, ib, ic, 0); }
-  if (add[0].length) { attrs.forEach(([name, at], j) => { const n0 = at.count, k0 = at.itemSize, arr = name === '_batchid' ? new Uint32Array(n0 * k0 + add[j].length) : new Float32Array(n0 * k0 + add[j].length); /* _batchid를 Float32로 올리면 외벽 셰이더에서 메시 전체가 안 그려짐(실측) → 정수 배열 유지 */ for (let i = 0; i < n0; i++) for (let k = 0; k < k0; k++) arr[i * k0 + k] = at[GET[k]](i); arr.set(add[j], n0 * k0); const fin = name === '_batchid' && arr.every(v => v < 65536) ? new Uint16Array(arr) : arr; g.setAttribute(name, new THREE.BufferAttribute(fin, k0, false)); }); }
-  const all = keepTri.concat(newIdx); g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
+  // 기존 geometry를 고쳐 쓰지 않고 새 BufferGeometry로 교체: 이미 한 번 그려진 메시는 WebGL 쪽 속성 바인딩(VAO)이 옛 인터리브 버퍼를 계속 물고 있어
+  //  외벽 셰이더에서 메시 전체가 안 그려지는 일이 생김(실측: 같은 데이터를 새 메시로 만들면 정상) → 항상 새 geometry
+  const NG = new THREE.BufferGeometry();
+  attrs.forEach(([name, at], j) => { const n0 = at.count, k0 = at.itemSize, tot = n0 * k0 + add[j].length; let arr = new Float32Array(tot); for (let i = 0; i < n0; i++) for (let k = 0; k < k0; k++) arr[i * k0 + k] = at[GET[k]](i); arr.set(add[j], n0 * k0);
+    if (name === '_batchid') arr = Uint16Array.from(arr); // 정수 배열 유지(Float32·Uint32는 외벽 셰이더에서 깨짐)
+    NG.setAttribute(name, new THREE.BufferAttribute(arr, k0, false)); });
+  const all = keepTri.concat(newIdx); NG.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1)); NG.computeBoundingSphere(); NG.computeBoundingBox();
+  try { g.disposeBoundsTree && g.disposeBoundsTree(); } catch (e) {} o.geometry = NG; g.dispose();
   // 통로 천장 + 좌우 벽(건물 바닥 안쪽만)
   const pos = []; const q = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
   const pier = [];
