@@ -3427,7 +3427,7 @@ function cutRoadPassages(o) {
 const MERGE_GROUPS = ['HAKATA_PLAZA', 'NCB_BLDG', 'Kego', 'Sumiyoshi', 'TenjinPark', 'CanalEast', 'DaimyoGC', 'Mina', 'HAKATA', 'KUSHIDA', 'ONE'];
 async function mergeHeroGroups() {
   const roots = scene.children.filter(c => MERGE_GROUPS.includes(c.name) || /^FK_/.test(c.name));
-  const ref = new Set(); const addRef = v => { if (v && v.isObject3D) v.traverse(o => ref.add(o)); };
+  const ref = new Set(); const addRef = v => { if (v && v.isObject3D && !roots.includes(v)) v.traverse(o => ref.add(o)); }; // 건물 그룹 자체를 가리키는 참조(world.plaza 등)는 그룹 단위로만 쓰이므로 제외하지 않음
   for (const k in world) { const v = world[k]; if (Array.isArray(v)) v.forEach(addRef); else addRef(v); }
   const cands = [];
   for (const root of roots) { root.updateWorldMatrix(true, true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.merged || ref.has(o) || Array.isArray(o.material)) return;
@@ -3438,7 +3438,7 @@ async function mergeHeroGroups() {
   for (const c of cands) { const o = c.o; if (!o.parent) continue; o.updateWorldMatrix(true, false); if (!o.matrixWorld.equals(c.m0)) continue;
     const rel = new THREE.Matrix4().copy(c.root.matrixWorld).invert().multiply(o.matrixWorld); if (rel.determinant() <= 0) continue;
     const g = o.geometry; const at = Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize + (g.attributes[k].isInterleavedBufferAttribute ? 'i' : '')).join(',');
-    if (Object.keys(g.morphAttributes).length || g.groups.length > 1) continue;
+    if (Object.keys(g.morphAttributes).length) continue; // (BoxGeometry 등의 groups는 단일 재질이면 그리기에 쓰이지 않으므로 무시)
     const key = c.root.uuid + '|' + o.material.uuid + '|' + o.castShadow + o.receiveShadow + '|' + o.renderOrder + '|' + o.layers.mask + '|' + at + '|' + (g.index ? 'i' : 'n');
     if (!groups.has(key)) groups.set(key, { root: c.root, mat: o.material, cast: o.castShadow, recv: o.receiveShadow, ro: o.renderOrder, items: [] });
     groups.get(key).items.push({ o, rel }); }
@@ -3446,7 +3446,7 @@ async function mergeHeroGroups() {
   for (const G of groups.values()) { if (G.items.length < 2) continue;
     const parts = []; for (const { o, rel } of G.items) { const src = o.geometry; const g = new THREE.BufferGeometry();
       for (const k in src.attributes) { const a = src.attributes[k]; g.setAttribute(k, a.isInterleavedBufferAttribute ? a.clone() : new THREE.BufferAttribute(a.array.slice(0, a.count * a.itemSize), a.itemSize, a.normalized)); }
-      if (src.index) g.setIndex(new THREE.BufferAttribute(src.index.array.slice(), 1)); g.applyMatrix4(rel); parts.push(g); }
+      if (src.index) g.setIndex(new THREE.BufferAttribute(src.index.array.slice(0, src.index.count), 1)); g.applyMatrix4(rel); parts.push(g); }
     let mg = null; try { mg = mergeGeometries(parts, false); } catch (e) { mg = null; } parts.forEach(p => p.dispose()); if (!mg) continue;
     const mm = new THREE.Mesh(mg, G.mat); mm.castShadow = G.cast; mm.receiveShadow = G.recv; mm.renderOrder = G.ro; mm.userData.merged = true; mm.matrixAutoUpdate = false; G.root.add(mm); mm.updateMatrix(); mm.updateMatrixWorld(true);
     for (const { o } of G.items) { oldGeoms.add(o.geometry); o.parent.remove(o); } before += G.items.length; after++; }
