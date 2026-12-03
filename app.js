@@ -75,7 +75,7 @@ const POIS = [
    desc:'아크로스 후쿠오카와 나카강 사이에 펼쳐진 도심 공원. 옛 후쿠오카현 공회당 귀빈관(중요문화재)이 남아 있고, 강 건너 나카스의 야경이 잘 보입니다.',
    todo:['구 후쿠오카현 공회당 귀빈관 관람','나카강변 산책과 나카스 야경 감상','잔디 광장에서 휴식'],
    addr:'福岡市中央区天神1丁目', hours:'상시 개방', url:'' },
- { id:'yatai', area:'NAKASU', ko:'나카스 야타이 거리', ja:'中洲屋台', en:'Nakasu Yatai Stalls', lat:33.5906, lon:130.4060, r:45,
+ { id:'yatai', area:'NAKASU', ko:'나카스 야타이 거리', ja:'中洲屋台', en:'Nakasu Yatai Stalls', lat:33.591350, lon:130.407140, r:45,
    photo:TH('3/39','Nakasu02.jpg'),
    desc:'해가 지면 나카강변을 따라 포장마차(야타이)가 줄지어 불을 밝힙니다. 돈코츠 라멘, 오뎅, 야키토리를 강바람과 함께 즐기는 후쿠오카의 대표 밤 풍경입니다.',
    todo:['돈코츠 라멘과 오뎅으로 야식','강에 비친 나카스 네온 감상 — 야간 모드 추천','현지인과 나란히 앉는 야타이 문화 체험'],
@@ -655,7 +655,8 @@ function settleTiles(maxN) {
       }
       P.needsUpdate = true; if (A) A.needsUpdate = true;
       g.computeBoundingBox(); g.computeBoundingSphere();
-      try { if (g.boundsTree) g.boundsTree.refit(); } catch (err) { try { g.computeBoundsTree(); } catch (e2) {} }
+      if (!LOD1_MESHES.has(o)) try { cutRoadPassages(o); } catch (e) { console.warn('cut', e); } // 씬에 붙은 뒤(최종 행렬)에만 도로 판정 가능
+      try { g.computeBoundsTree(); } catch (e2) {}
     } catch (err) {}
     if (++n >= maxN) break;
   }
@@ -667,7 +668,7 @@ function settleTiles(maxN) {
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
 const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아니어서 외곽선 판정은 쓰지 않고 gml_id로 숨긴다)
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = [/* ミーナ天神 → buildMina */ 'bldg_b9120b17', /* 福岡大名ガーデンシティ → buildDaimyoGC */ 'bldg_8d08ab26', 'bldg_5c215595', /* キャナルシティ博多イーストビル → buildCanalEast */ 'bldg_777f682f', /* 天神中央公園 소형 건물·ハレノガーデン → buildTenjinPark */ 'bldg_71d4ffc3', 'bldg_214a22d5', 'bldg_82d1a01b', 'bldg_60b81c91', 'bldg_de7b2564', 'bldg_c974b895', 'bldg_fb84a788', 'bldg_56479364', 'bldg_3ffec1ab', /* 住吉神社 → buildSumiyoshi */ 'bldg_1c44f493', 'bldg_cd844bb2', 'bldg_3c6d0806', 'bldg_df1855cf', 'bldg_ec4b5e0f', /* 警固公園·警固神社·社務所ビル → buildKego */ 'bldg_e7c4a782', 'bldg_aff83f11', 'bldg_018f2eb5', 'bldg_193d87b4', 'bldg_9e3e6a1c', 'bldg_b7b65827', 'bldg_8d8e9bf7', 'bldg_918b8653', 'bldg_9371cb64', 'bldg_9945b006', 'bldg_f5f2c76b', 'bldg_d320b0d2', /* 博多千年門 PLATEAU 상자 */ 'bldg_67687991', /* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+const HERO_GML = [/* 캐널시티 비즈니스센터↔이스트빌 연결통로(PLATEAU 덩어리) → buildCanalEast 유리 통로 */ 'bldg_4c0be8af', /* ミーナ天神 → buildMina */ 'bldg_b9120b17', /* 福岡大名ガーデンシティ → buildDaimyoGC */ 'bldg_8d08ab26', 'bldg_5c215595', /* キャナルシティ博多イーストビル → buildCanalEast */ 'bldg_777f682f', /* 天神中央公園 소형 건물·ハレノガーデン → buildTenjinPark */ 'bldg_71d4ffc3', 'bldg_214a22d5', 'bldg_82d1a01b', 'bldg_60b81c91', 'bldg_de7b2564', 'bldg_c974b895', 'bldg_fb84a788', 'bldg_56479364', 'bldg_3ffec1ab', /* 住吉神社 → buildSumiyoshi */ 'bldg_1c44f493', 'bldg_cd844bb2', 'bldg_3c6d0806', 'bldg_df1855cf', 'bldg_ec4b5e0f', /* 警固公園·警固神社·社務所ビル → buildKego */ 'bldg_e7c4a782', 'bldg_aff83f11', 'bldg_018f2eb5', 'bldg_193d87b4', 'bldg_9e3e6a1c', 'bldg_b7b65827', 'bldg_8d8e9bf7', 'bldg_918b8653', 'bldg_9371cb64', 'bldg_9945b006', 'bldg_f5f2c76b', 'bldg_d320b0d2', /* 博多千年門 PLATEAU 상자 */ 'bldg_67687991', /* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
@@ -733,7 +734,7 @@ for (const url of TILESETS) {
     if (newIds) for (const m of LOD1_MESHES) { try { heroHideBatches(m, LOD2_IDS); m.geometry.computeBoundsTree(); } catch (e) {} } // 늦게 들어온 LOD2와 겹치는 LOD1 숨김
   });
   t.addEventListener('dispose-model', ({ scene: s }) => {
-    s.traverse(o => { if (o.isMesh) { LOD1_MESHES.delete(o); const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); try { o.geometry.disposeBoundsTree(); } catch (e) {} } });
+    s.traverse(o => { if (o.isMesh) { if (o.userData.cutMesh) { scene.remove(o.userData.cutMesh); o.userData.cutMesh.geometry.dispose(); } LOD1_MESHES.delete(o); const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); try { o.geometry.disposeBoundsTree(); } catch (e) {} } });
   });
   scene.add(t.group);
   tilesets.push(t);
@@ -973,6 +974,7 @@ async function buildWorld(waterRings) {
   // 노드 → 연결 도로
   const deg = new Map(); const arms = new Map();
   roads.forEach((r, ri) => r.n.forEach((ni, k) => { const end = k === 0 || k === r.n.length - 1; deg.set(ni, (deg.get(ni) || 0) + (end ? 1 : 2)); if (!arms.has(ni)) arms.set(ni, []); arms.get(ni).push([ri, k]); }));
+  try { cutSetRoads(roads, X, Z); } catch (e) { console.warn('cutSetRoads', e); }
   const isJ = ni => (deg.get(ni) || 0) >= 3;
   const jR = new Map(); // 교차점 반경
   for (const [ni, a] of arms) if (isJ(ni)) { let m = 0; for (const [ri] of a) m = Math.max(m, roads[ri].hw); jR.set(ni, m + 1.2); }
@@ -1193,31 +1195,34 @@ async function buildWorld(waterRings) {
   for (let i = 0; i < O.trees.length; i += 2) treeItems.push({ x: O.trees[i], z: O.trees[i + 1], kind: 1 });
   for (const [x, z, r] of CUSTOM_TREES()) if (!(lmAt(x, z) & 7)) treeItems.push({ x, z, fk: r > 4.5 ? 1 : 0, sc: THREE.MathUtils.clamp(r / 2.5, .95, 2.2) }); // 항공사진 수관 위치·크기
   for (const row of O.rows) for (let k = 1; k < row.length; k++) { const a = row[k - 1], b = row[k]; const d = Math.hypot(X(b) - X(a), Z(b) - Z(a)); for (let t = 0; t < d; t += 8) treeItems.push({ x: X(a) + (X(b) - X(a)) * t / d, z: Z(a) + (Z(b) - Z(a)) * t / d, kind: 1 }); }
-  // ---------- 나카스 야타이(포장마차) 거리: 실제 위치(POI) 주변 강변 도로를 따라 배치
-  { const poi = POIS.find(p => p.id === 'yatai');
-    if (poi) { let best = null;
-      roads.forEach((r, ri) => { if (r.c > 6) return; for (const ni of r.n) { const d = Math.hypot(X(ni) - poi.pos.x, Z(ni) - poi.pos.z); if (!best || d < best.d) best = { d, ri }; } });
-      if (best && best.d < 60) {
-        const r = roads[best.ri]; const p = r.n.map(i => [X(i), Z(i)]); const v = [0]; for (let i = 1; i < p.length; i++) v.push(v[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
-        let s0 = 0, bd = 1e9; for (let t = 0; t <= v[v.length - 1]; t += 2) { let i = 1; while (i < v.length - 1 && v[i] < t) i++; const k = (t - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]); const x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, z = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k; const d = Math.hypot(x - poi.pos.x, z - poi.pos.z); if (d < bd) { bd = d; s0 = t; } }
-        const cand = { 1: [], '-1': [] };
-        for (let t = s0 - 50; t <= s0 + 50; t += 7.5) { if (t < 0 || t > v[v.length - 1]) continue; let i = 1; while (i < v.length - 1 && v[i] < t) i++; const k = (t - v[i - 1]) / Math.max(1e-6, v[i] - v[i - 1]);
-          const a = p[i - 1], b = p[i]; let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
-          for (const sgn of [1, -1]) { const off = r.hw + 2.0; const x = a[0] + (b[0] - a[0]) * k + tz * off * sgn, z = a[1] + (b[1] - a[1]) * k - tx * off * sgn; const m = lmAt(x, z); if ((m & 4) || ((m & 1) && !(m & 2))) continue; cand[sgn].push({ x, z, ry: Math.atan2(-tz * sgn, tx * sgn) }); } }
-        const stalls = cand[1].length >= cand['-1'].length ? cand[1] : cand['-1'];
-        for (const st of stalls) addCollider(st.x, st.z, 1.4);
-        if (stalls.length) {
-          const cart = mergeGeoms([[new THREE.BoxGeometry(2.6, .95, 1.6), MT(0, .55, 0)], [new THREE.BoxGeometry(2.9, .06, 2.4), MT(0, 2.25, .2)], ...[[-1.35, -.7], [1.35, -.7], [-1.35, 1.3], [1.35, 1.3]].map(([x, z]) => [new THREE.BoxGeometry(.08, 2.2, .08), MT(x, 1.1, z)]), [new THREE.BoxGeometry(2.4, .45, .3), MT(0, .23, 1.5)]]);
-          const noren = mergeGeoms([[new THREE.BoxGeometry(2.8, .55, .02), MT(0, 1.95, 1.4)], [new THREE.BoxGeometry(.02, .55, 2.0), MT(-1.4, 1.95, .4)], [new THREE.BoxGeometry(.02, .55, 2.0), MT(1.4, 1.95, .4)]]);
-          const lantern = mergeGeoms([[new THREE.SphereGeometry(.2, 10, 8).scale(1, 1.3, 1), MT(-1.1, 1.55, 1.45)], [new THREE.SphereGeometry(.2, 10, 8).scale(1, 1.3, 1), MT(1.1, 1.55, 1.45)]]);
-          scatter(cart, new THREE.MeshStandardMaterial({ color: 0x6b4a32, roughness: .8 }), stalls, { cull: 500, group: signGroup });
-          scatter(noren, new THREE.MeshStandardMaterial({ color: 0xb4282a, roughness: .9, side: THREE.DoubleSide }), stalls, { cull: 500, group: signGroup });
-          world.lanternMat = new THREE.MeshStandardMaterial({ color: 0xd8402a, emissive: 0xff5a2a, emissiveIntensity: .3, roughness: .6 });
-          scatter(lantern, world.lanternMat, stalls, { cull: 700, group: signGroup });
-          world.yatai = stalls;
-        }
-      }
-    } }
+  // ---------- 나카스 야타이(포장마차) 거리 — 위치: OSM 屋台 노드(中洲屋台 -52.3,-11.8 · 博多屋台よっちゃん -53.9,-14.3 · 天ぷらと焼鳥 一平 -57.1,-18.4 · 鶏白湯おでん 交龍 -66.9,-27.0)가 늘어선
+  //  나카스 서쪽(那珂川 쪽) 강변길 OSM way 178151746을 따라, 차도 바깥 강 쪽 보도 위. 형태: Commons 'Seiryū Park Fukuoka Hakata Yatai … 20250401', 'Nakasu Yatai Stalls', 'Hakata yatai … 2024 Sept 24'
+  //  (나무 수레 + 비닐 천막 지붕 + 둘레 노렌 + 붉은 초롱 + 위쪽 상호 간판 — 상호는 OSM에 이름이 있는 3곳만 글자로, 나머지는 글자 없이)
+  { const L = [[-9.9, 31.2], [-52.5, -6.3], [-71.7, -27.1], [-78.2, -27.3]]; const seg = []; let tot = 0; for (let i = 1; i < L.length; i++) { const l = Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); seg.push([L[i - 1], L[i], l, tot]); tot += l; }
+    const at = s => { for (const [a, b, l, s0] of seg) if (s <= s0 + l) { const t = (s - s0) / l, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return { x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, ux, uz }; } const [a, b, l] = seg[seg.length - 1]; return { x: b[0], z: b[1], ux: (b[0] - a[0]) / l, uz: (b[1] - a[1]) / l }; };
+    const names = { 47: '博多屋台よっちゃん', 51.5: '天ぷらと焼鳥 一平', 64: '鶏白湯おでん 交龍' };
+    const stalls = []; for (let s = 40; s <= 72; s += 4.0) { const p = at(s); const nx = p.uz * -1, nz = p.ux; // 강 쪽(서·남서) 법선
+        const sgn = (nx > 0 ? 1 : -1); const off = 5.8; /* OSM 屋台 노드가 도로 중심선에서 강 쪽으로 4.3~5m */ stalls.push({ x: p.x + nx * sgn * off, z: p.z + nz * sgn * off, ry: Math.atan2(-nx * sgn, -nz * sgn) /* 노렌·손님 자리가 보행로(도로) 쪽, 강이 등 뒤 — 사진 기준 */, sa: s }); } // (s는 scatter가 배율로 읽으므로 호 길이는 sa)
+    for (const st of stalls) addCollider(st.x, st.z, 1.5);
+    const wood = new THREE.MeshStandardMaterial({ color: 0x7a5236, roughness: .8 }), steel = new THREE.MeshStandardMaterial({ color: 0x9a9fa3, metalness: .6, roughness: .4 }), tarp = new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: .9, side: THREE.DoubleSide, transparent: true, opacity: .92 });
+    const cart = mergeGeoms([[new THREE.BoxGeometry(2.6, .95, 1.5), MT(0, .62, -.3)], [new THREE.BoxGeometry(2.9, .07, .55), MT(0, 1.12, .55)], ...[[-1.35, -1.0], [1.35, -1.0], [-1.35, 1.6], [1.35, 1.6]].map(([x, z]) => [new THREE.BoxGeometry(.07, 2.35, .07), MT(x, 1.18, z)]), [new THREE.CylinderGeometry(.18, .18, .12, 10), MT(-1.0, .12, -.95)], [new THREE.CylinderGeometry(.18, .18, .12, 10), MT(1.0, .12, -.95)]]);
+    const bench = mergeGeoms([[new THREE.BoxGeometry(2.6, .06, .35), MT(0, .45, 1.15)], [new THREE.BoxGeometry(.06, .45, .3), MT(-1.1, .22, 1.15)], [new THREE.BoxGeometry(.06, .45, .3), MT(1.1, .22, 1.15)]]);
+    const roof = mergeGeoms([[new THREE.BoxGeometry(3.1, .05, 3.0), MT(0, 2.42, .3, .1, 0, 0)]]);
+    const noren = mergeGeoms([[new THREE.BoxGeometry(2.9, .6, .02), MT(0, 2.05, 1.62)], [new THREE.BoxGeometry(.02, .6, 2.6), MT(-1.42, 2.05, .3)], [new THREE.BoxGeometry(.02, .6, 2.6), MT(1.42, 2.05, .3)]]);
+    const lantern = mergeGeoms([[new THREE.SphereGeometry(.2, 10, 8).scale(1, 1.35, 1), MT(-1.25, 1.62, 1.72)], [new THREE.SphereGeometry(.2, 10, 8).scale(1, 1.35, 1), MT(1.25, 1.62, 1.72)]]);
+    scatter(cart, wood, stalls, { cull: 500, group: signGroup }); scatter(bench, wood, stalls, { cull: 400, group: signGroup }); scatter(roof, tarp, stalls, { cull: 500, group: signGroup });
+    const norenCols = [0xb4282a, 0x1f3f7a, 0xb4282a, 0x2b2b2b, 0xa8322a, 0x1f3f7a, 0xb4282a, 0x6b2a1f, 0x1f3f7a];
+    stalls.forEach((st, i) => { st.c = norenCols[i % norenCols.length]; });
+    scatter(noren, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, side: THREE.DoubleSide }), stalls, { cull: 500, group: signGroup });
+    world.lanternMat = new THREE.MeshStandardMaterial({ color: 0xd8402a, emissive: 0xff5a2a, emissiveIntensity: .3, roughness: .6 });
+    scatter(lantern, world.lanternMat, stalls, { cull: 700, group: signGroup });
+    // 상호 간판(OSM에 이름이 있는 곳만): 지붕 앞 위 흰 라이트박스 + 검은 글자
+    for (const st of stalls) { let nm = null; for (const k in names) if (Math.abs(st.sa - +k) < 2.1) nm = names[k]; if (!nm) continue;
+      const nx = Math.sin(st.ry), nz = Math.cos(st.ry), x = st.x + nx * 1.62, z = st.z + nz * 1.62;
+      const bx = new THREE.Mesh(new THREE.BoxGeometry(2.7, .5, .12), new THREE.MeshStandardMaterial({ color: 0xf4f2ea, emissive: 0xfff4dc, emissiveIntensity: .2, roughness: .6 })); bx.position.set(x, groundY + 2.75, z); bx.rotation.y = st.ry; signGroup.add(bx); (world.heroNight = world.heroNight || []).push(bx.material);
+      try { const cv = document.createElement('canvas'), g2 = cv.getContext('2d'); g2.font = '700 96px "Hiragino Sans","Noto Sans JP",sans-serif'; cv.width = Math.ceil(g2.measureText(nm).width) + 30; cv.height = 124; g2.font = '700 96px "Hiragino Sans","Noto Sans JP",sans-serif'; g2.fillStyle = '#1b1b1b'; g2.textBaseline = 'middle'; g2.fillText(nm, 15, 62);
+        const m = logo3D(cv, { h: .34, depth: .02, res: 80, dayEI: .1 }); if (m) { const w = m.userData.w || 2; if (w > 2.5) m.scale.setScalar(2.5 / w); mountLogo(m, x + nx * .07, groundY + 2.75, z + nz * .07, nx, nz); } } catch (e) {} }
+    world.yatai = stalls; }
   // ---------- 인스턴스 배치
   const TREE_COL = [[0x4f6b33, 0x5d7a3a, 0x6b8442], [0x3f5a2c, 0x4a6632, 0x56713a], [0xc9a23a, 0xb98f2e, 0x7a8a3c]]; // 0 느티 1 녹나무 2 은행(가을)
   const trunks = [], crowns = [];
@@ -3319,11 +3324,88 @@ function buildMina() {
   { const x = 721.4 - .28 * 1.4 + .96 * .3, z = 125.0 - .96 * 1.4 - .28 * .3, H = 33.5, gm = new THREE.MeshStandardMaterial({ color: 0x3e5560, roughness: .1, metalness: .7, emissive: 0xffe9c8, emissiveIntensity: 0 }); (world.heroNight = world.heroNight || []).push(gm);
     const c = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, H, 24), gm); c.position.set(x, G + H / 2, z); c.castShadow = true; grp.add(c);
     for (let y = 2; y < H; y += 3.2) { const r = new THREE.Mesh(new THREE.TorusGeometry(2.32, .06, 4, 28), new THREE.MeshStandardMaterial({ color: 0x8a9298, metalness: .6 })); r.rotation.x = Math.PI / 2; r.position.set(x, G + y, z); grp.add(r); } addCollider(x, z, 2.5); }
-  // 남쪽 면 브랜드 판(사진 판독분만, 모서리 쪽부터): 위줄 UNIQLO·GU·LoFt / 아래줄 adidas·Seria
+  // 남쪽 면 브랜드 판(사진 판독분만, 모서리 쪽부터): 위줄 UNIQLO·GU·LoFt / 아래줄 adidas·Seria — 글자판이 아니라 Wikimedia Commons의 공식 로고 파일을 판 앞면에 입힘
   { const nx = -.280, nz = -.960, ry = Math.atan2(nx, nz); const at = s => [E[0] + u2[0] * s + nx * .3, E[1] + u2[1] * s + nz * .3];
-    const brands = [['UNIQLO', '#e60012', '#ffffff', 3, 23.5], ['GU', '#1b3c86', '#ffffff', 7.4, 23.5], ['LoFt', '#f3c623', '#1a1a1a', 11.8, 23.5], ['adidas', '#1d2b5e', '#ffffff', 3, 18.2], ['Seria', '#203f8f', '#ffffff', 7.4, 18.2]];
-    for (const [txt, bg, fg, s, y] of brands) { const p = at(s); const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.2, .2), new THREE.MeshStandardMaterial({ color: new THREE.Color(bg), roughness: .5, emissive: new THREE.Color(bg), emissiveIntensity: .15 })); b.position.set(p[0], G + y, p[1]); b.rotation.y = ry; grp.add(b);
-      ntText(txt, fg, txt.length > 4 ? .52 : .8, p[0] + nx * .12, y, p[1] + nz * .12, nx, nz, { d: .03, w: 800 }); } }
+    const brands = [['9/92/UNIQLO_logo.svg/960px-UNIQLO_logo.svg.png', '#e60012', null, 3, 23.5], ['e/e9/GU_logo.svg/960px-GU_logo.svg.png', '#1a2f8a', null, 7.4, 23.5], ['c/ca/The_loft_corp_logo.svg/960px-The_loft_corp_logo.svg.png', '#ffd200', null, 11.8, 23.5], ['2/20/Adidas_Logo.svg/960px-Adidas_Logo.svg.png', '#1d2b5e', '#ffffff', 3, 18.2], ['1/17/Seria_logo.svg/960px-Seria_logo.svg.png', '#ffffff', null, 7.4, 18.2]];
+    for (const [src, bg, tint, s, y] of brands) { const p = at(s); const side = new THREE.MeshStandardMaterial({ color: new THREE.Color(bg).multiplyScalar(.75), roughness: .5 });
+      const front = new THREE.MeshStandardMaterial({ color: new THREE.Color(bg), roughness: .45, emissive: 0xffffff, emissiveIntensity: 0 }); (world.heroNight = world.heroNight || []).push(front);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.2, .22), [side, side, side, side, front, side]); b.position.set(p[0], G + y, p[1]); b.rotation.y = ry; grp.add(b);
+      loadLogo(src).then(im => { if (!im) return; const t = heroLogoCanvas(im, 512, 512, bg, (src.includes('UNIQLO') || src.includes('GU_') || src.includes('loft')) ? 0 : .1, tint); t.flipY = true; front.map = t; front.emissiveMap = t; front.color.set(0xffffff); front.needsUpdate = true; }); } }
+}
+// ------------------------------------------------------------ 찻길을 막는 PLATEAU 덩어리 통로 뚫기
+//  PLATEAU는 도로 위 연결통로·아케이드 지붕·필로티 건물을 땅에서부터 꽉 찬 덩어리로 만든 곳이 많아, 실제로는 지나갈 수 있는 찻길이 벽으로 막힘.
+//  타일이 로드될 때 건물(batch)의 바닥면이 OSM 차도(주행 가능 등급) 위에 3점(6m) 이상 걸치면: 차도 폭 + 0.6m 안쪽, 높이 5.2m 아래의 면을 잘라내고
+//  잘린 자리에 천장(5.2m)과 좌우 벽을 붙임 → 위층(연결통로·건물)은 그대로 남고 아래로 차가 지나감. 5.8m보다 낮은 지붕·캐노피는 도로 위 부분만 걷어냄.
+const CUT = { grid: null, pending: [], LIFT: 5.2, mat: null };
+function cutSetRoads(roads, X, Z) {
+  const segs = []; for (const r of roads) { if (r.c > 6 || r.s === 'parking_aisle' || r.s === 'drive-through' || (r.y || 0) < 0 || r.b) continue;
+    for (let i = 1; i < r.n.length; i++) { const ax = X(r.n[i - 1]), az = Z(r.n[i - 1]), bx = X(r.n[i]), bz = Z(r.n[i]), L = Math.hypot(bx - ax, bz - az); if (L < .1) continue; segs.push({ ax, az, bx, bz, L, ux: (bx - ax) / L, uz: (bz - az) / L, hw: Math.max(r.hw, 2.6) + .6 }); } }
+  const grid = new Map(); for (const s of segs) { const x0 = Math.floor((Math.min(s.ax, s.bx) - s.hw) / 40), x1 = Math.floor((Math.max(s.ax, s.bx) + s.hw) / 40), z0 = Math.floor((Math.min(s.az, s.bz) - s.hw) / 40), z1 = Math.floor((Math.max(s.az, s.bz) + s.hw) / 40);
+    for (let gx = x0; gx <= x1; gx++) for (let gz = z0; gz <= z1; gz++) { const k = gx + ',' + gz; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s); } }
+  CUT.grid = grid; CUT.mat = new THREE.MeshStandardMaterial({ color: 0x8d8a85, roughness: .9, side: THREE.DoubleSide });
+  const p = CUT.pending; CUT.pending = []; for (const o of p) { try { cutRoadPassages(o); o.geometry.computeBoundsTree(); } catch (e) { console.warn('cut', e); } }
+}
+function cutRoadPassages(o) {
+  if (!CUT.grid) { CUT.pending.push(o); return; } CUT.n = (CUT.n || 0) + 1;
+  const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid; if (!B || !g.index) return;
+  o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements;
+  const W = i => [e[0] * P.getX(i) + e[4] * P.getY(i) + e[8] * P.getZ(i) + e[12], e[1] * P.getX(i) + e[5] * P.getY(i) + e[9] * P.getZ(i) + e[13], e[2] * P.getX(i) + e[6] * P.getY(i) + e[10] * P.getZ(i) + e[14]];
+  g.computeBoundingBox(); const bb = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+  const cand = new Set(); for (let gx = Math.floor(bb.min.x / 40); gx <= Math.floor(bb.max.x / 40); gx++) for (let gz = Math.floor(bb.min.z / 40); gz <= Math.floor(bb.max.z / 40); gz++) { const L = CUT.grid.get(gx + ',' + gz); if (L) for (const s of L) cand.add(s); }
+  if (!cand.size) return; const SG = [...cand];
+  const segAt = (x, z, pad = 0) => { for (const s of SG) { const t = (x - s.ax) * s.ux + (z - s.az) * s.uz; if (t < -s.hw * .3 || t > s.L + s.hw * .3) continue; const d = Math.abs((x - s.ax) * s.uz - (z - s.az) * s.ux); if (d < s.hw + pad) return s; } return null; };
+  // 건물별 바닥 높이·바닥 삼각형
+  const idx = g.index.array, NT = idx.length / 3, bot = new Map(), top = new Map();
+  for (let i = 0; i < P.count; i++) { const b = B.getX(i), y = W(i)[1]; if (!(bot.get(b) <= y)) bot.set(b, y); if (!(top.get(b) >= y)) top.set(b, y); }
+  const ground = new Map(); for (let t = 0; t < NT; t++) { const a = idx[t * 3], b = B.getX(a), y0 = bot.get(b) + 1.2; const A = W(a), Bq = W(idx[t * 3 + 1]), C = W(idx[t * 3 + 2]); if (A[1] < y0 && Bq[1] < y0 && C[1] < y0) { if (!ground.has(b)) ground.set(b, []); ground.get(b).push([A[0], A[2], Bq[0], Bq[2], C[0], C[2]]); } }
+  const inTris = (T, x, z) => { for (const t of T) { const d1 = (x - t[2]) * (t[1] - t[3]) - (t[0] - t[2]) * (z - t[3]), d2 = (x - t[4]) * (t[3] - t[5]) - (t[2] - t[4]) * (z - t[5]), d3 = (x - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (z - t[1]); if (!(((d1 < 0) || (d2 < 0) || (d3 < 0)) && ((d1 > 0) || (d2 > 0) || (d3 > 0)))) return true; } return false; };
+  // 도로 중심선 표본이 바닥 안에 3점 이상 → 대상
+  const target = new Map(); // batch → {segs:Set}
+  for (const [b, T] of ground) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const t of T) for (let k = 0; k < 6; k += 2) { x0 = Math.min(x0, t[k]); x1 = Math.max(x1, t[k]); z0 = Math.min(z0, t[k + 1]); z1 = Math.max(z1, t[k + 1]); }
+    let hits = 0; const ss = new Set(); for (const s of SG) { for (let d = 0; d <= s.L; d += 2) { const x = s.ax + s.ux * d, z = s.az + s.uz * d; if (x < x0 || x > x1 || z < z0 || z > z1) continue; if (inTris(T, x, z)) { hits++; ss.add(s); } } }
+    if (hits >= 3) target.set(+b, { segs: ss, T, gy: bot.get(+b), h: top.get(+b) - bot.get(+b) }); }
+  if (!target.size) return; CUT.hit = (CUT.hit || 0) + target.size;
+  { const gm = gmlOf(o); for (const [b, tg] of target) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ar = 0; for (const t of tg.T) { for (let k = 0; k < 6; k += 2) { x0 = Math.min(x0, t[k]); x1 = Math.max(x1, t[k]); z0 = Math.min(z0, t[k + 1]); z1 = Math.max(z1, t[k + 1]); } ar += Math.abs((t[2] - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (t[3] - t[1])) / 2; }
+    (CUT.log = CUT.log || []).push({ id: gm && gm[b], h: +tg.h.toFixed(1), c: [Math.round((x0 + x1) / 2), Math.round((z0 + z1) / 2)], ext: [Math.round(x1 - x0), Math.round(z1 - z0)], ar: Math.round(ar), segs: tg.segs.size }); } }
+  // 고가도로(도시고속 등)를 PLATEAU가 땅까지 꽉 찬 띠로 만든 경우: 길고 가늘고, 바닥의 40% 이상이 차도 위 → 상판(두께 2m)만 남기고 아래 전부 걷어내고 교각을 세움
+  for (const [b, tg] of target) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, ar = 0; for (const t of tg.T) { for (let k = 0; k < 6; k += 2) { x0 = Math.min(x0, t[k]); x1 = Math.max(x1, t[k]); z0 = Math.min(z0, t[k + 1]); z1 = Math.max(z1, t[k + 1]); } ar += Math.abs((t[2] - t[0]) * (t[5] - t[1]) - (t[4] - t[0]) * (t[3] - t[1])) / 2; }
+    const D = Math.hypot(x1 - x0, z1 - z0); if (!(tg.h > 6 && tg.h < 17 && D > 60 && ar / (D * D) < .3)) continue;
+    let n = 0, on = 0; for (let x = x0; x <= x1; x += 2.5) for (let z = z0; z <= z1; z += 2.5) { if (!inTris(tg.T, x, z)) continue; n++; if (segAt(x, z)) on++; }
+    if (n && on / n >= .4) { tg.via = true; tg.segs = new Set(SG); } }
+  // 삼각형 잘게 나눠서 통로 안·5.2m 아래 조각 제거 (모든 속성 보간)
+  const attrs = Object.entries(g.attributes), add = attrs.map(() => []), newIdx = []; let nv = P.count;
+  const vtx = (i) => attrs.map(([, at]) => { const v = []; for (let k = 0; k < at.itemSize; k++) v.push(at.array[i * at.itemSize + k]); return v; });
+  const mix = (a, b) => a.map((arr, j) => attrs[j][0] === '_batchid' ? arr.slice() : arr.map((v, k) => (v + b[j][k]) / 2));
+  const push = v => { v.forEach((arr, j) => add[j].push(...arr)); return nv++; };
+  const wpos = v => { const p = v[attrs.findIndex(a => a[0] === 'position')]; return [e[0] * p[0] + e[4] * p[1] + e[8] * p[2] + e[12], e[1] * p[0] + e[5] * p[1] + e[9] * p[2] + e[13], e[2] * p[0] + e[6] * p[1] + e[10] * p[2] + e[14]]; };
+  const keepTri = [];
+  for (let t = 0; t < NT; t++) { const ia = idx[t * 3], ib = idx[t * 3 + 1], ic = idx[t * 3 + 2], b = B.getX(ia), tg = target.get(b); if (!tg) { keepTri.push(ia, ib, ic); continue; }
+    const lift = tg.via ? tg.h - 2 : tg.h < CUT.LIFT + .6 ? 1e9 : CUT.LIFT; const segs = [...tg.segs];
+    const inC = tg.via ? () => true : (x, z) => { for (const s of segs) { const tt = (x - s.ax) * s.ux + (z - s.az) * s.uz; if (tt < -2 || tt > s.L + 2) continue; if (Math.abs((x - s.ax) * s.uz - (z - s.az) * s.ux) < s.hw) return true; } return false; };
+    const A = W(ia), Bv = W(ib), C = W(ic); const mnx = Math.min(A[0], Bv[0], C[0]), mxx = Math.max(A[0], Bv[0], C[0]), mnz = Math.min(A[2], Bv[2], C[2]), mxz = Math.max(A[2], Bv[2], C[2]), mny = Math.min(A[1], Bv[1], C[1]);
+    if (mny - tg.gy > lift || (!tg.via && !segs.some(s => mxx > Math.min(s.ax, s.bx) - s.hw && mnx < Math.max(s.ax, s.bx) + s.hw && mxz > Math.min(s.az, s.bz) - s.hw && mnz < Math.max(s.az, s.bz) + s.hw))) { keepTri.push(ia, ib, ic); continue; }
+    const rec = (va, vb, vc, ia2, ib2, ic2, depth) => { const pa = wpos(va), pb = wpos(vb), pc = wpos(vc); const L = Math.max(Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]), Math.hypot(pb[0] - pc[0], pb[1] - pc[1], pb[2] - pc[2]), Math.hypot(pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]));
+      const cx = (pa[0] + pb[0] + pc[0]) / 3, cy = (pa[1] + pb[1] + pc[1]) / 3, cz = (pa[2] + pb[2] + pc[2]) / 3;
+      if (L > 1.4 && depth < 9) { const vab = mix(va, vb), vbc = mix(vb, vc), vca = mix(vc, va); const iab = push(vab), ibc = push(vbc), ica = push(vca); rec(va, vab, vca, ia2, iab, ica, depth + 1); rec(vab, vb, vbc, iab, ib2, ibc, depth + 1); rec(vca, vbc, vc, ica, ibc, ic2, depth + 1); rec(vab, vbc, vca, iab, ibc, ica, depth + 1); return; }
+      if (cy - tg.gy < lift && inC(cx, cz)) return; // 통로 안 → 제거
+      newIdx.push(ia2, ib2, ic2); };
+    rec(vtx(ia), vtx(ib), vtx(ic), ia, ib, ic, 0); }
+  if (add[0].length) { attrs.forEach(([name, at], j) => { const arr = new at.array.constructor(at.array.length + add[j].length); arr.set(at.array); arr.set(add[j], at.array.length); g.setAttribute(name, new THREE.BufferAttribute(arr, at.itemSize, at.normalized)); }); }
+  const all = keepTri.concat(newIdx); g.setIndex(nv > 65535 ? new THREE.Uint32BufferAttribute(all, 1) : new THREE.Uint16BufferAttribute(all, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
+  // 통로 천장 + 좌우 벽(건물 바닥 안쪽만)
+  const pos = []; const q = (a, b, c, d) => pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+  const pier = [];
+  for (const [b, tg] of target) { if (!tg.via) continue; const yd = tg.gy + tg.h - 2; for (const t of tg.T) pos.push(t[0], yd, t[1], t[2], yd, t[3], t[4], yd, t[5]);
+    // 교각: 바닥 삼각형 무게중심 중 차도 밖인 곳, 서로 22m 이상 떨어지게
+    for (const t of tg.T) { const cx = (t[0] + t[2] + t[4]) / 3, cz = (t[1] + t[3] + t[5]) / 3; if (segAt(cx, cz, 1) || pier.some(p => Math.hypot(p[0] - cx, p[1] - cz) < 22)) continue; pier.push([cx, cz, tg.gy, yd]); } }
+  for (const [x, z, y0, y1] of pier) { const r = 1.1; q([x - r, y0, z - r], [x + r, y0, z - r], [x + r, y1, z - r], [x - r, y1, z - r]); q([x + r, y0, z + r], [x - r, y0, z + r], [x - r, y1, z + r], [x + r, y1, z + r]); q([x - r, y0, z + r], [x - r, y0, z - r], [x - r, y1, z - r], [x - r, y1, z + r]); q([x + r, y0, z - r], [x + r, y0, z + r], [x + r, y1, z + r], [x + r, y1, z - r]); }
+  for (const [b, tg] of target) { if (tg.via || tg.h < CUT.LIFT + .6) continue; const y0 = tg.gy, y1 = tg.gy + CUT.LIFT;
+    for (const s of tg.segs) { const nx = s.uz, nz = -s.ux, st = 1.4;
+      for (let d = -2; d < s.L + 2; d += st) { for (let o2 = -s.hw; o2 < s.hw - 1e-6; o2 += st) { const o3 = Math.min(o2 + st, s.hw), cx = s.ax + s.ux * (d + st / 2) + nx * (o2 + o3) / 2, cz = s.az + s.uz * (d + st / 2) + nz * (o2 + o3) / 2; if (!inTris(tg.T, cx, cz)) continue;
+          const p = (dd, oo) => [s.ax + s.ux * dd + nx * oo, y1, s.az + s.uz * dd + nz * oo]; q(p(d, o2), p(d + st, o2), p(d + st, o3), p(d, o3)); }
+        for (const sg of [-1, 1]) { const oo = sg * s.hw, cx = s.ax + s.ux * (d + st / 2) + nx * oo * .98, cz = s.az + s.uz * (d + st / 2) + nz * oo * .98; if (!inTris(tg.T, cx, cz)) continue;
+          const a = [s.ax + s.ux * d + nx * oo, y0, s.az + s.uz * d + nz * oo], bq = [s.ax + s.ux * (d + st) + nx * oo, y0, s.az + s.uz * (d + st) + nz * oo]; q(a, bq, [bq[0], y1, bq[2]], [a[0], y1, a[2]]); } } } }
+  if (pos.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.computeVertexNormals(); const m = new THREE.Mesh(cg, CUT.mat); m.receiveShadow = true; scene.add(m); o.userData.cutMesh = m; }
 }
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
 const SF_KIND = ty => /convenience|supermarket|chemist|pharmacy|variety|cosmetics|alcohol|deli|kiosk/.test(ty) ? 0
@@ -3406,7 +3488,7 @@ function buildUnderpasses() {
 // 그랜드하얏트(필론·GRAND HYATT), 하얏트 저층부(정원 옥상), 센터워크·사우스·노스·비즈니스센터·워싱턴호텔, 운하·선플라자·스카이브리지·드럼(붉은 링+파란 캐노피).
 function heroLogoCanvas(im, w, h, bg, pad = .08, tint) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+  if (bg && !(tint && im)) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } // 틴트할 땐 배경을 나중에(뒤에) 깔아야 로고만 물듦
   if (im) { const s = Math.min(w * (1 - 2 * pad) / im.width, h * (1 - 2 * pad) / im.height); const iw = im.width * s, ih = im.height * s; g.drawImage(im, (w - iw) / 2, (h - ih) / 2, iw, ih);
     if (tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; if (bg) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = bg; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; } } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
@@ -5295,4 +5377,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle, CUT };
