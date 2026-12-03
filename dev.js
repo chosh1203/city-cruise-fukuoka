@@ -3567,7 +3567,7 @@ function tj3Remodel(grp, collide, M) {
   const curtain = T3('tj3Curtain', 256, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#8fa9b8'); gr.addColorStop(1, '#4f6b7c'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#2f3b44'; g.fillRect(0, h * .8, w, h * .2); g.fillStyle = 'rgba(220,226,230,.8)'; for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 3, h); });
   const shopGlass = T3('tj3ShopGlass', 256, 256, (g, w, h) => { g.fillStyle = '#2d363b'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,244,222,.55)'; g.fillRect(6, h * .2, w - 12, h * .8); g.fillStyle = '#d9dcdc'; g.fillRect(0, 0, w, h * .14); g.fillRect(w / 2 - 2, h * .2, 4, h); });
   const mat = (t, r = .6, m = 0) => new THREE.MeshStandardMaterial({ map: t, roughness: r, metalness: m });
-  const mPanel = mat(parcoPanel, .35, .25), mPGlass = mat(parcoGlass, .12, .35), mGreen = mat(greenShop, .15, .2), mIStone = mat(iwaStone, .8), mITop = mat(iwaTop, .7), mArc = mat(iwaArcade, .6), mCurt = mat(curtain, .12, .4), mShopG = mat(shopGlass, .3, .1);
+  const mPanel = mat(parcoPanel, .35, .25), mPGlass = mat(parcoGlass, .12, .35), mGreen = mat(greenShop, .15, .2), mIStone = mat(iwaStone, .8), mITop = mat(iwaTop, .7), mArc = mat(iwaArcade, .6), mCurt = mat(curtain, .12, .4), mShopG = mat(shopGlass, .3, .1); mIStone.color.set(0xe3d7c2); /* 사진의 베이지 석재 톤 */
   const mBrown = new THREE.MeshStandardMaterial({ color: 0x5c342c, roughness: .6 }), mSlab = new THREE.MeshStandardMaterial({ color: 0xf1f2f2, roughness: .4, metalness: .2 }), mWglass = new THREE.MeshStandardMaterial({ color: 0x7f98a6, roughness: .08, metalness: .45, side: THREE.DoubleSide });
   const sgOf = P => fkPolyOrient(P);
   // ── PARCO 본관 (OSM 福岡パルコ / PLATEAU bldg_bdf0d9e4, 47.6m)
