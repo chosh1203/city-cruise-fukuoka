@@ -2182,6 +2182,7 @@ async function buildShopSigns() {
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
   for (const [f, n] of [[buildTBC2, 'tbc2'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina']]) { try { f(); } catch (e) { console.warn(n, e); } }
+  setTimeout(() => { mergeHeroGroups().catch(e => console.warn('merge', e)); setTimeout(() => mergeHeroGroups().catch(e => console.warn('merge2', e)), 12000); }, 6000); // 조각 합치기(형상 불변)
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
@@ -3418,6 +3419,44 @@ function cutRoadPassages(o) {
         for (const sg of [-1, 1]) { const oo = sg * s.hw, cx = s.ax + s.ux * (d + st / 2) + nx * oo * .98, cz = s.az + s.uz * (d + st / 2) + nz * oo * .98; if (!inTris(tg.T, cx, cz)) continue;
           const a = [s.ax + s.ux * d + nx * oo, y0, s.az + s.uz * d + nz * oo], bq = [s.ax + s.ux * (d + st) + nx * oo, y0, s.az + s.uz * (d + st) + nz * oo]; q(a, bq, [bq[0], y1, bq[2]], [a[0], y1, a[2]]); } } } }
   if (pos.length) { const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.computeVertexNormals(); const m = new THREE.Mesh(cg, CUT.mat); m.receiveShadow = true; scene.add(m); o.userData.cutMesh = m; }
+}
+// ------------------------------------------------------------ 직접 만든 건물의 조각 합치기 (형상은 그대로, 그리는 횟수만 줄임)
+//  같은 재질 객체를 쓰는 정적 조각들을 원래 위치·회전·크기 그대로 구워 한 메시로 묶는다. 꼭짓점·면은 하나도 바꾸지 않음.
+//  제외: 움직이는 것(실측: 2초 동안 위치가 바뀐 것), world에서 따로 참조하는 것, 반투명(겹침 순서가 바뀔 수 있음), 여러 재질 메시, 인스턴스,
+//        거울 변환(면 방향이 뒤집힘), 숨김 상태인 것. 재질은 같은 객체만 묶으므로 밤 조명·로고 등 재질 단위 변화는 그대로 적용됨.
+const MERGE_GROUPS = ['HAKATA_PLAZA', 'NCB_BLDG', 'Kego', 'Sumiyoshi', 'TenjinPark', 'CanalEast', 'DaimyoGC', 'Mina', 'HAKATA', 'KUSHIDA', 'ONE'];
+async function mergeHeroGroups() {
+  const roots = scene.children.filter(c => MERGE_GROUPS.includes(c.name) || /^FK_/.test(c.name));
+  const ref = new Set(); const addRef = v => { if (v && v.isObject3D && !roots.includes(v)) v.traverse(o => ref.add(o)); }; // 건물 그룹 자체를 가리키는 참조(world.plaza 등)는 그룹 단위로만 쓰이므로 제외하지 않음
+  for (const k in world) { const v = world[k]; if (Array.isArray(v)) v.forEach(addRef); else addRef(v); }
+  const cands = [];
+  const labels = new Set(POIS.map(p => p.label).filter(Boolean));
+  const visit = (root, fn) => root === scene ? scene.children.forEach(o => { if (!o.children.length && !labels.has(o) && (!o.material || !o.material.map)) fn(o); }) : root.traverse(fn); // 씬 바로 아래 낱개 소품: 텍스처 없는 불투명 재질만
+  roots.push(scene);
+  for (const root of roots) { root.updateWorldMatrix(true, true); visit(root, o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.merged || ref.has(o) || Array.isArray(o.material)) return;
+    const m = o.material; if (!m || m.transparent || m.isShaderMaterial || !o.visible) return; let vis = true; for (let p = o.parent; p && p !== root; p = p.parent) if (!p.visible) vis = false; if (!vis) return;
+    if (o.onBeforeRender !== THREE.Mesh.prototype.onBeforeRender) return; cands.push({ o, root, m0: o.matrixWorld.clone() }); }); }
+  await new Promise(r => setTimeout(r, 2000)); // 움직이는 조각 걸러내기
+  const groups = new Map();
+  for (const c of cands) { const o = c.o; if (!o.parent) continue; o.updateWorldMatrix(true, false); if (!o.matrixWorld.equals(c.m0)) continue;
+    const rel = new THREE.Matrix4().copy(c.root.matrixWorld).invert().multiply(o.matrixWorld); if (rel.determinant() <= 0) continue;
+    const g = o.geometry; const at = Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize + (g.attributes[k].isInterleavedBufferAttribute ? 'i' : '')).join(',');
+    if (Object.keys(g.morphAttributes).length) continue; // (BoxGeometry 등의 groups는 단일 재질이면 그리기에 쓰이지 않으므로 무시)
+    const key = c.root.uuid + '|' + o.material.uuid + '|' + o.castShadow + o.receiveShadow + '|' + o.renderOrder + '|' + o.layers.mask + '|' + at + '|' + (g.index ? 'i' : 'n');
+    if (!groups.has(key)) groups.set(key, { root: c.root, mat: o.material, cast: o.castShadow, recv: o.receiveShadow, ro: o.renderOrder, items: [] });
+    groups.get(key).items.push({ o, rel }); }
+  let before = 0, after = 0; const oldGeoms = new Set();
+  for (const G of groups.values()) { if (G.items.length < 2) continue;
+    const parts = []; for (const { o, rel } of G.items) { const src = o.geometry; const g = new THREE.BufferGeometry();
+      for (const k in src.attributes) { const a = src.attributes[k]; g.setAttribute(k, a.isInterleavedBufferAttribute ? a.clone() : new THREE.BufferAttribute(a.array.slice(0, a.count * a.itemSize), a.itemSize, a.normalized)); }
+      if (src.index) g.setIndex(new THREE.BufferAttribute(src.index.array.slice(0, src.index.count), 1)); g.applyMatrix4(rel); parts.push(g); }
+    let mg = null; try { mg = mergeGeometries(parts, false); } catch (e) { mg = null; } parts.forEach(p => p.dispose()); if (!mg) continue;
+    const mm = new THREE.Mesh(mg, G.mat); mm.castShadow = G.cast; mm.receiveShadow = G.recv; mm.renderOrder = G.ro; mm.userData.merged = true; mm.matrixAutoUpdate = false; G.root.add(mm); mm.updateMatrix(); mm.updateMatrixWorld(true);
+    for (const { o } of G.items) { oldGeoms.add(o.geometry); o.parent.remove(o); } before += G.items.length; after++; }
+  // 더 이상 아무 데서도 안 쓰는 옛 형상만 GPU에서 해제
+  const used = new Set(); scene.traverse(o => { if (o.geometry) used.add(o.geometry); }); for (const g of oldGeoms) if (!used.has(g)) g.dispose();
+  console.log('mergeHeroGroups', before, '→', after);
+  return [before, after];
 }
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
 const SF_KIND = ty => /convenience|supermarket|chemist|pharmacy|variety|cosmetics|alcohol|deli|kiosk/.test(ty) ? 0
@@ -5389,4 +5428,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle, CUT };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle, CUT, mergeHeroGroups };
