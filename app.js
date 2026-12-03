@@ -2141,6 +2141,7 @@ async function buildShopSigns() {
   for (const [name, ty, x, z, brand, isWay, qid] of D) {
     if (!name || name.length > 22) continue;
     if (x > -1224 && x < -1134 && z > -264 && z < -30) continue;
+    if (/博多千年門|赤煉瓦文化館|貴賓館|天神ビジネスセンター|ブリッククロス|ヒューリック|住友生命FJ/.test(name)) continue; // 실물 모델로 만든 건물: 상자형 간판 대신 모델 자체
     if (x > -1122 && x < -1046 && z > -312 && z < -207) continue; // 西日本シティビル 부지: 1층 점포는 buildNCBBldg에서 상점 유리면에 배치 // 博多口 광장: 지하(B1) 상점 POI·2006년 구 교번 좌표 — 지상 시설물은 buildHakataPlaza에서 실측 배치
     let st = null, label = name;
     for (const [re, s] of BRAND) if (re.test(name) || re.test(brand)) { st = s; if (s.label) label = s.label; break; }
