@@ -667,7 +667,7 @@ function settleTiles(maxN) {
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
 const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아니어서 외곽선 판정은 쓰지 않고 gml_id로 숨긴다)
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = [/* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+const HERO_GML = [/* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
@@ -2158,7 +2158,7 @@ async function buildShopSigns() {
   try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
-  for (const [f, n] of [[buildTBC2, 'tbc2'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj']]) { try { f(); } catch (e) { console.warn(n, e); } }
+  for (const [f, n] of [[buildTBC2, 'tbc2'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan']]) { try { f(); } catch (e) { console.warn(n, e); } }
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
@@ -2619,6 +2619,99 @@ function buildFJ() {
     const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.computeVertexNormals(); scene.add(new THREE.Mesh(rg, railM)); y += 4.4; }
   for (let k = 0; k < outP.length; k++) { const p = outP[k], dx = p[0] - ctr[0], dz = p[1] - ctr[1], l = Math.hypot(dx, dz); for (const off of [0, .5]) { if (off && k === outP.length - 1) continue;
       const q = off ? [(p[0] + outP[k + 1][0]) / 2, (p[1] + outP[k + 1][1]) / 2] : p; const f = new THREE.Mesh(new THREE.BoxGeometry(.12, 109 - 12, .7), finM); f.position.set(q[0] + dx / l * .2, groundY + 12 + 48.5, q[1] + dz / l * .2); f.rotation.y = Math.atan2(dx, dz); f.castShadow = true; scene.add(f); } }
+}
+// ------------------------------------------------------------ 福岡市赤煉瓦文化館 (旧日本生命九州支店, 1909, 辰野金吾·片岡安, 重要文化財)
+//  외곽: OSM way 314743807 / 높이: OSM 12m(처마) · PLATEAU 최고점 18.6m(돔 꼭대기)
+//  사진(Commons 'Fukuoka City Akarenga Cultural Center the façade … 20250909', 'the low-angle shot of the NW corner …'): 붉은 벽돌 + 흰 화강석 가로띠(辰野式), 2층,
+//  북면 중앙 돌출부 위 팔각 드럼 + 녹청 돔 + 랜턴, 북서 모서리 원통 탑 + 원뿔 지붕, 짙은 슬레이트 맨사드 지붕에 녹청 장식·지붕창, 왼쪽 박공 현관과 계단
+function buildAkarenga() {
+  const P = [[431.3, 170.1], [418.3, 174.8], [421.2, 183.0], [423.3, 182.3], [424.4, 185.6], [427.5, 187.3], [428.3, 189.4], [430.3, 190.4], [432.9, 190.7], [437.9, 190.4], [440.6, 190.6], [441.3, 189.5], [439.5, 187.6], [437.7, 182.4], [435.8, 183.1]];
+  const G = groundY, EAVE = 9.5, sg = fkPolyOrient(P);
+  const brickSk = { glass: 0x2d353b, wall: 0xb24a31, mull: 0xe9e2d2, punched: true, ww: 1.05, wh: 2.25, sill: 1.05, pitch: 2.6, recess: .28, lit: .45, glow: 0xffd9a0, minLen: 1.4 };
+  buildFacadeBldg({ name: 'Akarenga', vols: [{ poly: P, y0: 0, y1: EAVE, parapet: 0, floors: [{ h: 4.8 }, { h: 4.7 }], skin: brickSk, seed: 71 }] });
+  const stone = new THREE.MeshStandardMaterial({ color: 0xe6dfcf, roughness: .75 }), granite = new THREE.MeshStandardMaterial({ color: 0x9c9a92, roughness: .85 });
+  const slate = new THREE.MeshStandardMaterial({ color: 0x3e464b, roughness: .7, metalness: .15, side: THREE.DoubleSide }), copper = new THREE.MeshStandardMaterial({ color: 0x5d9e86, roughness: .55, metalness: .35, side: THREE.DoubleSide });
+  const brick = new THREE.MeshStandardMaterial({ color: 0xb24a31, roughness: .85 });
+  const add = (m) => { m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  // 흰 화강석 가로띠·굵은 처마돌림띠 + 회색 기단 (변마다 바깥으로 살짝 돌출)
+  const bands = [[0, 1.0, .12, granite], [1.0, 1.22, .1, stone], [2.05, 2.17, .06, stone], [3.35, 3.47, .06, stone], [4.55, 4.95, .12, stone], [5.85, 5.97, .06, stone], [7.1, 7.22, .06, stone], [8.65, 9.5, .22, stone]];
+  for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < .3) continue; const tx = (x2 - x1) / L, tz = (z2 - z1) / L, nx = tz * sg, nz = -tx * sg;
+    for (const [y0, y1, d, m] of bands) { const b = add(new THREE.Mesh(new THREE.BoxGeometry(L + d * 2, y1 - y0, d * 2), m)); b.position.set((x1 + x2) / 2 + nx * d * .5, G + (y0 + y1) / 2, (z1 + z2) / 2 + nz * d * .5); b.rotation.y = Math.atan2(nx, nz); }
+    // 흰 돌 기둥(필라스터): 모서리와 긴 변의 2.6m 간격 창 사이마다 하나 건너
+    const n = Math.max(1, Math.floor(L / 2.6)), w = L / n; for (let k = 0; k <= n; k += (L > 6 ? 2 : 1)) { const s = k * w; const p = add(new THREE.Mesh(new THREE.BoxGeometry(.55, EAVE - 1.0, .14), stone)); p.position.set(x1 + tx * s + nx * .07, G + 1.0 + (EAVE - 1.0) / 2, z1 + tz * s + nz * .07); p.rotation.y = Math.atan2(nx, nz); } }
+  // 맨사드 지붕: 처마에서 2.9m 올라가며 중심 쪽으로 0.7배 축소, 녹청 마루 장식
+  const c = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+  const top = P.map(p => [c[0] + (p[0] - c[0]) * .62, c[1] + (p[1] - c[1]) * .62]);
+  { const pos = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], d = top[(i + 1) % P.length], e = top[i]; pos.push(a[0], G + EAVE, a[1], b[0], G + EAVE, b[1], d[0], G + EAVE + 2.9, d[1], a[0], G + EAVE, a[1], d[0], G + EAVE + 2.9, d[1], e[0], G + EAVE + 2.9, e[1]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); add(new THREE.Mesh(g, slate));
+    const cap = new THREE.ShapeGeometry(new THREE.Shape(top.map(([x, z]) => new THREE.Vector2(x, -z)))); cap.rotateX(-Math.PI / 2); const cm = add(new THREE.Mesh(cap, slate)); cm.position.y = G + EAVE + 2.9;
+    for (let i = 0; i < top.length; i++) { const a = top[i], b = top[(i + 1) % top.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .3) continue; const r = add(new THREE.Mesh(new THREE.BoxGeometry(L, .25, .25), copper)); r.position.set((a[0] + b[0]) / 2, G + EAVE + 3.0, (a[1] + b[1]) / 2); r.rotation.y = Math.atan2(-(b[1] - a[1]), b[0] - a[0]); } }
+  // 녹청 지붕창(도머): 북면·서면 처마 위
+  const dormer = (x, z, nx, nz) => { const ry = Math.atan2(nx, nz); const b = add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.6, 1.4), copper)); b.position.set(x - nx * .6, G + EAVE + .8, z - nz * .6); b.rotation.y = ry;
+    const tri = new THREE.Shape([new THREE.Vector2(-.95, 0), new THREE.Vector2(.95, 0), new THREE.Vector2(0, 1.1)]); const tg = new THREE.ExtrudeGeometry(tri, { depth: 1.5, bevelEnabled: false }); tg.translate(0, 0, -.75); const t = add(new THREE.Mesh(tg, copper)); t.position.set(x - nx * .6, G + EAVE + 1.6, z - nz * .6); t.rotation.y = ry;
+    const w = add(new THREE.Mesh(new THREE.BoxGeometry(.7, .9, .05), new THREE.MeshStandardMaterial({ color: 0x23292d, roughness: .2 }))); w.position.set(x + nx * .13, G + EAVE + .85, z + nz * .13); w.rotation.y = ry; };
+  dormer(422.6, 184.6, -.6, .8); dormer(435.4, 190.1, 0, 1); dormer(438.6, 185.2, .95, -.3); dormer(434.3, 176.4, .95, -.33);
+  // 중앙 돔: 북면 돌출부(430.3~432.9) 뒤쪽, 팔각 드럼 + 흰 기둥 + 녹청 돔 + 랜턴 + 피뢰침
+  { const x = 431.5, z = 187.6; const drum = add(new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.6, 2.6, 8), brick)); drum.position.set(x, G + EAVE + 2.9 + 1.3, z);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + Math.PI / 8; const col = add(new THREE.Mesh(new THREE.BoxGeometry(.35, 2.6, .35), stone)); col.position.set(x + Math.cos(a) * 2.55, G + EAVE + 2.9 + 1.3, z + Math.sin(a) * 2.55); }
+    const rim = add(new THREE.Mesh(new THREE.CylinderGeometry(2.85, 2.85, .3, 8), copper)); rim.position.set(x, G + EAVE + 5.6, z);
+    const dome = add(new THREE.Mesh(new THREE.SphereGeometry(2.55, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), copper)); dome.scale.y = 1.1; dome.position.set(x, G + EAVE + 5.7, z);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + Math.PI / 8; for (let q = 0; q < 6; q++) { const t = q / 6 * Math.PI / 2, r = 2.6 * Math.cos(t) + .02, yy = 2.6 * 1.1 * Math.sin(t); const rb = add(new THREE.Mesh(new THREE.BoxGeometry(.14, .55, .14), copper)); rb.position.set(x + Math.cos(a) * r, G + EAVE + 5.7 + yy + .2, z + Math.sin(a) * r); rb.rotation.y = -a; rb.rotation.z = 0; } } // 돔 갈빗대
+    const lan = add(new THREE.Mesh(new THREE.CylinderGeometry(.75, .8, 1.3, 8), copper)); lan.position.set(x, G + EAVE + 8.7, z);
+    const ld = add(new THREE.Mesh(new THREE.SphereGeometry(.8, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), copper)); ld.position.set(x, G + EAVE + 9.35, z);
+    const fin = add(new THREE.Mesh(new THREE.CylinderGeometry(.03, .05, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x333333 }))); fin.position.set(x, G + EAVE + 10.6, z); }
+  // 북서 원통 탑: 벽돌 + 흰 띠, 원뿔 슬레이트 지붕 + 녹청 꼭대기
+  { const x = 440.0, z = 189.4, r = 1.85, H = 11.8; const tw = add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, H, 20), brick)); tw.position.set(x, G + H / 2, z);
+    for (const [y0, y1] of [[0, 1.0], [1.0, 1.22], [4.55, 4.95], [8.65, 9.5], [11.3, 11.8]]) { const b = add(new THREE.Mesh(new THREE.CylinderGeometry(r + .1, r + .1, y1 - y0, 20), y0 === 0 ? granite : stone)); b.position.set(x, G + (y0 + y1) / 2, z); }
+    for (let k = 0; k < 3; k++) for (const y of [2.2, 6.3, 10.0]) { const a = Math.PI * (.15 + k * .35); const w = add(new THREE.Mesh(new THREE.BoxGeometry(.75, y > 9 ? .9 : 1.9, .1), new THREE.MeshStandardMaterial({ color: 0x2d353b, roughness: .25 }))); w.position.set(x + Math.cos(a) * (r + .03), G + y + .5, z + Math.sin(a) * (r + .03)); w.rotation.y = Math.PI / 2 - a; }
+    const cone = add(new THREE.Mesh(new THREE.ConeGeometry(r + .35, 4.6, 20), slate)); cone.position.set(x, G + H + 2.3, z);
+    const tip = add(new THREE.Mesh(new THREE.SphereGeometry(.32, 8, 6), copper)); tip.position.set(x, G + H + 4.7, z);
+    const fin = add(new THREE.Mesh(new THREE.CylinderGeometry(.03, .04, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0x333333 }))); fin.position.set(x, G + H + 5.5, z); }
+  // 현관: 북면 동쪽 박공 포치 + 돌계단 (사진 왼쪽)
+  { const x = 425.6, z = 187.2, nx = -.48, nz = .88, ry = Math.atan2(nx, nz);
+    for (const s of [-1, 1]) { const col = add(new THREE.Mesh(new THREE.BoxGeometry(.45, 3.6, .45), stone)); col.position.set(x + nz * s * 1.1 + nx * 1.0, G + 1.8 + .45, z - nx * s * 1.1 + nz * 1.0); }
+    const ent = add(new THREE.Mesh(new THREE.BoxGeometry(2.8, .5, 1.4), stone)); ent.position.set(x + nx * 1.0, G + 4.3, z + nz * 1.0); ent.rotation.y = ry;
+    const tri = new THREE.Shape([new THREE.Vector2(-1.5, 0), new THREE.Vector2(1.5, 0), new THREE.Vector2(0, 1.2)]); const tg = new THREE.ExtrudeGeometry(tri, { depth: 1.4, bevelEnabled: false }); tg.translate(0, 0, -.7); const t = add(new THREE.Mesh(tg, stone)); t.position.set(x + nx * 1.0, G + 4.55, z + nz * 1.0); t.rotation.y = ry;
+    for (let k = 0; k < 4; k++) { const st = add(new THREE.Mesh(new THREE.BoxGeometry(3.2, .15, .35), granite)); st.position.set(x + nx * (2.0 + k * .32), G + .45 - k * .15, z + nz * (2.0 + k * .32)); st.rotation.y = ry; }
+    const door = add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.6, .06), new THREE.MeshStandardMaterial({ color: 0x3f5a46, roughness: .5 }))); door.position.set(x + nx * .05, G + 1.0 + 1.3, z + nz * .05); door.rotation.y = ry; }
+}
+// ------------------------------------------------------------ 旧福岡県公会堂貴賓館 (1910, 프랑스 르네상스 양식, 重要文化財) — 天神中央公園
+//  외곽: OSM way 219831912 / 높이: PLATEAU 최고점 11.8m(지붕)
+//  사진(Commons 'Kihinkan Hall … 20180503-1', '… 1', '… Distinguished Guest House … 20221129'): 회베이지 회벽 2층 + 녹색 필라스터·창틀·돌림띠, 짙은 슬레이트 맨사드 지붕과 녹청 지붕 장식,
+//  정면 중앙 열주 현관(위 발코니 난간), 정면 왼쪽 모서리 팔각 탑 + 뾰족 슬레이트 첨탑(둥근 창)
+//  방향: 정면 = 공원 잔디 광장 쪽(서), 현관 = 서변 가운데 오목한 곳, 탑 = 북서 모서리 (배치에서 판단 — 사진의 탑 왼쪽·현관 가운데와 일치)
+function buildKihinkan() {
+  const P = [[196.9, -2.7], [207.3, 8.4], [202.5, 12.9], [207.3, 17.9], [198.0, 26.6], [193.5, 21.7], [186.9, 27.8], [176.5, 16.8], [182.9, 10.9], [178.3, 6.0], [187.5, -2.5], [191.8, 2.1]];
+  const G = groundY, EAVE = 9.0, sg = fkPolyOrient(P);
+  buildFacadeBldg({ name: 'Kihinkan', vols: [{ poly: P, y0: 0, y1: EAVE, parapet: 0, floors: [{ h: 4.6 }, { h: 4.4 }], skin: { glass: 0x2f3a3d, wall: 0xa9a494, mull: 0x5d8c76, punched: true, ww: 1.0, wh: 2.35, sill: .9, pitch: 2.2, recess: .22, lit: .5, glow: 0xffe0b0, minLen: 1.6 }, seed: 81 }] });
+  const green = new THREE.MeshStandardMaterial({ color: 0x5d8c76, roughness: .55 }), base = new THREE.MeshStandardMaterial({ color: 0xd8cfba, roughness: .8 }), wall = new THREE.MeshStandardMaterial({ color: 0xa9a494, roughness: .85 });
+  const slate = new THREE.MeshStandardMaterial({ color: 0x3b4246, roughness: .7, side: THREE.DoubleSide }), copper = new THREE.MeshStandardMaterial({ color: 0x6aa48d, roughness: .5, metalness: .3 }), white = new THREE.MeshStandardMaterial({ color: 0xece8de, roughness: .6 });
+  const add = m => { m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
+  for (let i = 0; i < P.length; i++) { const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, z2 - z1); const tx = (x2 - x1) / L, tz = (z2 - z1) / L, nx = tz * sg, nz = -tx * sg;
+    for (const [y0, y1, d, m] of [[0, .85, .1, base], [4.45, 4.75, .08, green], [8.55, 9.0, .18, green]]) { const b = add(new THREE.Mesh(new THREE.BoxGeometry(L + d * 2, y1 - y0, d * 2), m)); b.position.set((x1 + x2) / 2 + nx * d * .5, G + (y0 + y1) / 2, (z1 + z2) / 2 + nz * d * .5); b.rotation.y = Math.atan2(nx, nz); }
+    for (const s of [0, L]) { const p = add(new THREE.Mesh(new THREE.BoxGeometry(.5, EAVE - .85, .12), green)); p.position.set(x1 + tx * s + nx * .06, G + .85 + (EAVE - .85) / 2, z1 + tz * s + nz * .06); p.rotation.y = Math.atan2(nx, nz); } }
+  // 맨사드 지붕 + 녹청 지붕 장식(크레스팅)
+  const c = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length]; const top = P.map(p => [c[0] + (p[0] - c[0]) * .6, c[1] + (p[1] - c[1]) * .6]); const RH = 2.8;
+  { const pos = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], d = top[(i + 1) % P.length], e = top[i]; pos.push(a[0], G + EAVE, a[1], b[0], G + EAVE, b[1], d[0], G + EAVE + RH, d[1], a[0], G + EAVE, a[1], d[0], G + EAVE + RH, d[1], e[0], G + EAVE + RH, e[1]); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); add(new THREE.Mesh(g, slate));
+    const cap = new THREE.ShapeGeometry(new THREE.Shape(top.map(([x, z]) => new THREE.Vector2(x, -z)))); cap.rotateX(-Math.PI / 2); add(new THREE.Mesh(cap, slate)).position.y = G + EAVE + RH;
+    for (let i = 0; i < top.length; i++) { const a = top[i], b = top[(i + 1) % top.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const r = add(new THREE.Mesh(new THREE.BoxGeometry(L, .12, .12), copper)); r.position.set((a[0] + b[0]) / 2, G + EAVE + RH + .55, (a[1] + b[1]) / 2); r.rotation.y = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
+      for (let s = 0; s < L; s += .7) { const p = add(new THREE.Mesh(new THREE.BoxGeometry(.05, .55, .05), copper)); p.position.set(a[0] + (b[0] - a[0]) * s / L, G + EAVE + RH + .28, a[1] + (b[1] - a[1]) * s / L); } } }
+  // 지붕창 2개 + 굴뚝
+  for (const [x, z] of [[196, 14], [186, 10]]) { const d = add(new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), wall)); d.position.set(x, G + EAVE + 1.4, z); const cp = add(new THREE.Mesh(new THREE.ConeGeometry(1.0, .7, 4), slate)); cp.position.set(x, G + EAVE + 2.4, z); cp.rotation.y = Math.PI / 4; }
+  // 북서 모서리 팔각 탑 + 첨탑(둥근 창)
+  { const x = 197.4, z = 25.4, r = 2.1, H = 11.6; add(new THREE.Mesh(new THREE.CylinderGeometry(r, r, H, 8), wall)).position.set(x, G + H / 2, z);
+    for (const [y0, y1, m] of [[0, .85, base], [4.45, 4.75, green], [8.55, 9.0, green], [11.2, 11.6, green]]) add(new THREE.Mesh(new THREE.CylinderGeometry(r + .08, r + .08, y1 - y0, 8), m)).position.set(x, G + (y0 + y1) / 2, z);
+    for (let k = 0; k < 3; k++) { const a = Math.PI * (-.1 + k * .3); const o = add(new THREE.Mesh(new THREE.TorusGeometry(.32, .07, 6, 14), white)); o.position.set(x + Math.cos(a) * (r + .05), G + 10.1, z + Math.sin(a) * (r + .05)); o.rotation.y = Math.PI / 2 - a;
+      const w = add(new THREE.Mesh(new THREE.CircleGeometry(.3, 14), new THREE.MeshStandardMaterial({ color: 0x2f3a3d }))); w.position.copy(o.position); w.rotation.y = Math.PI / 2 - a; }
+    add(new THREE.Mesh(new THREE.ConeGeometry(r + .3, 4.8, 8), slate)).position.set(x, G + H + 2.4, z); add(new THREE.Mesh(new THREE.CylinderGeometry(.03, .05, 1.2, 6), copper)).position.set(x, G + H + 5.3, z); }
+  // 서변 가운데 열주 현관(포르트코셰) + 2층 발코니 난간
+  { const a = P[1], b = P[3], m = P[2], mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, L = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / L, tz = (b[1] - a[1]) / L, nx = tz * sg, nz = -tx * sg, ry = Math.atan2(nx, nz);
+    const deck = add(new THREE.Mesh(new THREE.BoxGeometry(L - 1.2, .45, 4.8), white)); deck.position.set(mx + nx * 0 - (mx - m[0]) * .5 + nx * .2, G + 4.6, mz - (mz - m[1]) * .5 + nz * .2); deck.rotation.y = ry;
+    for (const s of [-1, -.4, .4, 1]) { const col = add(new THREE.Mesh(new THREE.CylinderGeometry(.28, .32, 4.4, 12), white)); col.position.set(mx + tx * s * (L / 2 - 1.0) - nx * .35, G + 2.2, mz + tz * s * (L / 2 - 1.0) - nz * .35); }
+    for (let s = -L / 2 + .9; s <= L / 2 - .9; s += .35) { const bal = add(new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .8, 6), white)); bal.position.set(mx + tx * s - nx * .3, G + 5.25, mz + tz * s - nz * .3); }
+    const rail = add(new THREE.Mesh(new THREE.BoxGeometry(L - 1.4, .12, .2), white)); rail.position.set(mx - nx * .3, G + 5.7, mz - nz * .3); rail.rotation.y = ry;
+    const door = add(new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.0, .06), new THREE.MeshStandardMaterial({ color: 0x5a3f2b, roughness: .6, emissive: 0xffcc88, emissiveIntensity: 0 }))); door.position.set(m[0] + nx * .05, G + 1.5 + .85, m[1] + nz * .05); door.rotation.y = ry; }
 }
 // ------------------------------------------------------------ 상가 1층 전면: 실내가 보이는 쇼윈도 · 프레임 · 차양 · 노렌 · 등롱 · 입간판
 const SF_KIND = ty => /convenience|supermarket|chemist|pharmacy|variety|cosmetics|alcohol|deli|kiosk/.test(ty) ? 0
