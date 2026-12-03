@@ -4755,7 +4755,7 @@ for (const p of POIS) {
   p.marker = g; p.label = lbl;
   poiGroup.add(g);
 }
-{ const LMSTYLE = { jrcity: [3, 100], solaria: [3, 38], kitte: [3, 45], mitsukoshi: [5, 45], hakataza: [7, 40], riverain: [9, 55] }; // 구시다는 직접 모델링 → 주변 건물 붉은 틴트 제거
+{ const LMSTYLE = {}; /* 예전 임시 처리(장소 핀 중심 원 안의 PLATEAU 건물에 외벽 무늬를 덮어씌움: 솔라리아·미츠코시·하카타좌·리버레인·JR하카타시티·KITTE) 제거 — 원이 건물 외곽과 무관해 건물 일부·옆 건물·지붕까지 동그랗게 칠해졌음 */ // 구시다는 직접 모델링 → 주변 건물 붉은 틴트 제거
   let i = 0; for (const id in LMSTYLE) { const p = POIS.find(q => q.id === id); if (p && i < 12) lmStyles.value[i++].set(p.pos.x, p.pos.z, LMSTYLE[id][1], LMSTYLE[id][0]); } }
 
 // ------------------------------------------------------------ environment presets
