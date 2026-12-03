@@ -655,7 +655,8 @@ function settleTiles(maxN) {
       }
       P.needsUpdate = true; if (A) A.needsUpdate = true;
       g.computeBoundingBox(); g.computeBoundingSphere();
-      try { if (g.boundsTree) g.boundsTree.refit(); } catch (err) { try { g.computeBoundsTree(); } catch (e2) {} }
+      if (!LOD1_MESHES.has(o)) try { cutRoadPassages(o); } catch (e) { console.warn('cut', e); } // 씬에 붙은 뒤(최종 행렬)에만 도로 판정 가능
+      try { g.computeBoundsTree(); } catch (e2) {}
     } catch (err) {}
     if (++n >= maxN) break;
   }
@@ -718,7 +719,6 @@ for (const url of TILESETS) {
         if (!isLod1) { const gm = gmlOf(o), B0 = o.geometry.attributes._batchid; if (gm && B0) { for (let i = 0; i < B0.count; i += 3) { const id = gm[B0.getX(i)]; if (id && !LOD2_IDS.has(id)) { LOD2_IDS.add(id); newIds = true; } } } }
         else LOD1_MESHES.add(o);
         heroHideBatches(o, isLod1 ? LOD2_IDS : null);
-        if (!isLod1) try { cutRoadPassages(o); } catch (e) { console.warn('cut', e); }
         const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid;
         if (B && !g.attributes.aBH) {
           const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
@@ -3346,7 +3346,7 @@ function cutSetRoads(roads, X, Z) {
   const p = CUT.pending; CUT.pending = []; for (const o of p) { try { cutRoadPassages(o); o.geometry.computeBoundsTree(); } catch (e) { console.warn('cut', e); } }
 }
 function cutRoadPassages(o) {
-  if (!CUT.grid) { CUT.pending.push(o); return; }
+  if (!CUT.grid) { CUT.pending.push(o); return; } CUT.n = (CUT.n || 0) + 1;
   const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid; if (!B || !g.index) return;
   o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements;
   const W = i => [e[0] * P.getX(i) + e[4] * P.getY(i) + e[8] * P.getZ(i) + e[12], e[1] * P.getX(i) + e[5] * P.getY(i) + e[9] * P.getZ(i) + e[13], e[2] * P.getX(i) + e[6] * P.getY(i) + e[10] * P.getZ(i) + e[14]];
@@ -3364,7 +3364,7 @@ function cutRoadPassages(o) {
   for (const [b, T] of ground) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const t of T) for (let k = 0; k < 6; k += 2) { x0 = Math.min(x0, t[k]); x1 = Math.max(x1, t[k]); z0 = Math.min(z0, t[k + 1]); z1 = Math.max(z1, t[k + 1]); }
     let hits = 0; const ss = new Set(); for (const s of SG) { for (let d = 0; d <= s.L; d += 2) { const x = s.ax + s.ux * d, z = s.az + s.uz * d; if (x < x0 || x > x1 || z < z0 || z > z1) continue; if (inTris(T, x, z)) { hits++; ss.add(s); } } }
     if (hits >= 3) target.set(+b, { segs: ss, T, gy: bot.get(+b), h: top.get(+b) - bot.get(+b) }); }
-  if (!target.size) return;
+  if (!target.size) return; CUT.hit = (CUT.hit || 0) + target.size;
   // 삼각형 잘게 나눠서 통로 안·5.2m 아래 조각 제거 (모든 속성 보간)
   const attrs = Object.entries(g.attributes), add = attrs.map(() => []), newIdx = []; let nv = P.count;
   const vtx = (i) => attrs.map(([, at]) => { const v = []; for (let k = 0; k < at.itemSize; k++) v.push(at.array[i * at.itemSize + k]); return v; });
@@ -5365,4 +5365,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle, CUT };
