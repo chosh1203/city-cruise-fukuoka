@@ -3430,7 +3430,10 @@ async function mergeHeroGroups() {
   const ref = new Set(); const addRef = v => { if (v && v.isObject3D && !roots.includes(v)) v.traverse(o => ref.add(o)); }; // 건물 그룹 자체를 가리키는 참조(world.plaza 등)는 그룹 단위로만 쓰이므로 제외하지 않음
   for (const k in world) { const v = world[k]; if (Array.isArray(v)) v.forEach(addRef); else addRef(v); }
   const cands = [];
-  for (const root of roots) { root.updateWorldMatrix(true, true); root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.merged || ref.has(o) || Array.isArray(o.material)) return;
+  const labels = new Set(POIS.map(p => p.label).filter(Boolean));
+  const visit = (root, fn) => root === scene ? scene.children.forEach(o => { if (!o.children.length && !labels.has(o) && (!o.material || !o.material.map)) fn(o); }) : root.traverse(fn); // 씬 바로 아래 낱개 소품: 텍스처 없는 불투명 재질만
+  roots.push(scene);
+  for (const root of roots) { root.updateWorldMatrix(true, true); visit(root, o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.merged || ref.has(o) || Array.isArray(o.material)) return;
     const m = o.material; if (!m || m.transparent || m.isShaderMaterial || !o.visible) return; let vis = true; for (let p = o.parent; p && p !== root; p = p.parent) if (!p.visible) vis = false; if (!vis) return;
     if (o.onBeforeRender !== THREE.Mesh.prototype.onBeforeRender) return; cands.push({ o, root, m0: o.matrixWorld.clone() }); }); }
   await new Promise(r => setTimeout(r, 2000)); // 움직이는 조각 걸러내기
