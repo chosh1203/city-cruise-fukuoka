@@ -3952,16 +3952,17 @@ function buildTenjinDaimaru() {
 
     // ── 분홍 몸체 27~39m(탑 동쪽 면 a=8.76 바깥의 모서리 덩어리 자리만 제외 — 탑이 덩어리 위로 떠 보이지 않게) + 탑 39~60m + 흰 기계실 64m
     const PK = [P(8.76, 0), E2[1], E2[2], E2[3], E2[4], E2[5], E2[6], E2[7], E2[8], E2[9], P(0, 16), P(8.76, 16)], ps = fkPolyOrient(PK);
-    wall([PK[0], PK[1], PK[2], PK[3], PK[4], PK[5], PK[6], PK[7]], ps, 27, 39, pink, 2.5, 3.2); wall([PK[7], PK[8], PK[9], PK[10]], ps, 27, 39, whiteW, 4, 4); wall([PK[10], PK[11], PK[0]], ps, 27, 39, pink, 2.5, 3.2);
-    kgFlat(grp, PK, mRoof, 39, 6); collide(PK, 27, 12);
-    const st = fkPolyOrient(TW); wall(TW.concat([TW[0]]), st, 39, 60, pink, 2.5, 3.2); wall(TW.concat([TW[0]]), st, 59.55, 60.0, whiteM, 3, 1, .06); kgFlat(grp, TW, mRoof, 60, 6); collide(TW, 39, 21);
+    const YP = 27 + 3.2 * 4; // 39.8m: 분홍 창 격자(층고 3.2m)가 탑과 끊김 없이 이어지도록 4개 층 단위로 맞춤(PLATEAU 39m)
+    wall([PK[0], PK[1], PK[2], PK[3], PK[4], PK[5], PK[6], PK[7]], ps, 27, YP, pink, 2.5, 3.2); wall([PK[7], PK[8], PK[9], PK[10]], ps, 27, YP, whiteW, 4, 4); wall([PK[10], PK[11], PK[0]], ps, 27, YP, pink, 2.5, 3.2);
+    kgFlat(grp, PK, mRoof, YP - .1, 6); collide(PK, 27, YP - 27);
+    const st = fkPolyOrient(TW); wall(TW.concat([TW[0]]), st, YP, 60, pink, 2.5, 3.2); wall(TW.concat([TW[0]]), st, 59.55, 60.0, whiteM, 3, 1, .06); kgFlat(grp, TW, mRoof, 60, 6); collide(TW, YP, 60 - YP);
     const sm = fkPolyOrient(MR); wall(MR.concat([MR[0]]), sm, 60, 64, whiteM, 3, 4); kgFlat(grp, MR, mRoof, 64, 4);
     // 탑 꼭대기 흰 ELGALA 글자(남면 서쪽 끝, 스트리트뷰)
     { const a = TW[7], b = TW[8], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, nx = uz * st, nz = -ux * st;
       const lx = nz, lz = -nx, cx = a[0] + ux * 6 + nx * .12, cz = a[1] + uz * 6 + nz * .12; [...'ELGALA'].forEach((ch, k) => { const m = ccChar3D(ch, 1.7, '#f4f2ec'); if (m) mountLogo(m, cx + lx * (k - 2.5) * 1.2, G + 57.4, cz + lz * (k - 2.5) * 1.2, nx, nz, grp); }); }
-    // ── 흰 날개벽(스트리트뷰 2024.8): 남면과 나란한 판(b 10~13.5) — 탑 동쪽 면(a=8.76) 꼭대기 66m에서 시작해 볼록한 곡선으로 동쪽으로 내려와 31.6m에서 수직이 되고
+    // ── 흰 날개벽(스트리트뷰 2024.8): 남면과 나란한 판(b 10~13.5) — 탑 동쪽 면(a=8.76)에서 탑보다 높은 70m로 시작해 시작해 볼록한 곡선으로 동쪽으로 내려와 31.6m에서 수직이 되고
     //    동쪽 끝은 땅까지 내려가 모서리 덩어리 동면보다 0.5m 나옴(ELGALA 글자 바로 옆 흰 띠) + 곡선을 따라 내려오는 작은 검은 창 한 줄
-    { const L = 11.26, Yb = 31.6, Yt = 66, th = 3.5, A = P(8.76, 13.5), sh = new THREE.Shape(), N = 28; sh.moveTo(0, 0); sh.lineTo(L, 0); sh.lineTo(L, Yb);
+    { const L = 11.26, Yb = 31.6, Yt = 70, th = 3.5, A = P(8.76, 13.5), sh = new THREE.Shape(), N = 28; sh.moveTo(0, 0); sh.lineTo(L, 0); sh.lineTo(L, Yb);
       for (let i = 1; i <= N; i++) { const t = Math.PI / 2 * (1 - i / N); sh.lineTo(L * Math.sin(t), Yb + (Yt - Yb) * Math.cos(t)); }
       const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: th, bevelEnabled: false, curveSegments: 1 }), whiteM); m.rotation.y = Math.atan2(u[1], -u[0]); m.position.set(A[0], G, A[1]); m.castShadow = m.receiveShadow = true; grp.add(m); collide([P(8.76, 10), P(-2.5, 10), P(-2.5, 13.5), P(8.76, 13.5)], 0, Yt);
       const wins = [], rs = Math.atan2(ns[0], ns[1]), rn = Math.atan2(-ns[0], -ns[1]), re = Math.atan2(ne[0], ne[1]);
@@ -3973,7 +3974,7 @@ function buildTenjinDaimaru() {
     // 세로 초록 DAIMARU 간판(パサージュ 남쪽 입구 모따기면, 5.5~17.5m): 초록 판 + 공식 로고(흰색) 세로 배치
     { const c = document.createElement('canvas'); c.width = 160; c.height = 1024; const g = c.getContext('2d'); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       const paint = im => { g.fillStyle = '#0f8a5f'; g.fillRect(0, 0, 160, 1024); g.strokeStyle = '#e7f3ec'; g.lineWidth = 6; g.strokeRect(8, 8, 144, 1008); if (im) { const t2 = document.createElement('canvas'); t2.width = im.width; t2.height = im.height; const g2 = t2.getContext('2d'); g2.drawImage(im, 0, 0); g2.globalCompositeOperation = 'source-in'; g2.fillStyle = '#f6f6f2'; g2.fillRect(0, 0, im.width, im.height); const k = 900 / im.width; g.save(); g.translate(80, 512); g.rotate(Math.PI / 2); g.drawImage(t2, -im.width * k / 2, -im.height * k / 2, im.width * k, im.height * k); g.restore(); } tex.needsUpdate = true; };
-      paint(null); const p = E2[2], q = E2[1], ln = Math.hypot(p[0] - q[0], p[1] - q[1]), ux = (q[0] - p[0]) / ln, uz = (q[1] - p[1]) / ln, nx = uz * s2, nz = -ux * s2;
+      paint(null); const p = E2[1], q = E2[2], ln = Math.hypot(p[0] - q[0], p[1] - q[1]), ux = (q[0] - p[0]) / ln, uz = (q[1] - p[1]) / ln, nx = uz * s2, nz = -ux * s2; // 고리 순서(E2[1]→E2[2]) 그대로 → 바깥 법선
       const gm = new THREE.MeshStandardMaterial({ color: 0x0f8a5f }), fm = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: .15 });
       const sgn = new THREE.Mesh(new THREE.BoxGeometry(1.3, 12.0, .35), [gm, gm, gm, gm, fm, gm]); sgn.position.set((p[0] + q[0]) / 2 + nx * .5, G + 11.5, (p[1] + q[1]) / 2 + nz * .5); sgn.rotation.y = Math.atan2(nx, nz); grp.add(sgn);
       let n = 0; const t = () => { const im = world.logoImgs && world.logoImgs.deptImg && world.logoImgs.deptImg.daimaru; if (im) return paint(im); if (++n < 40) setTimeout(t, 800); }; t(); }
