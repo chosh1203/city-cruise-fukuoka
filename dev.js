@@ -2896,7 +2896,7 @@ function buildKego() {
   const gravel = new THREE.MeshStandardMaterial({ map: kgTex('kgGravel', (g, w, h) => { g.fillStyle = '#d6d2c8'; g.fillRect(0, 0, w, h); const R = rng(9); for (let i = 0; i < 2600; i++) { const v = 170 + (R() * 70 | 0); g.fillStyle = `rgb(${v},${v - 3},${v - 9})`; g.fillRect(R() * w, R() * h, 2, 2); } }), color: 0x9b968c, roughness: 1 });
   const sando = new THREE.MeshStandardMaterial({ map: kgTex('kgSando', (g, w, h) => { g.fillStyle = '#a9a398'; g.fillRect(0, 0, w, h); const R = rng(3); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 160 + (R() * 30 | 0); g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); } }), color: 0xb0aba2, roughness: .9 });
   const lawnM = new THREE.MeshStandardMaterial({ color: 0x5f8a3e, roughness: 1 });
-  const granite = new THREE.MeshStandardMaterial({ color: 0xa8a49b, roughness: .85 }), conc = new THREE.MeshStandardMaterial({ color: 0xbfbab0, roughness: .85 });
+  const granite = new THREE.MeshStandardMaterial({ color: 0x8e8a82, roughness: .88 }), conc = new THREE.MeshStandardMaterial({ color: 0xbfbab0, roughness: .85 });
   const add = (g, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, G + y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
   // ---- 공원 바닥: 화강석 판석 + 서쪽 잔디 언덕(서쪽으로 갈수록 높아짐, 위 가장자리에 계단실 지붕 2동)
   kgFlat(grp, KG_PARK, pave, .07, 3.2);
@@ -2947,7 +2947,7 @@ add(new THREE.BoxGeometry(.5, 1.25, L), granite, (a[0] + b[0]) / 2, .62, (a[1] +
   { const S = [F.at(-1.5, -2.2), F.at(80, -2.2), F.at(80, 2.2), F.at(-1.5, 2.2)]; kgFlat(grp, S, sando, .09, 2.4); // 서쪽 참도(돌판)
     kgFlat(grp, [[616.3, -459.5], [620.6, -460.8], [626.5, -435.5], [623.0, -434.4]], sando, .09, 2.4); // 남쪽 참도
     kgFlat(grp, [F.at(66, -7), F.at(80, -7), F.at(80, 7), F.at(66, 7)], sando, .085, 2.4); } // 입구 광장
-  const stone = new THREE.MeshStandardMaterial({ color: 0xa6a299, roughness: .9 }), lamp = new THREE.MeshStandardMaterial({ color: 0x302820, emissive: 0xffc070, emissiveIntensity: 0, roughness: .8 }); (world.heroNight = world.heroNight || []).push(lamp);
+  const stone = new THREE.MeshStandardMaterial({ color: 0x8c887f, roughness: .92 }), lamp = new THREE.MeshStandardMaterial({ color: 0x302820, emissive: 0xffc070, emissiveIntensity: 0, roughness: .8 }); (world.heroNight = world.heroNight || []).push(lamp);
   const red = new THREE.MeshStandardMaterial({ color: 0xb8402e, roughness: .6 }), wood = new THREE.MeshStandardMaterial({ color: 0x7a3f24, roughness: .7 }), woodL = new THREE.MeshStandardMaterial({ color: 0x9a5c35, roughness: .7 }), white = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: .7 }), purple = new THREE.MeshStandardMaterial({ color: 0x55307e, roughness: .9, side: THREE.DoubleSide });
   // 서쪽 입구: 대형 석등 한 쌍 + 돌 볼라드 + 화강석 明神鳥居 (사진 'the main entrance', 'the torii and Kego Sandō')
   for (const t of [-5.6, 5.6]) jpLantern(grp, ...F.at(73.5, t), 5.6, F.ry, stone, lamp, true);
@@ -3063,7 +3063,7 @@ function buildSumiyoshi() {
   { const W = [F.at(-.5, -2), F.at(36, -2), F.at(36, 2), F.at(-.5, 2)]; kgFlat(grp, W, sando, .09, 2.4); // 신문~배전 돌 참도
     const p0 = [-505.4, -642.1], p1 = [-520.5, -640.1], p2 = [-604.8, -628.4], p3 = [-623.1, -625.8]; // 서쪽 참도(OSM 724490190)
     for (const [a, b] of [[p0, p1], [p1, p2], [p2, p3]]) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / L * 2.6, nz = (b[0] - a[0]) / L * 2.6; kgFlat(grp, [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], sando, .085, 2.4); } }
-  const red = new THREE.MeshStandardMaterial({ color: 0xc9442c, roughness: .6 }), white = new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: .7 }), green = new THREE.MeshStandardMaterial({ color: 0x2f7a5a, roughness: .5 }), stone = new THREE.MeshStandardMaterial({ color: 0xa6a299, roughness: .9 }), oldStone = new THREE.MeshStandardMaterial({ color: 0x77736a, roughness: .95 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xc9442c, roughness: .6 }), white = new THREE.MeshStandardMaterial({ color: 0xf0ece2, roughness: .7 }), green = new THREE.MeshStandardMaterial({ color: 0x2f7a5a, roughness: .5 }), stone = new THREE.MeshStandardMaterial({ color: 0x8c887f, roughness: .92 }), oldStone = new THREE.MeshStandardMaterial({ color: 0x77736a, roughness: .95 });
   const lamp = new THREE.MeshStandardMaterial({ color: 0x3a2e22, emissive: 0xffc070, emissiveIntensity: 0, roughness: .8 }); (world.heroNight = world.heroNight || []).push(lamp);
   const roofDark = jpRoofMats('tile'), hiwada = (() => { const k = 'm_hiwada'; if (JP_TEX[k]) return JP_TEX[k]; const top = new THREE.MeshStandardMaterial({ map: jpStripeTex('hiwada', '#5a5248', '#4a433b'), roughness: .95, side: THREE.DoubleSide }); return (JP_TEX[k] = { top, soffit: new THREE.MeshStandardMaterial({ color: 0x8a5232, roughness: .8, side: THREE.DoubleSide }), ridge: new THREE.MeshStandardMaterial({ color: 0x3e3832, roughness: .8 }) }); })();
   // 붉은 透塀/회랑 벽 한 구간: 흰 하부판 + 녹색 세로 살창 + 붉은 틀 + 회흑 지붕 갓 (사진 'honden' 2장)
@@ -3141,7 +3141,7 @@ function buildTenjinPark() {
   const G = groundY, grp = new THREE.Group(); grp.name = 'TenjinPark'; scene.add(grp);
   const add = (g, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, G + y, z); o.rotation.y = ry; o.castShadow = o.receiveShadow = true; grp.add(o); return o; };
   const pave = new THREE.MeshStandardMaterial({ map: kgTex('kgPave'), color: 0x9f9a91, roughness: .85 }), soil = new THREE.MeshStandardMaterial({ map: kgTex('smSand'), color: 0x8f8775, roughness: 1 });
-  const lawnM = new THREE.MeshStandardMaterial({ color: 0x5f8a3e, roughness: 1 }), granite = new THREE.MeshStandardMaterial({ color: 0xa29e95, roughness: .85 }), colM = new THREE.MeshStandardMaterial({ color: 0x8e8a82, roughness: .85 });
+  const lawnM = new THREE.MeshStandardMaterial({ color: 0x5f8a3e, roughness: 1 }), granite = new THREE.MeshStandardMaterial({ color: 0x8e8a82, roughness: .88 }), colM = new THREE.MeshStandardMaterial({ color: 0x8e8a82, roughness: .85 });
   const water = new THREE.MeshStandardMaterial({ color: 0x4f6f7c, roughness: .05, metalness: .5, transparent: true, opacity: .85 }), jetM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .2, transparent: true, opacity: .45, depthWrite: false });
   // ---- 서쪽: 흙 포장 + 잔디광장(경계석) + 분수광장
   kgFlat(grp, TC_W, soil, .06, 3);
