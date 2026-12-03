@@ -3911,11 +3911,11 @@ function buildTenjinDaimaru() {
     const gf = shop('eg2Shop', '#4c4540');
 
     // ── 기단 벽: 남면(国体道路)은 줄눈만(창·기둥은 아래에서 따로), 나머지 면은 1층 상점 + 작은 창
-    wall([E2[0], E2[1]], s2, 0, 27, rust, 4.2, 4.2); const WTsw = [394.4, -296.3], WTnw = [404.1, -278.4]; // 흰 원통형 탑(PLATEAU 64m 부분) 서쪽 두 모서리 — 기단 벽은 탑 면과 겹치지 않게 끊음
-    { const r1 = [E2[1], E2[2], E2[3], E2[4], E2[5], E2[6], WTnw], r2 = [E2[9], E2[10], E2[0]]; wall(r1, s2, 0, 5.4, gf, 6, 5.4); wall(r1, s2, 5.4, 27, rustWin, 6.3, 8.4); wall(r2, s2, 0, 5.4, gf, 6, 5.4); wall(r2, s2, 5.4, 27, mat(T('eg2PanelE', 256, 256, (g, w, h) => { g.fillStyle = '#dcd5ca'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(95,85,72,.32)'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 2); for (let x = 0; x < w; x += 128) g.fillRect(x, 0, 2, h); }), .7), 3.0, 3.0); } // 동면 모서리 쪽: 큰 석재 판넬(스트리트뷰) collide(E2, 0, 27); kgFlat(grp, E2, mRoof, 26.95, 6);
+    wall([P(8.44, 0), E2[1]], s2, 0, 27, rust, 4.2, 4.2); /* 줄눈 석재 기단 남면은 a=8.44에서 끝(동쪽은 낮은 모서리 덩어리) */ const WTsw = [394.4, -296.3], WTnw = [404.1, -278.4]; // 흰 원통형 탑(PLATEAU 64m 부분) 서쪽 두 모서리 — 기단 벽은 탑 면과 겹치지 않게 끊음
+    { const r1 = [E2[1], E2[2], E2[3], E2[4], E2[5], E2[6], WTnw]; wall(r1, s2, 0, 5.4, gf, 6, 5.4); wall(r1, s2, 5.4, 27, rustWin, 6.3, 8.4); } collide(E2, 0, 21);
     // 남면 기둥·쇼윈도: 서쪽 끝(E2[1])에서 동쪽 모서리 덩어리(a=14)까지 7칸, 가운데(4번째)가 정문
     const sP = s => P(uL - s, 0), piers = [], sq = [];
-    for (let k = 0; k <= 7; k++) { const s = 1.5 + k * (57.9 - 1.5) / 7; piers.push(s); } const BW = (57.9 - 1.5) / 7 - 2.4; // 남면 전체(모서리까지) 7칸
+    const SE_ = uL - 8.44 - 1.2; for (let k = 0; k <= 7; k++) { const s = 1.5 + k * (SE_ - 1.5) / 7; piers.push(s); } const BW = (SE_ - 1.5) / 7 - 2.4; // 남면 전체(모서리까지) 7칸
     const pierM = rustM(2.4, 24.2); piers.forEach(s => { boxAt(2.4, 24.2, .4, pierM, sP(s), 12.1, ns, .2); sq.push([sP(s), 20.2, .42]); });
     for (let k = 0; k < 7; k++) { const s = (piers[k] + piers[k + 1]) / 2, p = sP(s); sq.push([p, 14.8, .03]);
       if (k === 3) { // 정문: 짙은 화강석 문틀(10m) + 원형 문장 + 유리문 + 공식 로고
@@ -3927,32 +3927,35 @@ function buildTenjinDaimaru() {
       plane(BW, 10.1, bayM, p, .9 + 10.1 / 2, ns); plane(BW, .9, granite, p, .45, ns); }
     { const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.3, 1.3), sqM, sq.length); sq.forEach(([p, y, o], k) => { Q.setFromAxisAngle(Yv, Math.atan2(ns[0], ns[1])); M4.compose(new THREE.Vector3(p[0] + ns[0] * o, G + y, p[1] + ns[1] * o), Q, new THREE.Vector3(1, 1, 1)); im.setMatrixAt(k, M4); }); grp.add(im); }
     // 코니스(24.2m)와 기단 윗선(27m) — 남면 서쪽 끝~모서리 덩어리
-    { const a0 = sP(0), a1 = sP(uL), mid = [(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2]; boxAt(uL, .55, .9, whiteM, mid, 24.45, ns, .45); boxAt(uL, .35, .35, whiteM, mid, 27.15, ns, .17); }
+    { const CL = uL - 8.44, a0 = sP(0), a1 = sP(CL), mid = [(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2]; boxAt(CL, .55, .9, whiteM, mid, 24.45, ns, .45); boxAt(CL, .35, .35, whiteM, mid, 27.15, ns, .17); }
 
-    // ── 남동 모서리(스트리트뷰 2024.11·12 재확인): 모서리는 기단·분홍 몸체 모두 튀어나옴 없이 직각. 기단 윗선(27m)~2개 층(33.75m) 사이가 동쪽으로 열린 홈이고,
-    //    그 안에 유리띠가 약간 들어가서 시작 — 흰 탑 남면에서 동쪽 면과 나란히 남쪽으로 오다가 약 120°로 꺾여 남면 안쪽(a≈9.5)까지 비스듬히. 위 분홍 몸체는 홈 위로 내밀어 있음
+    // ── 남동 모서리(스트리트뷰 2024.11 재확인): 기단 남면(줄눈 석재·분홍 탑)은 a=8.44(분홍 탑 남동 모서리)에서 직각으로 끝나고, 그 동쪽은 낮은 판넬 덩어리(0~21m, 모서리 직각)
+    //    위에 유리층(21~27.6m)이 덩어리 면에서 0.8m 들어가 얹힘 — 흰 탑 남면에서 동쪽 면과 나란히 내려오다 약 120°로 꺾여 기단 끝(a=8.44) 안쪽까지. 유리층 위는 덮는 것 없이 열려 있고 분홍 탑은 그 뒤로 물러나 있음
     const panelM = mat(T('eg2Panel', 256, 256, (g, w, h) => { const R = rng(61); g.fillStyle = '#dcd5ca'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R() < .5 ? '90,80,70' : '255,255,255'},.04)`; g.fillRect(R() * w, R() * h, 4 + R() * 12, 2 + R() * 6); } g.fillStyle = 'rgba(95,85,72,.32)'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 2); for (let x = 0; x < w; x += 128) g.fillRect(x, 0, 2, h); }), .7);
-    const RY0 = 27, RY1 = 27 + 2 * 3.375, G0 = P(1.2, 18.2), G1 = P(1.2, 4.78), G2 = P(9.48, 0); // G1에서 120° 꺾임(방향 0.866u − 0.5v)
-    const REC = [E2[0], G2, G1, G0, E2[9], E2[10]];
-    kgFlat(grp, REC, mRoof, RY0 + .02, 4); slab(REC, RY1 - .25, RY1, whiteM); // 홈 바닥 + 위 분홍 몸체 밑면(흰 처마)
-    // 동면 1층: 상점 유리(필로티 없음) 위 처마 띠 + ELGÂLA / OFFICE 브론즈 글자
+    const CA = 8.44, BY = 21.0, GY = 27.6, CBK = [E2[0], P(CA, 0), P(CA, 18.2), E2[9], E2[10]], cks = fkPolyOrient(CBK);
+    wall([E2[0], P(CA, 0)], s2, 0, 5.4, gf, 6, 5.4); wall([E2[0], P(CA, 0)], s2, 5.4, BY, panelM, 3.0, 3.0); wall([E2[9], E2[10], E2[0]], s2, 0, 5.4, gf, 6, 5.4); wall([E2[9], E2[10], E2[0]], s2, 5.4, BY, panelM, 3.0, 3.0);
+    kgFlat(grp, CBK, mRoof, BY, 4); collide(CBK, 0, BY); wall(CBK.concat([CBK[0]]), cks, BY - .35, BY + .35, whiteM, 3, 1, .04);
+    wall([P(CA, 0), P(CA, .8)], s2, BY, 27, rust, 4.2, 4.2); // 기단 남면 끝의 직각 모서리 면(유리층이 이보다 살짝 안쪽에서 시작)
+    plane(1.3, 1.3, sqM, P(1.6, 0), 15.5, ns); plane(2.0, 1.8, new THREE.MeshStandardMaterial({ color: 0x9a9690, roughness: .6 }), P(6.2, 0), 15.5, ns);
+    // 동면 1층: 상점 유리 위 처마 띠 + ELGÂLA / OFFICE 브론즈 글자
     { const a0 = P(0, 1.5), a1 = P(0, 17.5), mid = [(a0[0] + a1[0]) / 2, (a0[1] + a1[1]) / 2]; boxAt(16, .45, .9, whiteM, mid, 5.35, ne, .45); }
     [...'ELGÂLA'].forEach((ch, k) => { const m = ccChar3D(ch, 1.5, '#8a6a3c'); const p = P(0, 9.2 + k * 1.05); if (m) mountLogo(m, p[0] + ne[0] * .15, G + 7.4, p[1] + ne[1] * .15, ne[0], ne[1], grp); });
     [...'OFFICE'].forEach((ch, k) => { const m = ccChar3D(ch, .62, '#6f5838'); const p = P(0, 10.5 + k * .52); if (m) mountLogo(m, p[0] + ne[0] * .15, G + 6.25, p[1] + ne[1] * .15, ne[0], ne[1], grp); });
-    // 홈 속 유리띠(27~33.75m): 청록 유리 + 흰 멀리언, 2개 층(가로 띠 30.4m)
-    { const GL = [G0, G1, G2], gs = s2;
+    // 유리층(21~27.6m, 2개 층): 청록 유리 + 흰 멀리언, 위는 흰 테두리 + 평지붕(덮는 것 없음)
+    const G0 = P(.8, 18.2), G1 = P(.8, 5.21), G2 = P(CA, .8); // G1에서 120° 꺾임
+    { const GL = [G0, G1, G2], gs = s2, GR = [G0, G1, G2, P(CA, 18.2)];
       const blue = night(new THREE.MeshStandardMaterial({ map: T('eg2Teal', 128, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w * .6, h); gr.addColorStop(0, '#b9dbe0'); gr.addColorStop(.5, '#79aeb8'); gr.addColorStop(1, '#4f8592'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.1)'; for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 2); }), roughness: .1, metalness: .45, emissive: 0xfff0d8, emissiveIntensity: 0 }));
-      wall(GL, gs, RY0, RY1, blue, 1.6, 3.375);
+      wall(GL, gs, BY, GY, blue, 1.6, 3.3); wall(GL, gs, GY, GY + .45, whiteM, 3, 1, .03); kgFlat(grp, GR, mRoof, GY + .4, 4); collide(GR, BY, GY + .4 - BY);
       const mul = []; for (let i = 0; i + 1 < GL.length; i++) { const [x1, z1] = GL[i], [x2, z2] = GL[i + 1], l = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / l, uz = (z2 - z1) / l, nx = uz * gs, nz = -ux * gs, n = Math.max(1, Math.round(l / 1.6)), a = Math.atan2(nx, nz);
-        for (let k = 0; k <= n; k++) mul.push([x1 + ux * l * k / n + nx * .07, (RY0 + RY1) / 2, z1 + uz * l * k / n + nz * .07, a, .14, RY1 - RY0, .14]);
-        for (const y of [RY0 + .12, (RY0 + RY1) / 2, RY1 - .3]) mul.push([(x1 + x2) / 2 + nx * .07, y, (z1 + z2) / 2 + nz * .07, a, l, .2, .14]); }
+        for (let k = 0; k <= n; k++) mul.push([x1 + ux * l * k / n + nx * .07, (BY + GY) / 2, z1 + uz * l * k / n + nz * .07, a, .14, GY - BY, .14]);
+        for (const y of [BY + .12, (BY + GY) / 2]) mul.push([(x1 + x2) / 2 + nx * .07, y, (z1 + z2) / 2 + nz * .07, a, l, .2, .14]); }
       const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: .4 }), mul.length);
       mul.forEach(([x, y, z, a, sx, sy, sz], k) => { Q.setFromAxisAngle(Yv, a); M4.compose(new THREE.Vector3(x, G + y, z), Q, new THREE.Vector3(sx, sy, sz)); im.setMatrixAt(k, M4); }); grp.add(im); }
 
     // ── 매스(PLATEAU d4f099a9 정점 높이별 실측): 남동 모서리~북쪽 분홍 몸체 54m, 파사주 쪽 서단 39m, 그 위 탑 60.75m, 서단 기계실 64m, 북동 흰 원통형 탑 64m
     const WP = 2.813, FH = 3.375; // 분홍 창 격자: 가로 2.813m(탑 남동 모서리 a=8.44가 정확히 3칸), 층고 3.375m(27→54m = 8개 층)
-    const PK = [E2[0], [430.9, -335.6], [435.5, -335.4], [439.5, -328.6], [435.5, -326.6], [440.8, -316.3], [446.2, -305.9], [438.5, -301.3], E2[4], E2[5], E2[6], WTnw, WTsw, E2[9], E2[10]], ps = fkPolyOrient(PK);
-    wall([PK[0], PK[1]], ps, 27, 54, pink, WP, FH); wall(PK.slice(1, 7), ps, 39, 54, pink, WP, FH); wall(PK.slice(6, 12), ps, 27, 54, pink, WP, FH); wall([PK[13], PK[14], PK[0]], ps, RY1, 54, pink, WP, FH); wall([G2, PK[0]], ps, RY0, RY1, pink, WP, FH); // 동면은 홈 위부터, 남면 벽 안쪽 면(홈 끝)
+    const PK = [P(8.44, 0), [430.9, -335.6], [435.5, -335.4], [439.5, -328.6], [435.5, -326.6], [440.8, -316.3], [446.2, -305.9], [438.5, -301.3], E2[4], E2[5], E2[6], WTnw, WTsw, P(8.44, 18.2)], ps = fkPolyOrient(PK); // 모서리 덩어리·유리층 위는 비움(분홍은 a=8.44 뒤로 물러남)
+    wall([PK[0], PK[1]], ps, 27, 54, pink, WP, FH); wall(PK.slice(1, 7), ps, 39, 54, pink, WP, FH); wall(PK.slice(6, 12), ps, 27, 54, pink, WP, FH); wall([PK[12], PK[13], PK[0]], ps, 27, 54, pink, WP, FH); // 유리층 지붕 뒤로 물러난 분홍 동면
     kgFlat(grp, PK, mRoof, 53.9, 6); collide(PK, 27, 27); wall(PK.concat([PK[0]]), ps, 53.5, 54.0, whiteM, 3, 1, .05);
     const W39 = [[430.9, -335.6], E2[1], E2[2], E2[3], [446.2, -305.9], [440.8, -316.3], [435.5, -326.6], [439.5, -328.6], [435.5, -335.4]], ws = fkPolyOrient(W39);
     wall(W39.slice(0, 5), ws, 27, 39, pink, WP, FH); kgFlat(grp, W39, mRoof, 39, 6); collide(W39, 27, 12); wall(W39.slice(0, 5), ws, 38.6, 39.0, whiteM, 3, 1, .05);
