@@ -3952,8 +3952,8 @@ function buildTenjinDaimaru() {
       const c = PH[0], d = PH[1], ld = Math.hypot(d[0] - c[0], d[1] - c[1]), dx = (d[0] - c[0]) / ld, dz = (d[1] - c[1]) / ld;
       wall([c, [c[0] + dx * 1.4, c[1] + dz * 1.4]], hsg, 21.5, HP + .3, new THREE.MeshStandardMaterial({ color: 0x9d9fa3, roughness: .5, metalness: .25 }), 1.4, 3, .06);
       // 크림 고전 기단(PH0→PH1 전체 폭 하나의 그림): 1층 어두운 가게 유리, 4개 벽기둥, 가운데 두 칸에 세로 배너, 위쪽 작은 창 2줄, 맨 위 코니스
-      const creamTex = T('dmCream', 512, 560, (g, w, h) => { const Y = m => h * (1 - m / 21.5), X = f => w * f;
-        g.fillStyle = '#d8cebb'; g.fillRect(0, 0, w, h); const R = rng(91); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${R() < .5 ? '90,70,40' : '255,250,240'},.05)`; g.fillRect(R() * w, R() * h, 6 + R() * 10, 2 + R() * 4); }
+      const creamTex = T('dmCream2', 512, 560, (g, w, h) => { const Y = m => h * (1 - m / 21.5), X = f => w * f;
+        g.fillStyle = '#cdc0a8'; g.fillRect(0, 0, w, h); const R = rng(91); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${R() < .5 ? '90,70,40' : '255,250,240'},.05)`; g.fillRect(R() * w, R() * h, 6 + R() * 10, 2 + R() * 4); }
         g.fillStyle = 'rgba(110,90,60,.35)'; for (let m = 4.6; m < 8.8; m += .7) g.fillRect(0, Y(m), w, 1.5); for (let m = 8.8; m < 20; m += 1.4) g.fillRect(0, Y(m), w, 1);
         g.fillStyle = '#232a30'; g.fillRect(0, Y(4.6), w, h - Y(4.6)); g.fillStyle = 'rgba(255,232,196,.22)'; for (let x = 8; x < w; x += 64) g.fillRect(x, Y(4.1), 52, Y(.3) - Y(4.1)); g.fillStyle = '#cfc4b0'; g.fillRect(0, Y(4.9), w, Y(4.6) - Y(4.9));
         const pil = [.03, .35, .65, .97]; for (const f of pil) { g.fillStyle = '#e4dbc9'; g.fillRect(X(f) - 13, Y(20.3), 26, Y(4.9) - Y(20.3)); g.fillStyle = 'rgba(80,60,40,.28)'; g.fillRect(X(f) + 11, Y(20.3), 3, Y(4.9) - Y(20.3)); g.fillStyle = '#e9e1d1'; g.fillRect(X(f) - 17, Y(20.6), 34, Y(20.0) - Y(20.6)); }
@@ -4127,7 +4127,7 @@ function buildTenjinDaimaru() {
         g.fillStyle = '#262b2f'; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) g.fillRect(i * 64 + 22, j * 64 + 22, 20, 24);
         const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(125,175,195,.5)'); gr.addColorStop(.5, 'rgba(60,112,124,.28)'); gr.addColorStop(1, 'rgba(140,190,205,.45)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
         g.fillStyle = '#a3bab5'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 6); g.fillStyle = '#8fa7a3'; for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 4, h); }, .12, .45);
-      const silver = nmat('eg1Silver', 256, 256, (g, w, h, em) => { const W = [[1, 0], [3, 1]];
+      const silver = nmat('eg1Silver2', 256, 256, (g, w, h, em) => { const W = [[2, 1]]; // Commons 2025.10: 작은 창이 드문드문
         if (em) { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffe6c0'; for (const [c, f] of W) g.fillRect(c * 51 + 8, f * 128 + 46, 36, 36); return; }
         g.fillStyle = '#c3c7ca'; g.fillRect(0, 0, w, h); const R = rng(79); for (let i = 0; i < 200; i++) { g.fillStyle = `rgba(${R() < .5 ? '0,0,0' : '255,255,255'},.035)`; g.fillRect(R() * w, R() * h, 8, 4); }
         g.fillStyle = 'rgba(60,70,80,.28)'; for (let x = 0; x < w; x += 51.2) g.fillRect(x, 0, 2, h); g.fillStyle = 'rgba(60,70,80,.16)'; for (let y = 0; y < h; y += 64) g.fillRect(0, y, w, 1.5);
