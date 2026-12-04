@@ -736,6 +736,9 @@ for (const url of TILESETS) {
   t.addEventListener('dispose-model', ({ scene: s }) => {
     s.traverse(o => { if (o.isMesh) { if (o.userData.cutMesh) { scene.remove(o.userData.cutMesh); o.userData.cutMesh.geometry.dispose(); } LOD1_MESHES.delete(o); const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); try { o.geometry.disposeBoundsTree(); } catch (e) {} } });
   });
+  // 타일(또는 구 전체 tileset.json) 내려받기가 한 번 실패하면 TilesRenderer는 다시 시도하지 않는다 → 博多区 파일 하나가 실패하면 中洲·博多 건물이 통째로 빠짐. 실패분을 주기적으로 되살려 다시 받게 함(최대 40회, 간격 점점 늘림)
+  t.addEventListener('load-error', ({ url, error }) => console.warn('tile load-error', url, error && error.message));
+  { let tries = 0; const retry = () => { const failed = (t.stats && t.stats.failed) || 0, rootFail = !t.root && !t.isLoading; if ((failed > 0 || rootFail) && tries < 40) { tries++; try { t.resetFailedTiles(); if (rootFail) t.rootLoadingState = 0; } catch (e) {} console.warn('tiles retry', tries, url.split('/').slice(-2, -1)[0], failed); } setTimeout(retry, Math.min(30000, 3000 + tries * 1500)); }; setTimeout(retry, 3000); }
   scene.add(t.group);
   tilesets.push(t);
 }
@@ -4907,10 +4910,10 @@ function buildFacadeBldg(spec) {
         quad(B.reveal, at(0, gBot, 0), at(L, gBot, 0), at(L, gBot, -d), at(0, gBot, -d));      // 창턱
         quad(B.reveal, at(0, gTop, -d), at(L, gTop, -d), at(L, gTop, 0), at(0, gTop, 0));      // 창 윗면
         // 멀리언(세로 창살): 피치마다 돌출 박스
-        const mw = (f.mullW ?? sk.mullW) / 2, md = f.mullD ?? sk.mullD;
+        const mw = (f.mullW ?? sk.mullW ?? 0) / 2, md = f.mullD ?? sk.mullD ?? 0; // 멀리언 치수가 없는 스킨은 멀리언 없음(예전엔 NaN 좌표 → 콘솔 오류)
         for (const th of (f.transom ?? sk.transom ?? [])) { const yy = ya + th; quad(B.mull, at(0, yy - .06, md), at(L, yy - .06, md), at(L, yy + .06, md), at(0, yy + .06, md)); quad(B.mull, at(0, yy + .06, md), at(L, yy + .06, md), at(L, yy + .06, -d), at(0, yy + .06, -d)); }
         if (sk.hbar) for (const yy of [gBot, gTop]) { quad(B.mull, at(0, yy - .07, md), at(L, yy - .07, md), at(L, yy + .07, md), at(0, yy + .07, md)); }
-        for (let k = 0; k <= n; k++) { const s = k * w; const s0 = Math.max(0, s - mw), s1 = Math.min(L, s + mw);
+        if (mw > 0) for (let k = 0; k <= n; k++) { const s = k * w; const s0 = Math.max(0, s - mw), s1 = Math.min(L, s + mw);
           quad(B.mull, at(s0, gBot, md), at(s1, gBot, md), at(s1, gTop, md), at(s0, gTop, md));
           quad(B.mull, at(s0, gBot, -d), at(s0, gBot, md), at(s0, gTop, md), at(s0, gTop, -d)); quad(B.mull, at(s1, gBot, md), at(s1, gBot, -d), at(s1, gTop, -d), at(s1, gTop, md)); }
         if (sk.sub) for (let k = 0; k < n; k++) for (let j = 1; j <= sk.sub; j++) { const s = k * w + w * j / (sk.sub + 1), hw = .035, dd = Math.min(md, .08); // 칸 안의 가는 세로 창살
