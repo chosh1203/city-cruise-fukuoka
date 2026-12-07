@@ -6253,13 +6253,16 @@ addEventListener('keydown', e => {
   const k = keyOf(e);
   if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
   keys[k] = true;
+  // 지도: 운전 중·항공뷰 어디서든 M으로 열고 닫기, ESC로 닫기 (예전엔 항공뷰에서 지도를 열면 키 입력이 항공뷰 쪽에서 끊겨 M으로 닫히지 않았음)
+  if (state.map && (k === 'm' || k === 'escape')) { toggleMap(false); return; }
+  if (k === 'm' && fly.on && !state.menu && !state.panel) { toggleMap(true); return; }
   if (fly.on) { if (k === 'enter') flyToDrive(); return; }
   if (!state.driving) return;
   if (k === 'v' && !state.menu && !state.map && !state.panel) { startFly(new THREE.Vector3(state.x, 0, state.z)); return; }
-  if (k === 'escape') { if (state.panel) closePanel(); else if (state.map) toggleMap(false); else toggleMenu(); }
+  if (k === 'escape') { if (state.panel) closePanel(); else toggleMenu(); }
   if (state.menu) return;
   if (k === 'c') state.cam = (state.cam + 1) % 3;
-  if (k === 'm') toggleMap();
+  if (k === 'm') toggleMap(true);
   if (k === 't') { timeIdx = (timeIdx + 1) % 4; applyEnv(); }
   if (k === 'r' && !state.panel) resetCar();
   if (k === 'g' && google.tiles) { setGoogle(!google.on); toast(google.on ? '실사 모드 (Google 3D)' : '일러스트 모드 (PLATEAU)'); }
@@ -6472,15 +6475,23 @@ $('pMap').onclick = () => { closePanel(); toggleMap(true); };
 function toggleMap(v) {
   state.map = v ?? !state.map;
   $('map').classList.toggle('on', state.map);
+  { const fb = document.getElementById('flybar'); if (fb) fb.style.visibility = state.map ? 'hidden' : ''; } // 항공뷰 조작 안내가 지도 위를 가리지 않게
+  state.mapHover = null;
   if (state.map) renderPoiList();
 }
 function renderPoiList() {
   $('poiList').innerHTML = ['TENJIN', 'NAKASU', 'HAKATA'].map(a => `<p class="sub" style="margin:18px 0 4px;color:var(--ink);font:700 11px Archivo,sans-serif;letter-spacing:.14em">${a}</p>` +
     POIS.filter(p => p.area === a).map(p => `<button class="poi ${log.visited[p.id] ? 'v' : ''} ${state.target === p ? 't' : ''}" data-id="${p.id}"><span>${p.ko}<small class="jp">${p.ja}</small></span><i>${state.target === p ? 'TARGET' : log.visited[p.id] ? 'VISITED' : ''}</i></button>`).join('')).join('');
-  $('poiList').querySelectorAll('.poi').forEach(b => b.onclick = () => { const p = POIS.find(q => q.id === b.dataset.id); state.target = p; teleportTo(p.pos.x, p.pos.z); });
+  $('poiList').querySelectorAll('.poi').forEach(b => { const p = POIS.find(q => q.id === b.dataset.id); b.onclick = () => { state.target = p; teleportTo(p.pos.x, p.pos.z); };
+    b.onmouseenter = () => { state.mapHover = p; }; b.onmouseleave = () => { if (state.mapHover === p) state.mapHover = null; }; }); // 목록에 마우스를 올리면 지도 위 그 점에 이름표
 }
 { const mn = $('mini'); mn.style.pointerEvents = 'auto'; mn.style.cursor = 'pointer'; mn.title = '지도 열기'; mn.addEventListener('click', () => toggleMap(true)); }
 $('mapC').style.cursor = 'crosshair'; { const sb = document.querySelector('#map aside .sub'); if (sb) sb.innerHTML = '지도에서 가고 싶은 곳을 누르거나 아래 장소를 선택하면 <b style="color:var(--ink)">그 위치로 바로 이동</b>합니다. <span style="color:var(--ink)">M</span> 키로 닫기'; }
+// 지도 위 점에 마우스를 올리면 그 장소 이름만 보여 줌(점마다 이름을 늘어놓으면 겹쳐서 읽을 수 없었음)
+$('mapC').addEventListener('mousemove', e => { const r = e.target.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; let best = null, bd = 16;
+  for (const p of POIS) { const s = mapView.toScreen(p.pos); const d = Math.hypot(s.x - mx, s.y - my); if (d < bd) { bd = d; best = p; } }
+  state.mapHover = best; e.target.style.cursor = best ? 'pointer' : 'crosshair'; });
+$('mapC').addEventListener('mouseleave', () => { state.mapHover = null; });
 $('mapC').addEventListener('click', e => {
   const r = e.target.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top;
   let best = null, bd = 26;
@@ -6514,40 +6525,38 @@ function drawMap(cv, cx, cz, metersPerPx, rotate, full) {
     if (Math.max(a.x, b.x) < -W || Math.min(a.x, b.x) > W || Math.max(a.y, b.y) < -H || Math.min(a.y, b.y) > H) continue;
     g.drawImage(t.img, a.x, a.y, b.x - a.x + .6, b.y - a.y + .6);
   }
-  g.fillStyle = 'rgba(11,13,16,.62)'; g.fillRect(-W, -H, W * 2, H * 2);
-  if (RC.ready) { const a = toS(geo(33.6030, 130.3880)); g.globalAlpha = .55; g.drawImage(roadCanvas, a.x, a.y, roadCanvas.width * RC.mpp / metersPerPx, roadCanvas.height * RC.mpp / metersPerPx); g.globalAlpha = 1; }
+  g.fillStyle = full ? 'rgba(11,13,16,.74)' : 'rgba(11,13,16,.62)'; g.fillRect(-W, -H, W * 2, H * 2); // 전체 지도: 항공사진을 더 눌러 점이 잘 보이게
+  if (RC.ready) { const a = toS(geo(33.6030, 130.3880)); g.globalAlpha = full ? .45 : .55; g.drawImage(roadCanvas, a.x, a.y, roadCanvas.width * RC.mpp / metersPerPx, roadCanvas.height * RC.mpp / metersPerPx); g.globalAlpha = 1; }
   // bounds
   const bnw = toS(geo(BOUNDS.n, BOUNDS.w)), bse = toS(geo(BOUNDS.s, BOUNDS.e));
   g.strokeStyle = 'rgba(255,106,43,.7)'; g.setLineDash([6, 5]); g.lineWidth = full ? 2 : 1.5; g.strokeRect(bnw.x, bnw.y, bse.x - bnw.x, bse.y - bnw.y); g.setLineDash([]);
-  // POIs
-  const placed = full ? POIS.map(p => { const s = toS(p.pos); return { x: s.x - 8, y: s.y - 8, w: 16, h: 16 }; }) : [];
-  for (const p of POIS) {
-    const s = toS(p.pos); const v = log.visited[p.id];
-    g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate);
-    g.fillStyle = state.target === p ? '#ff6a2b' : v ? '#f3f1ec' : 'rgba(243,241,236,.0)';
-    g.strokeStyle = state.target === p ? '#ff6a2b' : '#f3f1ec'; g.lineWidth = 2;
-    g.beginPath(); g.arc(0, 0, full ? 7 : 5, 0, 7); g.fill(); g.stroke();
-    g.restore();
-    if (full) {
-      g.font = '600 13px Pretendard, sans-serif';
-      const tw = g.measureText(p.ko).width + 12, th = 20;
-      const cands = [[12, -10], [-12 - tw, -10], [-tw / 2, -32], [-tw / 2, 12], [12, -30], [12, 10], [-12 - tw, -30], [-12 - tw, 10]];
-      let best = cands[0], bestHit = 1e9;
-      for (const [ox, oy] of cands) {
-        const r = { x: s.x + ox, y: s.y + oy, w: tw, h: th };
-        let hit = 0;
-        for (const q of placed) { const ix = Math.max(0, Math.min(r.x + r.w, q.x + q.w) - Math.max(r.x, q.x)), iy = Math.max(0, Math.min(r.y + r.h, q.y + q.h) - Math.max(r.y, q.y)); hit += ix * iy; }
-        if (hit < bestHit) { bestHit = hit; best = [ox, oy]; if (!hit) break; }
-      }
-      const r = { x: s.x + best[0], y: s.y + best[1], w: tw, h: th }; placed.push(r);
-      g.fillStyle = 'rgba(11,13,16,.78)'; g.fillRect(r.x, r.y, r.w, r.h);
-      g.fillStyle = state.target === p ? '#ff6a2b' : '#f3f1ec'; g.fillText(p.ko, r.x + 6, r.y + 14.5);
-    }
-  }
   // area labels (full)
   if (full) {
-    g.font = '800 22px Archivo, sans-serif'; g.fillStyle = 'rgba(243,241,236,.5)';
+    g.font = '800 26px Archivo, sans-serif'; g.fillStyle = 'rgba(243,241,236,.22)'; // 구역 이름은 배경처럼 옅게
     for (const [t, la, lo] of [['TENJIN', 33.5925, 130.3975], ['NAKASU', 33.5968, 130.4082], ['HAKATA', 33.5925, 130.4185]]) { const s = toS(geo(la, lo)); g.fillText(t, s.x - 40, s.y); }
+  }
+  // POIs: 점만 그리고, 이름은 마우스를 올린 장소 하나만(전체 지도)
+  const dotR = full ? 7.5 : 5;
+  for (const p of POIS) {
+    const s = toS(p.pos); const v = log.visited[p.id], hv = full && state.mapHover === p, tg = state.target === p;
+    g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate);
+    const r = hv ? dotR + 3 : dotR;
+    g.beginPath(); g.arc(0, 0, r + 2, 0, 7); g.fillStyle = 'rgba(11,13,16,.85)'; g.fill(); // 사진 위에서도 보이게 어두운 테두리
+    g.beginPath(); g.arc(0, 0, r, 0, 7);
+    g.fillStyle = tg ? '#ff6a2b' : v ? '#f3f1ec' : 'rgba(11,13,16,.6)'; g.fill();
+    g.strokeStyle = tg || hv ? '#ff6a2b' : '#f3f1ec'; g.lineWidth = 2.2; g.stroke();
+    g.restore();
+  }
+  if (full && state.mapHover) { // 이름표(한국어 + 일본어)
+    const p = state.mapHover, s = toS(p.pos);
+    g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate);
+    g.font = '700 15px Pretendard, sans-serif'; const w1 = g.measureText(p.ko).width; g.font = '500 12px "Hiragino Sans", "Noto Sans JP", sans-serif'; const w2 = g.measureText(p.ja).width;
+    const tw = Math.max(w1, w2) + 24, th = 50; let bx = -tw / 2, by = -dotR - 14 - th; if (s.y + by < -H / 2 + 8) by = dotR + 14; // 위쪽이 잘리면 아래로
+    bx = Math.max(-W / 2 + 8 - s.x, Math.min(W / 2 - 8 - s.x - tw, bx));
+    g.fillStyle = 'rgba(11,13,16,.94)'; g.strokeStyle = '#ff6a2b'; g.lineWidth = 1.5; g.beginPath(); g.roundRect ? g.roundRect(bx, by, tw, th, 8) : g.rect(bx, by, tw, th); g.fill(); g.stroke();
+    g.fillStyle = '#f3f1ec'; g.font = '700 15px Pretendard, sans-serif'; g.fillText(p.ko, bx + 12, by + 21);
+    g.fillStyle = 'rgba(243,241,236,.6)'; g.font = '500 12px "Hiragino Sans", "Noto Sans JP", sans-serif'; g.fillText(p.ja + (log.visited[p.id] ? '  ·  VISITED' : ''), bx + 12, by + 39);
+    g.restore();
   }
   // car
   const cs = toS(new THREE.Vector3(state.x, 0, state.z));
