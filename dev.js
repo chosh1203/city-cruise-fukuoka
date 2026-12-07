@@ -39,6 +39,7 @@ const HARD = 70; // 경계 바깥 허용 m
 // ------------------------------------------------------------ data
 const IMG = 'https://upload.wikimedia.org/wikipedia/commons/';
 const TH = (p, f) => `https://upload.wikimedia.org/wikipedia/commons/thumb/${p}/${f}/1280px-${f}`;
+const THF = (p, n) => TH(p, encodeURIComponent(n.replace(/ /g, '_')));
 const POIS = [
  { id:'parco', area:'TENJIN', ko:'후쿠오카 파르코', ja:'福岡パルコ', en:'Fukuoka PARCO', lat:33.590796, lon:130.398607, r:42,
    photo:TH('5/53','Fukuoka-Parco_20180916.jpg'),
@@ -115,6 +116,68 @@ const POIS = [
    desc:'신칸센과 JR, 지하철이 모이는 규슈의 관문. 역 서쪽 하카타 출구 앞 광장은 계절마다 이벤트와 일루미네이션이 열리는 하카타의 얼굴입니다.',
    todo:['신칸센·JR·지하철 환승의 중심','겨울 크리스마스 마켓과 일루미네이션','에키벤(역 도시락) 쇼핑'],
    addr:'福岡市博多区博多駅中央街1-1', hours:'상시', url:'https://www.jrkyushu.co.jp/' },
+ { id:'iwataya', area:'TENJIN', ko:'이와타야 본점', ja:'岩田屋本店', en:'Iwataya Main Store', lat:33.588750, lon:130.397397, r:36,
+   photo:THF('3/32','Iwataya Main Building 20150604.JPG'),
+   desc:'1936년 창업한 후쿠오카의 대표 백화점. 녹색 유리 원통이 서 있는 본관과 신관 두 건물로 이루어져 있고, 명품·화장품·규슈 식품관과 레스토랑가가 모여 있습니다.',
+   todo:['본관 지하 식품관에서 규슈 디저트·선물 쇼핑','신관 7층 레스토랑가 「이트 파라다이스」에서 식사','본관 7층 입장료 서점 「분키츠 후쿠오카 텐진」 들러 보기'],
+   addr:'福岡市中央区天神2-5-35', hours:'10:00–20:00 (신관 7F 레스토랑가 11:00–22:00)', url:'https://www.mistore.jp/store/iwataya.html' },
+ { id:'cityhall', area:'TENJIN', ko:'후쿠오카 시청·서쪽 후레아이 광장', ja:'福岡市役所・西側ふれあい広場', en:'Fukuoka City Hall & West Plaza', lat:33.590148, lon:130.401685, r:45,
+   photo:THF('9/9a','Façade of Fukuoka City Hall 8-1 Tenjin-1-chōme Chūō-ku Fukuoka City 20221124.jpg'),
+   desc:'건축가 기쿠타케 기요노리가 설계한 15층 시청사와 그 서쪽의 잔디 광장. 광장은 마켓·축제·크리스마스 행사 등 텐진의 큰 이벤트 무대로 쓰입니다.',
+   todo:['서쪽 광장의 계절 이벤트·마켓 구경','다이마루 유리 지붕 통로에서 바로 연결','텐진 중앙공원·아크로스 후쿠오카로 산책'],
+   addr:'福岡市中央区天神1-8-1', hours:'광장 자유 이용 (시청 업무시간은 공식 사이트 참고)', url:'https://www.city.fukuoka.lg.jp/' },
+ { id:'kego', area:'TENJIN', ko:'케고 공원·케고 신사', ja:'警固公園・警固神社', en:'Kego Park & Kego Shrine', lat:33.588146, lon:130.399067, r:34,
+   photo:THF('b/b2','Kego Park the NE view from the SW side Tenjin 2-chōme Chūō-ku Fukuoka 20231114.jpg'),
+   desc:'텐진 한복판의 쉼터 공원과 그 남쪽의 케고 신사. 신사는 옛 후쿠오카성의 수호 신사였고, 2022년 완공된 9층 사무소 빌딩에는 카페가 들어서 있습니다. 겨울에는 공원 일루미네이션이 유명합니다.',
+   todo:['겨울 일루미네이션 시즌 밤 산책','케고 신사 참배와 고슈인 받기','경내 무료 족욕탕에서 잠시 쉬어 가기'],
+   addr:'福岡市中央区天神2-2-20 (警固神社)', hours:'신사 개문 5:30–18:00 · 공원 자유 이용' },
+ { id:'akarenga', area:'TENJIN', ko:'후쿠오카시 아카렌가 문화관', ja:'福岡市赤煉瓦文化館', en:'Fukuoka City Akarenga Cultural Center', lat:33.593141, lon:130.401868, r:26,
+   photo:THF('d/d4','Fukuoka City Akarenga Cultural Center the façade Tenjin 1-chōme Chūō-ku Fukuoka 20250909 162538.jpg'),
+   desc:'1909년 옛 일본생명 규슈지점으로 지어진 붉은 벽돌 건물로, 다쓰노 긴고·가타오카 야스스미가 설계했습니다. 국가 중요문화재이며 작은 탑과 돔 지붕이 특징입니다.',
+   todo:['메이지 시대 붉은 벽돌 외관과 돔 지붕 감상','아르누보 대리석 벽난로 등 내부 둘러보기 (무료)','바로 옆 텐진 브릭 크로스와 함께 보기'],
+   addr:'福岡市中央区天神1-15-30', hours:'9:00–21:00 · 월요일 휴관(공휴일이면 다음 날) · 입관 무료' },
+ { id:'kihinkan', area:'TENJIN', ko:'구 후쿠오카현 공회당 귀빈관', ja:'旧福岡県公会堂貴賓館', en:'Former Fukuoka Prefectural Public Hall Guest House', lat:33.591608, lon:130.404432, r:30,
+   photo:THF('0/0d','Former Fukuoka Prefecture Public Hall Distinguished Guest House the three-quarter view Fukuoka 20231123 174240.jpg'),
+   desc:'1910년 규슈 오키나와 8현 연합 공진회의 귀빈 접대소로 지어진 프렌치 르네상스 양식 목조 건물. 국가 중요문화재로, 나카 강변 텐진 중앙공원 안에 있습니다.',
+   todo:['1·2층 귀빈실과 식당 등 13실 관람','레트로 의상을 입고 관내 둘러보기','1층 귀빈관 카페에서 휴식'],
+   addr:'福岡市中央区西中洲6-29', hours:'9:00–18:00 (입관 17:50까지) · 월요일 휴관 · 일반 200엔', url:'https://www.fukuokaken-kihinkan.jp/' },
+ { id:'mina', area:'TENJIN', ko:'미나 텐진', ja:'ミーナ天神', en:'mina Tenjin', lat:33.589941, lon:130.398995, r:30,
+   photo:THF('7/79','Mina Tenjin the view from Tenjin Hashiguchi Intersection Tenjin 4-chōme Chūō-ku Fukuoka 20240916.jpg'),
+   desc:'2023년 옆 건물 노스 텐진과 하나로 합쳐 새로 문을 연 대형 상업시설. 규슈 최대 유니클로와 GU, 로프트 등이 있고 지하는 텐진 지하상가와 이어집니다.',
+   todo:['1·2층 규슈 최대 유니클로 쇼핑','지하 「미나치카 스트리트」 식당가','텐진 지하상가로 비 맞지 않고 이동'],
+   addr:'福岡市中央区天神4-3-8', hours:'1–6F 10:00–20:00 · B1F 7:00–22:00 · 7F 10:00–21:00 · 8F·RF 10:00–22:00 (매장별 상이)' },
+ { id:'dgc', area:'TENJIN', ko:'후쿠오카 다이묘 가든 시티', ja:'福岡大名ガーデンシティ', en:'Fukuoka Daimyo Garden City', lat:33.589605, lon:130.394754, r:45,
+   photo:THF('7/78','Fukuoka Daimyō Garden City the NE side Daimyo 2-chōme Chūō-ku Fukuoka 20250113.jpg'),
+   desc:'옛 다이묘 초등학교 자리에 2023년 문을 연 복합시설. 리츠칼튼 후쿠오카와 오피스, 음식점이 있고, 가운데 「파크」에는 거대한 코마이누 모양 놀이기구와 이벤트 무대가 있습니다.',
+   todo:['중앙 파크의 대형 코마이누와 비전 타워 구경','1929년 옛 다이묘 초등학교 교사 둘러보기','겨울 「크리스마스 게이트 파크」 마켓'],
+   addr:'福岡市中央区大名2-6-50', hours:'파크 입장 무료 (매장별 상이)' },
+ { id:'tbc2', area:'TENJIN', ko:'텐진 비즈니스 센터 Ⅱ', ja:'天神ビジネスセンターⅡ', en:'Tenjin Business Center Ⅱ', lat:33.590943, lon:130.400816, r:35,
+   desc:'옛 후쿠오카 시청 북별관 자리에 2026년 6월 완공, 8월 4일 개업한 ‘텐진 빅뱅’ 복합 빌딩. 지하 2층부터 지상 5층까지 뚫린 7층 높이 아트리움 「액셀러리움」이 특징입니다.',
+   todo:['규슈 첫 라운지·카페형 대형 서점 「준쿠도 서점」','아트리움 속 토마스 사라세노의 작품 감상','시청 광장·텐진 중앙공원과 연결해 산책'],
+   addr:'福岡市中央区天神1丁目', hours:'매장별 상이' },
+ { id:'brickcross', area:'TENJIN', ko:'텐진 브릭 크로스', ja:'天神ブリッククロス', en:'TENJIN BRICK CROSS', lat:33.592582, lon:130.400962, r:32,
+   photo:THF('6/64','TENJIN BRICK CROSS.jpg'),
+   desc:'2025년 완공된 ‘텐진 빅뱅’ 복합 빌딩. 북쪽 18층·남쪽 13층 두 동으로 이루어져 있고, 옆의 아카렌가 문화관과 어울리도록 벽돌 느낌의 외관을 입혔습니다.',
+   todo:['벽돌 외관과 아카렌가 문화관이 이어지는 거리 풍경','저층부 매장·음식점 둘러보기','쇼와도리 건너 텐진 중앙공원으로 산책'],
+   addr:'福岡市中央区天神1丁目', hours:'매장별 상이' },
+ { id:'hulic', area:'TENJIN', ko:'휴릭 스퀘어 후쿠오카 텐진', ja:'ヒューリックスクエア福岡天神', en:'Hulic Square Fukuoka Tenjin', lat:33.590744, lon:130.397593, r:32,
+   desc:'2025년 1월 개업한 지상 19층 복합 빌딩으로 지하철 텐진역과 바로 이어집니다. 지하 2층~지상 2층은 상업시설, 10~19층은 「더 게이트 호텔 후쿠오카 by HULIC」입니다.',
+   todo:['19층 호텔 로비 라운지 테라스에서 하카타만 전망','저층 음식점·매장 들르기','지하철 텐진역에서 바로 연결'],
+   addr:'福岡市中央区天神2丁目', hours:'매장별 상이' },
+ { id:'fj', area:'TENJIN', ko:'텐진 스미토모생명 FJ 비즈니스 센터', ja:'天神住友生命FJビジネスセンター', en:'Tenjin Sumitomo Life FJ Business Center', lat:33.590463, lon:130.396320, r:35,
+   desc:'2025년 개업한 ‘텐진 빅뱅’ 오피스 빌딩. 북서쪽 둥근 모서리에 층마다 발코니가 둘러진 외관이 특징이며, 지하 2층은 지하철 2번 출구와 가깝습니다.',
+   todo:['둥근 모서리 발코니 외관 감상','지하철 텐진역 2번 출구 쪽 지하 연결','휴릭 스퀘어·다이묘 쪽으로 이어 걷기'],
+   addr:'福岡市中央区天神2-8-35', hours:'매장별 상이' },
+ { id:'sumiyoshi', area:'HAKATA', ko:'스미요시 신사', ja:'住吉神社', en:'Sumiyoshi Shrine', lat:33.585910, lon:130.413610, r:60,
+   photo:THF('f/f1','Sumiyoshi-jinja the honden Sumiyoshi 3-chōme Hakata-ku Fukuoka 20241010 155013.jpg'),
+   desc:'전국 2,100여 스미요시 신사 가운데 가장 오래된 곳으로 전해지는 치쿠젠국 이치노미야. 1623년에 지은 본전은 ‘스미요시즈쿠리’ 양식의 국가 중요문화재입니다.',
+   todo:['스미요시즈쿠리 본전 참배','손을 만지면 힘을 얻는다는 고대 역사상','신목 「이치야마츠」와 노가쿠덴 둘러보기'],
+   addr:'福岡市博多区住吉3-1-51', hours:'사무소 9:00–17:00 · 연중무휴', url:'http://chikuzen-sumiyoshi.or.jp/' },
+ { id:'sennenmon', area:'HAKATA', ko:'하카타 센넨몬', ja:'博多千年門', en:'Hakata Sennen-no-mon Gate', lat:33.594412, lon:130.417122, r:26,
+   photo:THF('4/4a','Hakata Sennen no Mon the distant view of the front side 1001-1 Hakata-eki-mae 1-chōme Hakata-ku Fukuoka 20230907.jpg'),
+   desc:'2014년 3월 완공된 하카타 옛 시가지 사찰 거리의 관문. 에도 시대 「츠지노도구치몬」을 본뜬 높이 약 8m의 목조 사각문으로, 문짝에는 다자이후 텐만구가 기증한 천년 녹나무가 쓰였습니다.',
+   todo:['편액 「萬年正續」과 하카타오리 무늬 란마 보기','문을 지나 조텐지 거리 돌길 산책','조텐지 석정 등 사찰 거리 둘러보기'],
+   addr:'福岡市博多区博多駅前1丁目 (承天寺通り)', hours:'상시 통행' },
 ];
 POIS.forEach(p => { p.pos = geo(p.lat, p.lon); });
 
@@ -6369,7 +6432,7 @@ function openPanel(p) {
   $('pTitle').textContent = p.ko; $('pJa').textContent = p.ja; $('pEn').textContent = p.en;
   $('pDesc').textContent = p.desc;
   $('pDo').innerHTML = p.todo.map(t => `<li>${t.replace(/[<>&]/g, '')}</li>`).join('');
-  const rows = [['주소', p.addr], ['영업시간', p.hours]];
+  const rows = [['주소', p.addr], ['영업시간', p.hours]].filter(([, b]) => b);
   $('pInfo').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + (p.url ? `<dt>공식 사이트</dt><dd><a href="${p.url}" target="_blank" rel="noopener">${p.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></dd>` : '');
   $('panel').classList.add('on');
   $('prompt').classList.remove('on');
