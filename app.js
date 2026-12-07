@@ -141,7 +141,7 @@ const POIS = [
    desc:'1910년 규슈 오키나와 8현 연합 공진회의 귀빈 접대소로 지어진 프렌치 르네상스 양식 목조 건물. 국가 중요문화재로, 나카 강변 텐진 중앙공원 안에 있습니다.',
    todo:['1·2층 귀빈실과 식당 등 13실 관람','레트로 의상을 입고 관내 둘러보기','1층 귀빈관 카페에서 휴식'],
    addr:'福岡市中央区西中洲6-29', hours:'9:00–18:00 (입관 17:50까지) · 월요일 휴관 · 일반 200엔', url:'https://www.fukuokaken-kihinkan.jp/' },
- { id:'mina', area:'TENJIN', ko:'미나 텐진', ja:'ミーナ天神', en:'mina Tenjin', lat:33.589941, lon:130.398995, r:30,
+ { id:'mina', area:'TENJIN', ko:'미나 텐진', ja:'ミーナ天神', en:'mina Tenjin', lat:33.593017, lon:130.398389, r:44,
    photo:THF('7/79','Mina Tenjin the view from Tenjin Hashiguchi Intersection Tenjin 4-chōme Chūō-ku Fukuoka 20240916.jpg'),
    desc:'2023년 옆 건물 노스 텐진과 하나로 합쳐 새로 문을 연 대형 상업시설. 규슈 최대 유니클로와 GU, 로프트 등이 있고 지하는 텐진 지하상가와 이어집니다.',
    todo:['1·2층 규슈 최대 유니클로 쇼핑','지하 「미나치카 스트리트」 식당가','텐진 지하상가로 비 맞지 않고 이동'],
