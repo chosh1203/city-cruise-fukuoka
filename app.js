@@ -2969,7 +2969,12 @@ function jpNobori(grp, x, z, ry, H, txt, col = '#56307f') { // 장대 + 세로 �
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(.62, 3.1), new THREE.MeshStandardMaterial({ map: t, roughness: .9, side: THREE.DoubleSide })); const ox = Math.cos(ry) * .34, oz = -Math.sin(ry) * .34; fl.position.set(x + ox, groundY + H - 1.75, z + oz); fl.rotation.y = ry; grp.add(fl);
 }
 // 다각형 평면 메쉬(지면 위 높이 y) — 포장·자갈·잔디
-function kgFlat(grp, P, mat, y, uvS = 2) { const tris = triPoly([P]); const m = meshFromTris(tris, mat, uvS, groundY + y); m.receiveShadow = true; grp.add(m); return m; }
+// 직접 만든 바닥(광장·공원 포장 등)은 그 밑의 OSM 바닥층(도로 -3·잔디 -1.5·보행 광장 -1)보다 항상 앞에 그려지게: 높이 차(수 cm)만으로는 멀리서 밀려 아래층 무늬가 비쳤음
+const HERO_GROUND_PO = { polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 };
+const _kgPO = new WeakMap();
+function kgGroundMat(mat, y) { if (mat.polygonOffset || mat.transparent) return mat; const r = Math.round(y * 100); let byR = _kgPO.get(mat); if (!byR) _kgPO.set(mat, byR = new Map()); let m = byR.get(r); // 위층일수록 더 앞으로(같은 자리 여러 겹도 순서 유지)
+  if (!m) { m = mat.clone(); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -(4 + r * .5); byR.set(r, m); } return m; }
+function kgFlat(grp, P, mat, y, uvS = 2) { const tris = triPoly([P]); const m = meshFromTris(tris, y < .3 ? kgGroundMat(mat, y) : mat, uvS, groundY + y); m.receiveShadow = true; grp.add(m); return m; }
 function kgTex(key, draw, w = 256, h = 256) { if (JP_TEX[key]) return JP_TEX[key]; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return (JP_TEX[key] = t); }
 function kgInPoly(x, z, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
 // 각 변을 바깥쪽으로 d[i]만큼 민 다각형(변 방향 유지, 이웃 변과의 교점)
@@ -4098,7 +4103,7 @@ function buildFukuokaCityHall() {
   const d = [-.295, -.955], n = [.955, -.295], LP = (s, t) => [484.4 + d[0] * s + n[0] * t, -96.6 + d[1] * s + n[1] * t], rotN = Math.atan2(n[0], n[1]);
   const boxL = (s0, s1, t0, t1, y0, y1, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(s1 - s0, y1 - y0, t1 - t0), m), c = LP((s0 + s1) / 2, (t0 + t1) / 2); b.position.set(c[0], G + (y0 + y1) / 2, c[1]); b.rotation.y = rotN; b.castShadow = b.receiveShadow = true; grp.add(b); return b; };
   const paveT = T('chPave', 256, 256, (g, w, h) => { g.fillStyle = '#c9c2b6'; g.fillRect(0, 0, w, h); const R = rng(5); for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 64) { g.fillStyle = `rgba(${R() < .5 ? '90,80,70' : '255,250,240'},${(R() * .12).toFixed(2)})`; g.fillRect(x + ((y / 32) % 2) * 32, y, 62, 30); } g.fillStyle = 'rgba(90,85,78,.35)'; for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 1.5); });
-  const paveM = mat(paveT, .85), stoneM = new THREE.MeshStandardMaterial({ color: 0xb9b3a9, roughness: .85 });
+  const paveM = mat(paveT, .85, 0, HERO_GROUND_PO), stoneM = new THREE.MeshStandardMaterial({ color: 0xb9b3a9, roughness: .85 }); // 바닥: OSM 광장 포장(시청 서쪽 광장 area)이 바로 밑에 깔려 있어 멀어지면 그쪽이 비쳐 보였음 → 항상 이쪽이 이기게
   const SITE = [[543.8, -115.1], [542.1, -111.0], [438.7, -82.4], [435.0, -84.5], [403.4, -202.2], [405.7, -206.2], [509.1, -234.5], [512.4, -232.3]];
   { const tris = triPoly([SITE, kgOffsetPoly(FP, .1)]); const m = meshFromTris(tris, paveM, 4, G + .06); m.receiveShadow = true; grp.add(m); }
   // 광장 본체: 길보다 0.55m 높은 단(스트리트뷰: 횡단보도 앞 계단으로 올라감), 그 위 잔디 두 판 + 산울타리, 가운데 포장 축
