@@ -3525,7 +3525,7 @@ function buildTenjinWest() {
     { const cylT = T('iwCylG', 256, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#6f9f94'); gr.addColorStop(.5, '#b7d6cd'); gr.addColorStop(1, '#4f7e74'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = '#d9e4e0'; for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 5); g.fillStyle = 'rgba(40,70,64,.35)'; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 2, h); });
       for (const [cx, cz] of CYL) { const c = new THREE.Mesh(new THREE.CylinderGeometry(RC, RC, 44.6 - Y2, 32, 1, true), new THREE.MeshStandardMaterial({ map: cylT, roughness: .12, metalness: .35 })); c.material.map.repeat.set(3, 8); c.position.set(cx, G + (Y2 + 44.6) / 2, cz); c.castShadow = true; grp.add(c);
         const cap = new THREE.Mesh(new THREE.CylinderGeometry(RC + .2, RC + .2, 2.2, 32), granite); cap.position.set(cx, G + 45.7, cz); grp.add(cap);
-        const ring = new THREE.Mesh(new THREE.CylinderGeometry(RC + 1.8, RC + 1.8, Y2 - Y1, 32), granite); ring.position.set(cx, G + (Y1 + Y2) / 2, cz); grp.add(ring);
+        const ring = new THREE.Mesh(new THREE.CylinderGeometry(RC + 1.8, RC + 1.8, Y2 - Y1 + .08, 32), granite); /* 처마판 윗·아랫면과 같은 높이에 겹치지 않게 4cm씩 더 */ ring.position.set(cx, G + (Y1 + Y2) / 2, cz); grp.add(ring);
         const base = new THREE.Mesh(new THREE.CylinderGeometry(RC - .4, RC - .4, Y1, 24), shop); base.position.set(cx, G + Y1 / 2, cz); grp.add(base); } }
     // IWATAYA 글자(동면 가운데, 처마 바로 위) + 북면(きらめき通り) — 공식 'Iwataya Logo.png'
     const [enx, enz] = nOf(E0, E1, sg), eS = seg(E0, E1);
@@ -4677,15 +4677,7 @@ function tj3Remodel(grp, collide, M) {
     kgFlat(grp, P, M.roof, H, 6); collide(P, 0, H);
     // 1층 위 얇은 흰 띠(사진: 상점가 위 수평 라인)
     tj3Line(grp, W, sg, 8.6, 9.1, mSlab, 4, .5, .3); tj3Line(grp, N, sg, 8.6, 9.1, mSlab, 4, .5, .3); }
-  // ── 岩田屋 본관 (OSM 岩田屋本館 / PLATEAU bldg_c2d37565, 47.6m)
-  { const P = [[774.1, -287.4], [782.5, -295.6], [868.7, -319.0], [859.3, -353.4], [898.0, -364.0], [909.9, -339.2], [896.7, -335.2], [907.9, -306.1], [908.1, -304.5], [915.1, -305.7], [917.5, -298.5], [914.7, -295.4], [910.3, -290.2], [839.1, -271.1], [835.1, -270.0], [795.3, -259.3], [792.8, -258.7], [783.4, -261.3], [782.1, -261.7]], H = 47.6, sg = sgOf(P);
-    cceWallBand(grp, kgOffsetPoly(P, .15), 0, 9.0, mArc, 6, 9.0); cceWallBand(grp, P, 9.0, 43.2, mIStone, 6, 6); cceWallBand(grp, P, 43.2, H, mITop, 4, 4.4);
-    kgFlat(grp, P, M.roof, H, 6); collide(P, 0, H);
-    // 차양(동·북면)
-    const CAN = [[774.1, -287.4], [782.1, -261.7], [783.4, -261.3], [792.8, -258.7], [795.3, -259.3], [835.1, -270.0]]; tj3Line(grp, CAN, sg, 8.6, 9.4, mBrown, 4, .8, 1.8); { const tris = []; for (let i = 0; i + 1 < CAN.length; i++) { const [x1, z1] = CAN[i], [x2, z2] = CAN[i + 1], l = Math.hypot(x2 - x1, z2 - z1) || 1, nx = (z2 - z1) / l * sg * 1.8, nz = -(x2 - x1) / l * sg * 1.8; tris.push(x1, 0, z1, x2, 0, z2, x2 + nx, 0, z2 + nz, x1, 0, z1, x2 + nx, 0, z2 + nz, x1 + nx, 0, z1 + nz); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3)); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x5c342c, roughness: .6, side: THREE.DoubleSide })); m.position.y = G + 9.4; grp.add(m); }
-    // 북동 모서리 유리 원통
-    { const cx = 786.6, cz = -266.2, r = 6.2; const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 34.2, 24, 1, true), new THREE.MeshStandardMaterial({ map: parcoGlass, roughness: .12, metalness: .35 })); cyl.material.map = parcoGlass.clone(); cyl.material.map.repeat.set(8, 8); cyl.material.map.needsUpdate = true; cyl.position.set(cx, G + 9 + 17.1, cz); cyl.castShadow = true; grp.add(cyl);
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(r + .3, r + .3, .8, 24), mSlab); cap.position.set(cx, G + 43.6, cz); grp.add(cap); } }
+  // (岩田屋 본관 옛 석재 모델 삭제 — buildTenjinWest의 새 모델과 같은 자리에 겹쳐 외벽이 번갈아 보이며 깜빡였음)
   // ── 岩田屋 신관 (OSM 岩田屋新館 / PLATEAU bldg_b7db7a16, 42.7m)
   { const P = [[874.0, -232.0], [843.8, -223.1], [844.3, -221.0], [787.6, -204.3], [786.4, -208.4], [784.1, -207.7], [781.5, -216.6], [783.9, -217.6], [781.8, -225.1], [783.2, -225.6], [782.6, -228.6], [783.9, -230.4], [787.7, -233.2], [788.5, -236.5], [790.7, -238.8], [800.7, -241.4], [839.6, -252.3], [843.6, -253.3], [852.8, -255.8], [853.6, -253.5], [868.1, -257.4]], H = 42.7, sg = sgOf(P);
     cceWallBand(grp, kgOffsetPoly(P, .15), 0, 6.0, mShopG, 4, 6); cceWallBand(grp, P, 6.0, H, mCurt, 3, 4.3); kgFlat(grp, P, M.roof, H, 6); collide(P, 0, H);
