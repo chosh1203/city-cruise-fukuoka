@@ -739,7 +739,7 @@ const HERO_GML = [/* 大丸 本館·エルガーラ·パサージュ 지붕·パ
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
   /* KITTE博多(博多マルイ) 61m · JRJP博多ビル 59.7m */ 'bldg_96db5ba4', 'bldg_7862419d',
-  /* 博多口 광장 앞 건물들 (실측 창호 모델로 교체): 福岡朝日ビル·福岡センタービル·博多新三井ビル·ルートイン·博多バスターミナル */ 'bldg_64c28f1e', 'bldg_7515afd3', 'bldg_f8ecbf5e', 'bldg_d46fc4ff', 'bldg_7b532f7a'];
+  /* 博多口 광장 앞 건물들 (실측 창호 모델로 교체): 福岡朝日ビル·福岡センタービル·博多新三井ビル·ルートイン·博多バスターミナル */ 'bldg_64c28f1e', 'bldg_7515afd3', 'bldg_f8ecbf5e', 'bldg_d46fc4ff', 'bldg_7b532f7a', /* 櫛田神社 경내(OSM 외곽선 way 45779975 안)·직접 모델과 겹치는 PLATEAU 건물 */ 'bldg_fd607e0a', 'bldg_1ea8642c', 'bldg_657ea0d1', 'bldg_a11d8658', 'bldg_c06bd7ba', 'bldg_d40c527c', 'bldg_f29c01f3', 'bldg_63aa72c0', 'bldg_3ddfb249', 'bldg_42a94410', 'bldg_308b61df', 'bldg_78effe3f', 'bldg_7c6f8fb7', 'bldg_47fd6925', 'bldg_4e001929', 'bldg_edee91cb', 'bldg_ebecc3da', 'bldg_3e23dd68', 'bldg_f791690a', 'bldg_ce71db79', 'bldg_8cbf5f3a', 'bldg_1ccc2b2a', 'bldg_6114a08a', 'bldg_efe11d44', 'bldg_fb596366', 'bldg_f89455ca', 'bldg_6dbb6513', 'bldg_13525a81', 'bldg_d17f3fe1', 'bldg_6e6c1e16', 'bldg_cce92885', 'bldg_4fb8f2c8', 'bldg_aae24a58'];
 function inPolyXZ(x, z, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
 function heroHideBatches(o, dupSet) {
   const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid; if (!B || (!HERO_HIDE.length && !HERO_GML.length && !dupSet)) return;
