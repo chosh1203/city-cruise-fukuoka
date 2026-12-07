@@ -6382,7 +6382,7 @@ function updateFly(dt) {
 function startFly(from) {
   initAudio && initAudio(); calibrateGround();
   const c = from || geo(33.5905, 130.4040); fly.tx = c.x; fly.tz = c.z; fly.dist = from ? 180 : 620; fly.pitch = from ? .75 : .95; fly.yaw = from ? state.heading + Math.PI : .6; fly.vel = [0, 0];
-  fly.on = true; state.driving = false; car.visible = !!from; document.body.classList.add('flymode');
+  fly.on = true; state.driving = false; car.visible = !!from; document.body.classList.add('flymode'); compass.cv.style.opacity = 0;
   $('title').style.opacity = 0; setTimeout(() => $('title').classList.add('hidden'), 900); $('credit').classList.add('hidden'); $('hud').classList.add('on'); $('flybar').style.display = 'flex';
   if (audio && audio.ctx && audio.ctx.state === 'running') try { audio.ctx.suspend(); } catch (e) {}
 }
@@ -6486,7 +6486,7 @@ function renderPoiList() {
     b.onmouseenter = () => { state.mapHover = p; }; b.onmouseleave = () => { if (state.mapHover === p) state.mapHover = null; }; }); // 목록에 마우스를 올리면 지도 위 그 점에 이름표
 }
 { const mn = $('mini'); mn.style.pointerEvents = 'auto'; mn.style.cursor = 'pointer'; mn.title = '지도 열기'; mn.addEventListener('click', () => toggleMap(true)); }
-$('mapC').style.cursor = 'crosshair'; { const sb = document.querySelector('#map aside .sub'); if (sb) sb.innerHTML = '지도에서 가고 싶은 곳을 누르거나 아래 장소를 선택하면 <b style="color:var(--ink)">그 위치로 바로 이동</b>합니다. <span style="color:var(--ink)">M</span> 키로 닫기'; }
+$('mapC').style.cursor = 'crosshair'; { const sb = document.querySelector('#map aside .sub'); if (sb) sb.innerHTML = '<b style="color:var(--ink)">동그라미</b>를 누르면 운전 중엔 그곳에 <b style="color:var(--acc)">핀</b>이 찍혀 화면 위 나침반에 방향이 나오고, 항공뷰에선 그 장소가 화면 가운데로 옵니다. 지도의 빈 곳이나 아래 목록을 누르면 <b style="color:var(--ink)">그 위치로 바로 이동</b>합니다. <span style="color:var(--ink)">M</span> 키로 닫기'; }
 // 지도 위 점에 마우스를 올리면 그 장소 이름만 보여 줌(점마다 이름을 늘어놓으면 겹쳐서 읽을 수 없었음)
 $('mapC').addEventListener('mousemove', e => { const r = e.target.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; let best = null, bd = 16;
   for (const p of POIS) { const s = mapView.toScreen(p.pos); const d = Math.hypot(s.x - mx, s.y - my); if (d < bd) { bd = d; best = p; } }
@@ -6494,12 +6494,15 @@ $('mapC').addEventListener('mousemove', e => { const r = e.target.getBoundingCli
 $('mapC').addEventListener('mouseleave', () => { state.mapHover = null; });
 $('mapC').addEventListener('click', e => {
   const r = e.target.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top;
-  let best = null, bd = 26;
+  let best = null, bd = 18;
   for (const p of POIS) { const s = mapView.toScreen(p.pos); const d = Math.hypot(s.x - mx, s.y - my); if (d < bd) { bd = d; best = p; } }
-  // 지도에서 누른 곳으로 바로 이동 (명소 근처면 그 명소로)
-  let dest = best ? best.pos.clone() : (mapView.toWorld ? mapView.toWorld(mx, my) : null);
+  if (best) { // 동그라미를 누른 경우
+    if (fly.on) { fly.tx = best.pos.x; fly.tz = best.pos.z; fly.vel = [0, 0]; toggleMap(false); return; } // 항공뷰: 그 장소가 화면 가운데 오게
+    state.target = state.target === best ? null : best; renderPoiList(); return; // 운전 중: 핀 찍기(같은 곳을 다시 누르면 해제) → 화면 위 나침반에 방향 표시
+  }
+  // 빈 곳: 누른 위치로 바로 이동
+  const dest = mapView.toWorld ? mapView.toWorld(mx, my) : null;
   if (!dest) return;
-  if (best) state.target = best;
   teleportTo(dest.x, dest.z);
 });
 function teleportTo(x, z) {
@@ -6547,6 +6550,9 @@ function drawMap(cv, cx, cz, metersPerPx, rotate, full) {
     g.strokeStyle = tg || hv ? '#ff6a2b' : '#f3f1ec'; g.lineWidth = 2.2; g.stroke();
     g.restore();
   }
+  if (state.target) { const s = toS(state.target.pos), k = full ? 1 : .75; g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate); g.scale(k, k); // 핀
+    g.fillStyle = '#ff6a2b'; g.strokeStyle = '#0b0d10'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -2); g.bezierCurveTo(-15, -20, -11, -36, 0, -36); g.bezierCurveTo(11, -36, 15, -20, 0, -2); g.closePath(); g.stroke(); g.fill();
+    g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(0, -24, 4.2, 0, 7); g.fill(); g.restore(); }
   if (full && state.mapHover) { // 이름표(한국어 + 일본어)
     const p = state.mapHover, s = toS(p.pos);
     g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate);
@@ -6681,16 +6687,39 @@ function updateCar(dt) {
     $('promptTxt').textContent = state.dismissed.has(zone.id) ? `${zone.ko} · 다시 보려면 구역을 나갔다 오세요` : `${zone.ko} 방문 구역 · 차를 세우면 정보가 열립니다`;
     if (Math.abs(v) < .4 && !state.dismissed.has(zone.id)) { state.stopT += dt; if (state.stopT > .7) openPanel(zone); } else state.stopT = 0;
   } else $('prompt').classList.remove('on');
-  // nav
-  if (state.target) {
-    const t = state.target; const dx = t.pos.x - state.x, dz = t.pos.z - state.z;
-    const ang = Math.atan2(dx, dz) - state.heading;
-    $('navarrow').classList.add('on');
-    $('navarrow').querySelector('svg').style.transform = `rotate(${-ang}rad)`;
-    $('navName').textContent = t.ko; $('navDist').textContent = Math.round(Math.hypot(dx, dz));
-  } else $('navarrow').classList.remove('on');
+  // nav: 핀 방향은 화면 위 나침반으로(예전 화살표 표시 대체)
+  $('navarrow').classList.remove('on'); updateCompass();
 }
 
+// ------------------------------------------------------------ 나침반(화면 위 가운데): 보는 방향 기준 동서남북 눈금 + 핀 방향·거리
+const compass = (() => { const cv = document.createElement('canvas'); cv.id = 'compass'; cv.width = 1120; cv.height = 132;
+  cv.style.cssText = 'position:absolute;left:50%;top:14px;transform:translateX(-50%);width:560px;max-width:70vw;height:auto;pointer-events:none;opacity:0;transition:opacity .3s';
+  $('hud').appendChild(cv); $('guide').style.top = '92px'; return { cv, g: cv.getContext('2d'), dir: new THREE.Vector3() }; })();
+function updateCompass() {
+  const t = state.target, cv = compass.cv; cv.style.opacity = t && !state.map ? 1 : 0; if (!t || frame % 2) return;
+  const g = compass.g, W = cv.width, H = cv.height, SPAN = 180, pxd = W / SPAN; // 화면 폭 = 180도
+  camera.getWorldDirection(compass.dir); const hd = (Math.atan2(compass.dir.dot(E_DIR), compass.dir.dot(N_DIR)) * 180 / Math.PI + 360) % 360; // 보는 방향(북 0, 시계방향)
+  const dx = t.pos.x - state.x, dz = t.pos.z - state.z, dv = compass.dir.set(dx, 0, dz), tb = (Math.atan2(dv.dot(E_DIR), dv.dot(N_DIR)) * 180 / Math.PI + 360) % 360, dist = Math.hypot(dx, dz);
+  g.clearRect(0, 0, W, H);
+  const bg = g.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, 'rgba(11,13,16,0)'); bg.addColorStop(.12, 'rgba(11,13,16,.62)'); bg.addColorStop(.88, 'rgba(11,13,16,.62)'); bg.addColorStop(1, 'rgba(11,13,16,0)');
+  g.fillStyle = bg; g.fillRect(0, 0, W, 64);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+  for (let a = Math.ceil((hd - SPAN / 2) / 5) * 5; a <= hd + SPAN / 2; a += 5) { const x = W / 2 + (a - hd) * pxd, m = ((a % 360) + 360) % 360, edge = Math.min(1, Math.min(x, W - x) / (W * .12));
+    g.globalAlpha = Math.max(0, edge);
+    if (NAMES[m]) { const main = m % 90 === 0; g.fillStyle = m === 0 ? '#ff6a2b' : '#f3f1ec'; g.font = main ? '800 30px Archivo, sans-serif' : '600 20px Archivo, sans-serif'; g.fillText(NAMES[m], x, 38); g.fillRect(x - 1.5, 46, 3, 14); }
+    else if (m % 15 === 0) { g.fillStyle = 'rgba(243,241,236,.75)'; g.font = '500 16px Archivo, sans-serif'; g.fillText(m, x, 36); g.fillRect(x - 1, 50, 2, 10); }
+    else { g.fillStyle = 'rgba(243,241,236,.45)'; g.fillRect(x - 1, 54, 2, 6); } }
+  g.globalAlpha = 1;
+  g.fillStyle = '#f3f1ec'; g.beginPath(); g.moveTo(W / 2, 62); g.lineTo(W / 2 - 9, 76); g.lineTo(W / 2 + 9, 76); g.closePath(); g.fill(); // 가운데 = 지금 보는 방향
+  // 핀: 눈금 위 해당 방위에(보이는 범위 밖이면 가장자리에 붙여 화살표로)
+  let rel = ((tb - hd + 540) % 360) - 180; const out = Math.abs(rel) > SPAN / 2 - 8, px = W / 2 + THREE.MathUtils.clamp(rel, -SPAN / 2 + 8, SPAN / 2 - 8) * pxd;
+  g.fillStyle = '#ff6a2b'; g.strokeStyle = '#0b0d10'; g.lineWidth = 3;
+  if (out) { const sgn = Math.sign(rel); g.beginPath(); g.moveTo(px + sgn * 14, 30); g.lineTo(px - sgn * 8, 14); g.lineTo(px - sgn * 8, 46); g.closePath(); g.stroke(); g.fill(); }
+  else { g.beginPath(); g.moveTo(px, 62); g.bezierCurveTo(px - 22, 36, px - 16, 8, px, 8); g.bezierCurveTo(px + 16, 8, px + 22, 36, px, 62); g.closePath(); g.stroke(); g.fill(); g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(px, 27, 6.5, 0, 7); g.fill(); }
+  const label = t.ko + '  ·  ' + (dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist / 5) * 5 + ' m'); g.font = '700 24px Pretendard, sans-serif'; const lw = g.measureText(label).width + 36, lx = THREE.MathUtils.clamp(px, lw / 2 + 4, W - lw / 2 - 4);
+  g.fillStyle = 'rgba(11,13,16,.82)'; g.beginPath(); g.roundRect ? g.roundRect(lx - lw / 2, 86, lw, 40, 20) : g.rect(lx - lw / 2, 86, lw, 40); g.fill(); g.fillStyle = '#ff6a2b'; g.fillText(label, lx, 115);
+}
 // ------------------------------------------------------------ camera
 let shake = 0;
 const camTmp = new THREE.Vector3();
