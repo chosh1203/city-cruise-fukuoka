@@ -1329,7 +1329,12 @@ async function buildWorld(waterRings) {
       const T = normalizeCar(g.scene, { f: '+z', L: 1, H: 7.2 });
       const items = crowns.map((c, i) => ({ x: c.x, z: c.z, ry: c.ry, s: trunks[i].s * (.85 + (i % 7) * .05), c: c.c }));
       for (const o of oldTrees) { cityGroup.remove(o); const k = world.chunks.indexOf(o); if (k >= 0) world.chunks.splice(k, 1); }
-      scatter(MODELS.crown, crownMat, crowns, { cull: 520, cullMin: 170, cell: 150, kind: 'tree' }); scatter(MODELS.trunk, trunkMat, trunks, { cull: 420, cullMin: 170, cell: 150, kind: 'tree' }); // 원거리용 간이 나무
+      // 나무를 거리와 상관없이 같은 모습으로: 예전엔 170m 안은 잎 카드 모델(잎이 성겨 가까이선 가지만 앙상), 밖은 덩어리 수관으로 갈아끼워 모습이 바뀌었음.
+      // → 잎 카드 모델의 수관 크기에 맞춘 속 수관(덩어리)을 모든 거리에서 함께 그려, 가까이선 '속 수관 + 잎 카드', 멀리선 같은 크기의 속 수관이 보이게 함
+      const crownIn = MODELS.crown.clone(); crownIn.scale(.48, .85, .48);
+      const leafTone = new THREE.Color(0x8fb06a), W1 = new THREE.Color(0xffffff);
+      scatter(crownIn, crownMat, items.map(it => ({ ...it, c: new THREE.Color(it.c).lerp(W1, .7).multiply(leafTone).multiplyScalar(.9).getHex() })), { cull: 520, cell: 150, kind: 'tree' });
+      scatter(MODELS.trunk, trunkMat, items.map(it => ({ ...it, c: undefined })), { cull: 420, cullMin: 170, cell: 150, kind: 'tree' }); // 원거리 줄기(가까이선 잎 모델의 실제 줄기)
       T.parts.forEach(pt => {
         const leaf = !!(pt.mat.map && (pt.mat.transparent || pt.mat.alphaTest > 0 || /leaf|leav|foli/i.test(pt.mat.name || '')));
         if (leaf) { pt.mat.transparent = false; pt.mat.alphaTest = .45; pt.mat.side = THREE.DoubleSide; pt.mat.depthWrite = true; pt.mat.color.set(0x8fb06a); pt.mat.envMapIntensity = .3; pt.mat.normalMap = null; }
@@ -4098,7 +4103,9 @@ function buildFukuokaCityHall() {
   { const tris = triPoly([SITE, kgOffsetPoly(FP, .1)]); const m = meshFromTris(tris, paveM, 4, G + .06); m.receiveShadow = true; grp.add(m); }
   // 광장 본체: 길보다 0.55m 높은 단(스트리트뷰: 횡단보도 앞 계단으로 올라감), 그 위 잔디 두 판 + 산울타리, 가운데 포장 축
   const PZ = [[483.2, -135.3], [512.5, -143.3], [527.7, -147.5], [513.4, -198.5], [469.0, -186.7]];
-  { const s = slab(PZ, 0, .55, [paveM, stoneM]); kgFlat(grp, PZ, paveM, .56, 4); collide(PZ, 0, .55); }
+  { // 단 윗면: 예전엔 단 윗면(1m 무늬)과 1cm 위 포장판(4m 무늬)이 겹쳐, 가까이선 포장판·멀리선 단 윗면이 보여 무늬가 바뀌었음 → 윗면 하나만, 무늬 크기 통일
+    const pt = paveM.map.clone(); pt.repeat.set(.25, .25); pt.needsUpdate = true; const capM = paveM.clone(); capM.map = pt;
+    slab(PZ, 0, .55, [capM, stoneM]); collide(PZ, 0, .55); }
   const grassM = mat(T('chGrass', 128, 128, (g, w, h) => { g.fillStyle = '#6d9a45'; g.fillRect(0, 0, w, h); const R = rng(6); for (let i = 0; i < 900; i++) { g.fillStyle = ['#5d8a3a', '#7aa851', '#668f40'][i % 3]; g.fillRect(R() * w, R() * h, 1.5, 3); } }), .95), hedgeM = mat(T('chHedge', 128, 64, (g, w, h) => { g.fillStyle = '#2f5a2a'; g.fillRect(0, 0, w, h); const R = rng(7); for (let i = 0; i < 500; i++) { g.fillStyle = ['#244a21', '#3d6b33', '#4a7a3b'][i % 3]; g.beginPath(); g.arc(R() * w, R() * h, 1 + R() * 2, 0, 7); g.fill(); } }), .95);
   for (const [s0, s1] of [[39, 55.5], [68.5, 87]]) { const LW = [LP(s0, 15), LP(s1, 15), LP(s1, 52.5), LP(s0, 52.5)]; kgFlat(grp, LW, grassM, .6, 3); const ls = fkPolyOrient(LW); wall(LW.concat([LW[0]]), ls, .55, .72, new THREE.MeshStandardMaterial({ color: 0xa9a399, roughness: .85 }), 2, 1, .02); boxL(s0 + .5, s1 - .5, 51.2, 52.4, .55, 1.4, hedgeM); }
   for (let k = 0; k < 3; k++) boxL(55.5, 68.5, 57.4, 57.4 + .45 * (3 - k), 0, .55 * (k + 1) / 3, stoneM);
