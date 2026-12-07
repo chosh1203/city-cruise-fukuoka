@@ -546,23 +546,25 @@ function makeFacadeMaterial() {
     Object.assign(sh.uniforms, { uNight: facadeUniforms.uNight, uNeon: facadeUniforms.uNeon, uTop: facadeUniforms.uTop, uLM: lmZones, uLMS: lmStyles, uCutA: { value: cutA }, uCutB: { value: cutB }, uSeed: { value: seed },
       tFac: { value: TEX.facade.map }, tFacN: { value: TEX.facade.normal }, tShop: { value: TEX.shop.map }, tShopN: { value: TEX.shop.normal }, tRoof: { value: TEX.concrete }, tSfInt: { value: TEX.sfInt } });
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm0;\nvarying float vBid;\nvarying float vBH;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm0 = normalize(mat3(modelMatrix) * normal);\nvBid = _batchid;\nvBH = aBH;');
+      .replace('#include <common>', '#include <common>\nattribute float _batchid;\nattribute float aBH;\nvarying vec3 vWPos;\nvarying vec3 vWNrm0;\nvarying float vBidV;\nvarying float vBH;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(position, 1.0)).xyz;\nvWNrm0 = normalize(mat3(modelMatrix) * normal);\nvBidV = _batchid;\nvBH = aBH;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform float uNight; uniform float uSeed; uniform vec4 uNeon; uniform float uTop; uniform vec4 uLM[10]; uniform vec4 uLMS[12]; uniform vec4 uCutA[16]; uniform vec2 uCutB[16];
 uniform sampler2D tFac, tFacN, tShop, tShopN, tRoof, tSfInt;
 ${ROOM_GLSL}
 vec3 fIntC = vec3(0.0);
-varying vec3 vWPos; varying vec3 vWNrm0; vec3 vWNrm; varying float vBid; varying float vBH;
-float h11(float n){ return fract(sin(n*127.1+uSeed*3.7)*43758.5453); }
-float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+varying vec3 vWPos; varying vec3 vWNrm0; vec3 vWNrm; varying float vBidV; float vBid; varying float vBH;
+// 해시: sin 기반 해시는 GPU마다 큰 인수에서 정밀도가 달라(특히 Windows/D3D) 픽셀마다 값이 튀어 '그레인'처럼 보였음 → 산술 해시로 교체
+float h11(float n){ n = fract(n * .1031 + uSeed * .0137); n *= n + 33.33; n *= n + n; return fract(n); }
+float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float vnz(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm3(vec3 p){ return vnz(p) * .5 + vnz(p * 2.1) * .3 + vnz(p * 4.3) * .2; }
 const vec2 SW[8] = vec2[8](${SW_GLSL});
 const int ST_HI[4] = int[4](0, 1, 6, 0); const int ST_MID[6] = int[6](1, 2, 3, 4, 7, 6); const int ST_LO[5] = int[5](2, 3, 5, 5, 7);
 float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrmT = vec3(0.,0.,1.); vec2 fTan = vec2(1.,0.);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+  vBid = floor(vBidV + .5); // 보간 오차(36.99998 등)로 건물 번호가 픽셀마다 달라지지 않게 정수로 고정
   vWNrm = gl_FrontFacing ? normalize(vWNrm0) : -normalize(vWNrm0);
   if (vWPos.y > uTop) discard;
   for (int i = 0; i < 16; i++) { if (uCutB[i].x > 0.0 && vWPos.y < uCutB[i].y) { vec2 pa = vWPos.xz - uCutA[i].xy, ba = uCutA[i].zw - uCutA[i].xy; float L = length(ba); float al = dot(pa, ba) / L; float pp = abs(pa.x * ba.y - pa.y * ba.x) / L; if (al > -0.6 && al < L + 0.6 && pp < uCutB[i].x) discard; } } // 직사각형 컷
@@ -695,14 +697,14 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
 // 화면에 붙은 PLATEAU 메시를 건물(batch)별로 지면 y=0에 내려앉힘 (실측 표고차로 떠 보이던 문제)
 const _gInv = new THREE.Matrix3(), _gM = new THREE.Matrix4(), _gD = new THREE.Vector3();
 function settleTiles(maxN) {
-  let n = 0;
+  let n = 0; const t0 = performance.now();
   for (const o of colliders) {
     if (o.userData.gnd) continue;
     let r = o; while (r.parent) r = r.parent;
     if (r !== scene) continue;
     o.userData.gnd = true;
     const g = o.geometry, P = g.attributes.position, B = g.attributes._batchid;
-    if (!B) continue;
+    if (!B) { if (!g.boundsTree) try { g.computeBoundsTree(); } catch (e) {} continue; }
     try {
       o.updateWorldMatrix(true, false);
       const e = o.matrixWorld.elements, top = new Map(), bot = new Map();
@@ -721,7 +723,7 @@ function settleTiles(maxN) {
       if (!LOD1_MESHES.has(o)) try { cutRoadPassages(o); } catch (e) { console.warn('cut', e); } // 씬에 붙은 뒤(최종 행렬)에만 도로 판정 가능
       try { o.geometry.computeBoundsTree(); } catch (e2) {}
     } catch (err) {}
-    if (++n >= maxN) break;
+    if (++n >= maxN || performance.now() - t0 > 5) break; // 한 번에 5ms 넘게 붙잡지 않음(이동 중 끊김 방지)
   }
   return n;
 }
@@ -791,8 +793,7 @@ for (const url of TILESETS) {
         }
       } catch (e) {}
       o.material = makeFacadeMaterial();
-      try { o.geometry.computeBoundsTree(); } catch (e) {}
-      colliders.push(o);
+      colliders.push(o); // 충돌용 BVH는 settleTiles에서 지면 보정 직후 한 번만 만든다(같은 메시에 두 번 만들던 것 제거)
     });
     if (newIds) for (const m of LOD1_MESHES) { try { heroHideBatches(m, LOD2_IDS); m.geometry.computeBoundsTree(); } catch (e) {} } // 늦게 들어온 LOD2와 겹치는 LOD1 숨김
   });
@@ -1015,6 +1016,11 @@ function buildModels() {
 }
 // --- 마스크 조회 (2.5m 격자: 1=물, 2=도로/보도, 4=건물)
 let LM = null; // {data,w,h,e0,n0,mpp}
+// 차도 가장자리까지의 거리(m): 음수면 차도 안. n = 차도 밖으로 향하는 방향
+const CW = { grid: new Map() };
+function cwD(x, z) { const a = CW.grid.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)); let best = 1e9, nx = 0, nz = 0; if (a) for (const s of a) { const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / L2)); const px = x - s[0] - dx * t, pz = z - s[1] - dz * t, dd = Math.hypot(px, pz), d = dd - s[4]; if (d < best) { best = d; if (dd > 1e-3) { nx = px / dd; nz = pz / dd; } else { const l = Math.sqrt(L2); nx = -dz / l; nz = dx / l; } } } return { d: best, nx, nz }; }
+// (x,z)를 차도 가장자리에서 m 이상 떨어지도록 바깥으로 밀어냄. 3m 넘게 밀어야 하면(교차로 한가운데 등) null
+function cwClear(x, z, m) { let px = x, pz = z; for (let k = 0; k < 4; k++) { const c = cwD(px, pz); if (c.d >= m) return Math.hypot(px - x, pz - z) <= 3 ? [px, pz] : null; px += c.nx * (m - c.d + .02); pz += c.nz * (m - c.d + .02); } return null; }
 function lmAt(x, z) { if (!LM) return 0; const [e, n] = en(new THREE.Vector3(x, 0, z)); const px = Math.floor((e - LM.e0) / LM.mpp), py = Math.floor((LM.n0 - n) / LM.mpp); if (px < 0 || py < 0 || px >= LM.w || py >= LM.h) return 0; return LM.data[py * LM.w + px]; }
 // --- 충돌용 원형 장애물 (격자 해시)
 const propGrid = new Map();
@@ -1037,6 +1043,10 @@ async function buildWorld(waterRings) {
     if (r.s === 'parking_aisle' || r.s === 'drive-through') W = 3.2;
     return { ...r, L, hw: W / 2 };
   });
+  // 차도 판정용 격자: 가로등·가로수·신호등·표지판·자판기가 다른 도로의 차도 위에 놓이지 않게 검사
+  CW.grid.clear(); for (const r of roads) for (let k = 0; k < r.n.length - 1; k++) { const sg = [X(r.n[k]), Z(r.n[k]), X(r.n[k + 1]), Z(r.n[k + 1]), r.hw];
+    const i0 = Math.floor((Math.min(sg[0], sg[2]) - 10) / 20), i1 = Math.floor((Math.max(sg[0], sg[2]) + 10) / 20), j0 = Math.floor((Math.min(sg[1], sg[3]) - 10) / 20), j1 = Math.floor((Math.max(sg[1], sg[3]) + 10) / 20);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const key = i + ',' + j; let a = CW.grid.get(key); if (!a) CW.grid.set(key, a = []); a.push(sg); } }
   // 노드 → 연결 도로
   const deg = new Map(); const arms = new Map();
   roads.forEach((r, ri) => r.n.forEach((ni, k) => { const end = k === 0 || k === r.n.length - 1; deg.set(ni, (deg.get(ni) || 0) + (end ? 1 : 2)); if (!arms.has(ni)) arms.set(ni, []); arms.get(ni).push([ri, k]); }));
@@ -1139,6 +1149,7 @@ async function buildWorld(waterRings) {
           const ax = p0[0] + (p1[0] - p0[0]) * t0 + L[0] * o, az = p0[1] + (p1[1] - p0[1]) * t0 + L[1] * o;
           const bx = p0[0] + (p1[0] - p0[0]) * t1 + L[0] * o, bz = p0[1] + (p1[1] - p0[1]) * t1 + L[1] * o;
           if (!wet((ax + bx) / 2 + L[0] * sgn * 1.5, (az + bz) / 2 + L[1] * sgn * 1.5)) continue;
+          if (cwD((ax + bx) / 2, (az + bz) / 2).d < .15 || cwD(ax, az).d < .1 || cwD(bx, bz).d < .1) continue; // 나란한 다른 차로·교차로 차도를 가로막는 난간 조각 제외
           DECK.push([ax, az, bx, bz, L[0] * sgn, L[1] * sgn]);
         }
       }
@@ -1154,9 +1165,11 @@ async function buildWorld(waterRings) {
         const mid = q([(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], l1, r.hw + 1.5);
         if (lmAt(mid[0], mid[1]) & 5) continue;
         const a0 = q(p0, l0, r.hw + 1.35), a1 = q(p1, l1, r.hw + 1.35), b0 = q(p0, l0, r.hw + 1.65), b1 = q(p1, l1, r.hw + 1.65);
+        if (cwD(mid[0], mid[1]).d < 1.2) continue; // 점자블록·펜스가 다른 도로 차도 위로 나오지 않게
         TAC.push(a0[0], .05, a0[1], b0[0], .05, b0[1], a1[0], .05, a1[1], a1[0], .05, a1[1], b0[0], .05, b0[1], b1[0], .05, b1[1]);
         if (r.c <= 3 && !nearC) {
           const f0 = q(p0, l0, r.hw + .35), f1 = q(p1, l1, r.hw + .35);
+          if (cwD(f0[0], f0[1]).d < .2 || cwD(f1[0], f1[1]).d < .2 || cwD((f0[0] + f1[0]) / 2, (f0[1] + f1[1]) / 2).d < .2) continue; // 다른 도로 차도에 걸치는 펜스 제외
           FEN.push([f0, f1]);
           const d = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]);
           for (let t = 0; t < d; t += 2) fenPosts.push({ x: f0[0] + (f1[0] - f0[0]) * t / d, z: f0[1] + (f1[1] - f0[1]) * t / d });
@@ -1170,7 +1183,7 @@ async function buildWorld(waterRings) {
       if (jNear(v)) continue;
       const [x, z, l] = at(v);
       for (const sgn of (r.o ? [1, -1] : [1, -1])) {
-        const px = x + l[0] * (r.hw + .6) * sgn, pz = z + l[1] * (r.hw + .6) * sgn;
+        const q = cwClear(x + l[0] * (r.hw + .6) * sgn, z + l[1] * (r.hw + .6) * sgn, .45); if (!q) continue; const [px, pz] = q;
         const m = lmAt(px, pz); if (m & 5) continue;
         lampItems.push({ x: px, z: pz, ry: Math.atan2(-l[0] * sgn, -l[1] * sgn) });
         addCollider(px, pz, .2);
@@ -1182,6 +1195,7 @@ async function buildWorld(waterRings) {
       const [x, z, l] = at(v);
       for (const sgn of [1, -1]) {
         const off = r.hw + 1.5 + R() * .4; const px = x + l[0] * off * sgn, pz = z + l[1] * off * sgn;
+        if (cwD(px, pz).d < 1.1) continue; // 다른 도로 차도 위·바로 옆이면 심지 않음
         const m = lmAt(px, pz); if ((m & 5) || !(m & 2)) continue;
         treeItems.push({ x: px, z: pz, kind: r.c <= 2 ? 1 : 0 });
       }
@@ -1189,7 +1203,7 @@ async function buildWorld(waterRings) {
     // 자판기 (생활도로)
     if ((r.c === 5 || r.c === 6) && total > 30 && R() < .55) {
       const v = 8 + R() * (total - 16); if (!jNear(v)) { const [x, z, l] = at(v); const sgn = ri % 2 ? -1 : 1; const px = x + l[0] * (r.hw + .55) * sgn, pz = z + l[1] * (r.hw + .55) * sgn;
-        if (!(lmAt(px, pz) & 1)) { vend.push({ x: px, z: pz, ry: Math.atan2(-l[0] * sgn, -l[1] * sgn), c: [0xd8262a, 0x1f5fb0, 0xf2f2f0, 0x2f8a3e][(R() * 4) | 0] }); addCollider(px, pz, .55); } } }
+        if (!(lmAt(px, pz) & 1) && cwD(px, pz).d > .5) { vend.push({ x: px, z: pz, ry: Math.atan2(-l[0] * sgn, -l[1] * sgn), c: [0xd8262a, 0x1f5fb0, 0xf2f2f0, 0x2f8a3e][(R() * 4) | 0] }); addCollider(px, pz, .55); } } }
     // 전봇대 + 전선 (생활도로)
     if (false && r.c >= 6 && r.s !== 'parking_aisle' && total > 25 && R() < .3) { // 전봇대·전선 제거(사용자 요청: 실제 도심은 지중화)
       const sgn = ri % 2 ? 1 : -1; let prev = null;
@@ -1300,6 +1314,7 @@ async function buildWorld(waterRings) {
   { // 구시다 신사 경내 숲 + 대은행나무 — 가로수와 같은 elm 모델 사용 (buildKushida와 같은 기준점)
     treeItems.push({ x: -435, z: 175, fk: 2, sc: 2.4 }); } // 櫛田の銀杏 — OSM 실제 위치
   for (const t of treeItems) {
+    if (!t.fk && cwD(t.x, t.z).d < 1.0) continue; // 차도 위·차도 바로 옆 가로수 제외
     const s = t.sc || .8 + R() * .5, ry = R() * 6.28;
     const kind = t.fk !== undefined ? t.fk : t.kind === 1 ? (R() < .35 ? 2 : 0) : t.kind === 2 ? (R() < .6 ? 1 : 0) : (R() < .2 ? 2 : 0);
     const pal = TREE_COL[kind];
@@ -1359,7 +1374,7 @@ async function buildWorld(waterRings) {
         let ox = X(r.n[k2]) - cx, oz = Z(r.n[k2]) - cz; const ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol; // 교차점에서 바깥쪽
         if (r.o === 1 && dir === 1) continue; if (r.o === -1 && dir === -1) continue; // 일방통행: 들어오는 방향만
         const tx = -ox, tz = -oz; const lx = tz, lz = -tx; // 진입 차량 진행방향/왼쪽
-        const px = cx + ox * (R0 + 1.5) + lx * (r.hw + .7), pz = cz + oz * (R0 + 1.5) + lz * (r.hw + .7);
+        const q = cwClear(cx + ox * (R0 + 1.5) + lx * (r.hw + .7), cz + oz * (R0 + 1.5) + lz * (r.hw + .7), .45); if (!q) continue; const [px, pz] = q;
         if (lmAt(px, pz) & 5) continue;
         const ang = Math.atan2(ox, oz); let grp = 0;
         if (ref.length === 0) ref.push(ang); else grp = Math.abs(Math.cos(ang - ref[0])) > .7 ? 0 : 1;
@@ -1903,7 +1918,7 @@ function buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone) {
   const guides = [];
   const at = (W, v) => { const p = W.p, vv = W.v; let i = 1; while (i < vv.length - 1 && vv[i] < v) i++; const t = (v - vv[i - 1]) / Math.max(1e-6, vv[i] - vv[i - 1]); let tx = p[i][0] - p[i - 1][0], tz = p[i][1] - p[i - 1][1]; const l = Math.hypot(tx, tz) || 1; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t, tx / l, tz / l]; };
   const place = (kind, x, z, fx, fz, side, hw) => { // fx,fz = 차량 진행방향, side: 진행방향 왼쪽(일본: 왼쪽 보도)
-    const lx = fz, lz = -fx; const px = x + lx * (hw + .7), pz = z + lz * (hw + .7);
+    const lx = fz, lz = -fx; const q = cwClear(x + lx * (hw + .7), z + lz * (hw + .7), .4); if (!q) return; const [px, pz] = q;
     if (lmAt(px, pz) & 5) return; const ry = Math.atan2(-fx, -fz); // 표지 앞면이 진행해 오는 차를 향함
     items[kind].push({ x: px, z: pz, ry }); poles.push({ x: px, z: pz }); addCollider(px, pz, .12);
   };
@@ -1931,7 +1946,7 @@ function buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone) {
           let ahead = null, left = null, right = null, ba = 1e9, bl = 1e9, br = 1e9;
           for (const D of destXZ) { const dx = D.x - x, dz = D.z - z, dist = Math.hypot(dx, dz); if (dist < 250) continue; const ca = (dx * fx + dz * fz) / dist, cl = (dx * lx + dz * lz) / dist;
             if (ca > .7) { if (dist < ba) { ba = dist; ahead = D; } } else if (cl > .5) { if (dist < bl) { bl = dist; left = D; } } else if (cl < -.5) { if (dist < br) { br = dist; right = D; } } }
-          if (ahead || left || right) guides.push({ x: x + lx * (r.hw + .8), z: z + lz * (r.hw + .8), ry: Math.atan2(-fx, -fz), tex: guideTexture(ahead, left, right), span: r.hw * 2 });
+          const gq = cwClear(x + lx * (r.hw + .8), z + lz * (r.hw + .8), .5); if (gq && (ahead || left || right)) guides.push({ x: gq[0], z: gq[1], ry: Math.atan2(-fx, -fz), tex: guideTexture(ahead, left, right), span: r.hw * 2 });
         }
       }
     }
@@ -2248,7 +2263,7 @@ async function buildShopSigns() {
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
   for (const [f, n] of [[buildTBC2, 'tbc2'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina'], [buildTenjinCore, 'tenjincore'], [buildGionBridge, 'gionbridge'], [buildTenjinSouth, 'tenjinsouth'], [buildTenjinWest, 'tenjinwest'], [buildTenjinDaimaru, 'tenjindaimaru'], [buildFukuokaCityHall, 'cityhall'], [buildCanalNorth, 'canalnorth'], [buildCanalBizHotel, 'canalbizhotel']]) { try { f(); } catch (e) { console.warn(n, e); } }
-  setTimeout(() => { mergeHeroGroups().catch(e => console.warn('merge', e)); setTimeout(() => mergeHeroGroups().catch(e => console.warn('merge2', e)), 12000); }, 6000); // 조각 합치기(형상 불변)
+  setTimeout(() => { mergeHeroGroups().catch(e => console.warn('merge', e)); setTimeout(() => mergeHeroGroups().catch(e => console.warn('merge2', e)).then(precompileAll), 12000); }, 6000); // 조각 합치기(형상 불변)
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
   //  大丸 本館: 渡辺通り 쪽 서면 약 21m, 녹색 마크 + 흰 글자 — 'Fukuoka-Tenjin Daimaru and Nishinippon Watanabe Building'(2015)
@@ -4746,6 +4761,8 @@ function buildTenjinCore() {
 //  제외: 움직이는 것(실측: 2초 동안 위치가 바뀐 것), world에서 따로 참조하는 것, 반투명(겹침 순서가 바뀔 수 있음), 여러 재질 메시, 인스턴스,
 //        거울 변환(면 방향이 뒤집힘), 숨김 상태인 것. 재질은 같은 객체만 묶으므로 밤 조명·로고 등 재질 단위 변화는 그대로 적용됨.
 const MERGE_GROUPS = ['TenjinCore', 'HAKATA_PLAZA', 'NCB_BLDG', 'Kego', 'Sumiyoshi', 'TenjinPark', 'CanalEast', 'DaimyoGC', 'Mina', 'HAKATA', 'KUSHIDA', 'ONE'];
+// 처음 화면에 들어올 때 셰이더를 컴파일하느라 지도 이동 중 멈칫하던 문제: 장면 전체 재질을 미리 컴파일
+function precompileAll() { try { const p = renderer.compileAsync ? renderer.compileAsync(scene, camera) : (renderer.compile(scene, camera), null); if (p && p.catch) p.catch(e => console.warn('precompile', e)); } catch (e) { console.warn('precompile', e); } }
 async function mergeHeroGroups() {
   const roots = scene.children.filter(c => MERGE_GROUPS.includes(c.name) || /^FK_/.test(c.name));
   const ref = new Set(); const addRef = v => { if (v && v.isObject3D && !roots.includes(v)) v.traverse(o => ref.add(o)); }; // 건물 그룹 자체를 가리키는 참조(world.plaza 등)는 그룹 단위로만 쓰이므로 제외하지 않음
@@ -6264,7 +6281,7 @@ function checkReady() {
   const p = Math.min(1, gp * .5 + Math.min(colliders.length / 300, 1) * .5);
   if (!ready) setLoad(p, `PLATEAU 3D 건물 ${colliders.length.toLocaleString()} 블록 · 도로·신호·가로수 ${world.ready ? '완료' : '생성 중'}`);
   if (!ready && world.ready && colliders.length > 150) {
-    ready = true; setLoad(1, '준비 완료 — 3D都市モデル by PLATEAU');
+    ready = true; setLoad(1, '준비 완료 — 3D都市モデル by PLATEAU'); precompileAll();
     $('btnStart').disabled = false; if ($('btnFly')) $('btnFly').disabled = false;
   }
 }
@@ -6700,6 +6717,7 @@ function updateCamera(dt) {
 applyEnv();
 const clock = new THREE.Clock();
 let frame = 0, perfAcc = 0, perfN = 0;
+const _shX = new THREE.Vector3(), _shY = new THREE.Vector3(), _shZ = new THREE.Vector3(), _shF = new THREE.Vector3(), _shUp = new THREE.Vector3(0, 1, 0), _shUpZ = new THREE.Vector3(0, 0, 1), _shPrev = new THREE.Vector3(1e9, 0, 0);
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), .05);
@@ -6710,7 +6728,12 @@ function loop() {
   // sun follows
   const focus = state.driving ? car.position : camera.position;
   const sd = sun.userData.dir || new THREE.Vector3(0, 1, 0);
-  sun.position.copy(focus).addScaledVector(sd, 400); sun.target.position.copy(focus); sun.target.updateMatrixWorld();
+  { // 그림자 카메라를 그림자 맵 텍셀 격자에 맞춰 이동 → 차·시점이 움직여도 그림자 경계가 떨리거나(깜빡임) 미끄러지지 않음
+    const T = 16 * (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x; // 텍셀 16칸(약 2m) 단위로만 이동
+    _shZ.copy(sd).normalize(); _shX.crossVectors(Math.abs(_shZ.y) > .99 ? _shUpZ : _shUp, _shZ).normalize(); _shY.crossVectors(_shZ, _shX);
+    const fx = Math.round(focus.dot(_shX) / T) * T, fy = Math.round(focus.dot(_shY) / T) * T, fz = focus.dot(_shZ);
+    _shF.copy(_shX).multiplyScalar(fx).addScaledVector(_shY, fy).addScaledVector(_shZ, fz); }
+  sun.position.copy(_shF).addScaledVector(sd, 400); sun.target.position.copy(_shF); sun.target.updateMatrixWorld();
   sky.position.copy(camera.position);
   if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 20, camera.position.z); rain.material.opacity = .25 + Math.random() * .1; rain.position.y -= (performance.now() / 20) % 1.1; }
   // label scaling & visibility
@@ -6720,17 +6743,21 @@ function loop() {
     const s = THREE.MathUtils.clamp(d * .022, 5, 30); p.label.scale.set(s * 4, s, 1);
     p.marker.children[1].scale.setScalar(p.r / 6.4);
   }
+  { // 높이 올라간 시점(항공뷰·지도 이동)일수록 near를 키워 깊이 정밀도 확보 → 먼 거리 겹친 면의 깜빡임(z-fighting) 감소
+    const nr = THREE.MathUtils.clamp((camera.position.y - groundY) * .04, .8, 25);
+    if (Math.abs(nr - camera.near) > camera.near * .08) { camera.near = nr; camera.updateProjectionMatrix(); } }
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
   if (google.tiles) { google.tiles.update(); if (frame % 120 === 0) updateGoogleAttr(); }
-  if (frame % 4 === 0) settleTiles(10);
+  if (frame % 2 === 0) settleTiles(10);
   if (frame % 15 === 0) adjustSigns(camera.position.x, camera.position.z);
   signGroup.position.y = 0;
   timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.canalFx) world.canalFx(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; const d = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z); im.visible = !im.userData.hide && d - bs.radius < im.userData.cull && (!im.userData.cullMin || d - bs.radius >= im.userData.cullMin); } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
-  if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
+  // 그림자 갱신: 그림자 영역이 옮겨간 프레임엔 즉시(옛 영역 그림자가 한두 프레임 남아 깜빡이던 문제), 그 외엔 움직이는 차·교통 반영용으로 3프레임마다
+  if (_shPrev.distanceToSquared(_shF) > 1e-6 || frame % 3 === 0) { renderer.shadowMap.needsUpdate = true; _shPrev.copy(_shF); }
   renderer.render(scene, camera);
   if (state.driving && frame % 3 === 0) {
     const a = drawMap($('miniC'), state.x, state.z, 1.6, 0, false);
@@ -6749,4 +6776,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle, CUT, mergeHeroGroups };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle, CUT, mergeHeroGroups, cwD, cwClear };
