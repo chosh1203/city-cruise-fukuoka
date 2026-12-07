@@ -3442,7 +3442,7 @@ function buildGionBridge() {
   for (let k = 0; k < fins.length; k += 2) { const i = fins[k], sd = fins[k + 1], [tx, tz] = tan(i), p = P(i, sd * (W + .05), G + (YP + YR) / 2); Q.setFromAxisAngle(Ys, Math.atan2(tx, tz)); Mx.compose(new THREE.Vector3(...p), Q, S1); fm.setMatrixAt(k / 2, Mx); }
   fm.castShadow = true; grp.add(fm);
   // 원기둥 교각(사진: 지름 약 1.1m, 하나씩) — 양 끝 제외하고 약 22m 간격
-  const cg = new THREE.CylinderGeometry(.55, .55, Y0, 16); for (let d = 14; d < len - 6; d += 22) { const i = Math.round(d / len * N), c = new THREE.Mesh(cg, mCol); c.position.set(pts[i].x, G + Y0 / 2, pts[i].z); c.castShadow = true; grp.add(c); }
+  const cg = new THREE.CylinderGeometry(.55, .55, Y0, 16); for (let d0 = 14; d0 < len - 6; d0 += 22) { const d = [0, 2, -2, 4, -4, 6, -6, 8, -8].map(o => d0 + o).find(dd => dd > 2 && dd < len - 2 && cwD(pts[Math.round(dd / len * N)].x, pts[Math.round(dd / len * N)].z).d > .5); if (d === undefined) continue; /* 교각이 차도 위에 서지 않게 가까운 보도 쪽으로 옮김 */ const i = Math.round(d / len * N), c = new THREE.Mesh(cg, mCol); c.position.set(pts[i].x, G + Y0 / 2, pts[i].z); c.castShadow = true; grp.add(c); }
 }
 // ── 텐진 남쪽: 솔라리아 터미널(福岡三越) · 솔라리아 플라자 · 파르코 신관 — PLATEAU 상자 대신 사진 기반 모델
 // 외곽: OSM way 32079211 / 207839944 / 314746230, 높이: PLATEAU 실측(지붕 꼭짓점), 외관: 위키미디어 커먼즈 사진
