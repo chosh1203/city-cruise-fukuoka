@@ -37,6 +37,7 @@ const BOUNDS = { s: 33.5832, n: 33.5992, w: 130.3925, e: 130.4255 };
 const HARD = 70; // 경계 바깥 허용 m
 
 // ------------------------------------------------------------ data
+const CW = { grid: new Map() }; // 차도 판정 격자(buildWorld에서 채움) — buildWorld가 아래 정의보다 먼저 실행되므로 맨 위에 둠
 const IMG = 'https://upload.wikimedia.org/wikipedia/commons/';
 const TH = (p, f) => `https://upload.wikimedia.org/wikipedia/commons/thumb/${p}/${f}/1280px-${f}`;
 const THF = (p, n) => TH(p, encodeURIComponent(n.replace(/ /g, '_')));
@@ -1017,7 +1018,6 @@ function buildModels() {
 // --- 마스크 조회 (2.5m 격자: 1=물, 2=도로/보도, 4=건물)
 let LM = null; // {data,w,h,e0,n0,mpp}
 // 차도 가장자리까지의 거리(m): 음수면 차도 안. n = 차도 밖으로 향하는 방향
-const CW = { grid: new Map() };
 function cwD(x, z) { const a = CW.grid.get(Math.floor(x / 20) + ',' + Math.floor(z / 20)); let best = 1e9, nx = 0, nz = 0; if (a) for (const s of a) { const dx = s[2] - s[0], dz = s[3] - s[1], L2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / L2)); const px = x - s[0] - dx * t, pz = z - s[1] - dz * t, dd = Math.hypot(px, pz), d = dd - s[4]; if (d < best) { best = d; if (dd > 1e-3) { nx = px / dd; nz = pz / dd; } else { const l = Math.sqrt(L2); nx = -dz / l; nz = dx / l; } } } return { d: best, nx, nz }; }
 // (x,z)를 차도 가장자리에서 m 이상 떨어지도록 바깥으로 밀어냄. 3m 넘게 밀어야 하면(교차로 한가운데 등) null
 function cwClear(x, z, m) { let px = x, pz = z; for (let k = 0; k < 4; k++) { const c = cwD(px, pz); if (c.d >= m) return Math.hypot(px - x, pz - z) <= 3 ? [px, pz] : null; px += c.nx * (m - c.d + .02); pz += c.nz * (m - c.d + .02); } return null; }
