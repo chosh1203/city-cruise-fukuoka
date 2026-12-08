@@ -97,19 +97,12 @@ body.ready #loadbar i{opacity:0}
 #title .go .sub{display:flex;justify-content:space-between;align-items:center}
 #loadtxt{font:400 10px var(--fm);letter-spacing:.06em;color:var(--silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
 #credit{font:400 9px var(--fm);letter-spacing:.06em;color:rgba(242,242,239,.4);padding:0 0 10px;border-top:1px solid rgba(242,242,239,.1);padding-top:8px;display:flex;justify-content:space-between;gap:20px}
-/* reveal sequence: r1 city → r2 wordmark → r3 FUKUOKA → r4 meta → r5 CTA → r6 rest */
-.wm,#title .vol,#title .co,#tnav,#title .dist,#loadbar,#title .say,#title .opt,#title .go,#credit{opacity:0;transition:opacity .7s var(--ease),transform .9s var(--ease),clip-path .9s var(--ease)}
-.wm{clip-path:inset(0 100% 0 0)}body.r2 .wm{opacity:1;clip-path:inset(0)}
-.mega .mask>span{transform:translateY(108%);transition:transform 1.15s var(--ease)}body.r3 .mega .mask>span{transform:none}
-#title .vol,#title .co,#title .dist{transform:translateY(10px)}body.r4 #title .vol,body.r4 #title .co,body.r4 #title .dist{opacity:1;transform:none}
-#title .dist{clip-path:inset(0 0 100% 0)}body.r4 #title .dist{clip-path:inset(0)}
-#loadbar{transform:scaleX(0);transform-origin:left}body.r4 #loadbar{opacity:1;transform:none}
-#title .go{clip-path:inset(100% 0 0 0)}body.r5 #title .go{opacity:1;clip-path:inset(0)}
-body.r6 #tnav,body.r6 #title .say,body.r6 #title .opt,body.r6 #credit{opacity:1}
+/* 등장: 도시가 보이기 시작하면 글자·버튼 전체가 한 번에 함께 나타남(그 전에는 아무것도 보이지 않음) */
+.wm,#title .vol,#title .co,#tnav,.mega,#title .dist,#loadbar,#title .say,#title .opt,#title .go,#credit{opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform 1.1s var(--ease)}
+body.r2 .wm,body.r2 #title .vol,body.r2 #title .co,body.r2 #tnav,body.r2 .mega,body.r2 #title .dist,body.r2 #loadbar,body.r2 #title .say,body.r2 #title .opt,body.r2 #title .go,body.r2 #credit{opacity:1;transform:none}
 /* leaving → 도시 진입 */
 body.leaving #title{pointer-events:none;background:none;transition:background .8s}
-body.leaving .mega .mask>span{transform:translateY(-108%);transition:transform .7s var(--ease2)}
-body.leaving .wm,body.leaving #title .vol,body.leaving #title .co,body.leaving #tnav,body.leaving #title .dist,body.leaving #loadbar,body.leaving #title .say,body.leaving #title .opt,body.leaving #title .go,body.leaving #credit{opacity:0;transition:opacity .45s}
+body.leaving .mega,body.leaving .wm,body.leaving #title .vol,body.leaving #title .co,body.leaving #tnav,body.leaving #title .dist,body.leaving #loadbar,body.leaving #title .say,body.leaving #title .opt,body.leaving #title .go,body.leaving #credit{opacity:0;transition:opacity .45s}
 
 /* ---------- HUD: 디지털 콕핏 ---------- */
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;opacity:0;transition:opacity .9s var(--ease)}
@@ -175,8 +168,8 @@ body.arriving #hud{opacity:0}
 #arrive.on{opacity:1}
 #arrive .big{font:600 clamp(60px,9vw,180px)/.9 var(--ft);letter-spacing:-.045em;margin:.12em 0 .08em -.04em}
 #arrive .big .mask{padding-bottom:.1em}
-#arrive .big .mask>span{transform:translateY(110%);transition:transform 1s var(--ease)}
-#arrive.on .big .mask>span{transform:none}
+#arrive .big .mask>span{transform:translateY(125%);opacity:0;transition:transform 1s var(--ease),opacity .01s linear}
+#arrive.on .big .mask>span{transform:none;opacity:1}
 #arrive .mono{color:var(--white)}
 
 /* ---------- destination editorial ---------- */
@@ -209,8 +202,8 @@ body.arriving #hud{opacity:0}
 .ed-meta{position:absolute;left:var(--m);right:var(--m);top:clamp(74px,11vh,120px);display:flex;gap:clamp(24px,4vw,72px);padding-top:10px;border-top:1px solid currentColor}
 .ed-hero h2{position:absolute;left:var(--m);bottom:clamp(64px,11vh,120px);max-width:calc(100vw - 2*var(--m) - 8vw);font:600 var(--hs,9vw)/.86 var(--ft);letter-spacing:-.05em;margin-left:-.04em;text-wrap:balance}
 .ed-hero h2 .mask{padding:.05em .05em .13em 0;margin-bottom:-.13em}
-.ed-hero h2 .mask>span{transform:translateY(110%);transition:transform 1.1s var(--ease) .35s}
-#panel.on .ed-hero h2 .mask>span{transform:none}
+.ed-hero h2 .mask>span{transform:translateY(125%);opacity:0;transition:transform 1.1s var(--ease) .35s,opacity .01s linear .35s}
+#panel.on .ed-hero h2 .mask>span{transform:none;opacity:1}
 .ed-ja{position:absolute;right:var(--m);top:clamp(120px,19vh,190px);writing-mode:vertical-rl;font:700 clamp(20px,2vw,34px) var(--fj);letter-spacing:.24em}
 .ed-ko{position:absolute;left:var(--m);bottom:clamp(26px,4.4vh,48px);font:600 clamp(15px,1.25vw,20px) var(--fk);letter-spacing:-.01em}
 .ed-cap{position:absolute;right:var(--m);bottom:clamp(26px,4.4vh,48px);text-align:right;opacity:.82}
@@ -359,8 +352,8 @@ body.arriving #hud{opacity:0}
 .ar-hero{padding:clamp(50px,11vh,130px) var(--m) clamp(26px,5vh,54px);align-items:end}
 .ar-hero h3{grid-column:1/10;font:600 clamp(84px,12.6vw,250px)/.8 var(--ft);letter-spacing:-.055em;margin-left:-.05em}
 .ar-hero h3 .mask{padding:.05em .05em .14em 0;margin-bottom:-.1em}
-.ar-hero h3 .mask>span{transform:translateY(108%);transition:transform 1.1s var(--ease) .3s}
-#archive.on .ar-hero h3 .mask>span{transform:none}
+.ar-hero h3 .mask>span{transform:translateY(125%);opacity:0;transition:transform 1.1s var(--ease) .3s,opacity .01s linear .3s}
+#archive.on .ar-hero h3 .mask>span{transform:none;opacity:1}
 .ar-hero .s{grid-column:10/13;padding-bottom:10px;color:#3c4246;line-height:1.9}
 .ar-map{position:relative;background:var(--black);color:var(--white)}
 .ar-map canvas{display:block;width:100%;height:auto}
