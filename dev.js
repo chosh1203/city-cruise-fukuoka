@@ -6784,6 +6784,9 @@ function toggleMenu(v) {
 $('mResume').onclick = () => toggleMenu(false);
 $('mReset').onclick = () => { toggleMenu(false); if (state.driving) resetCar(); };
 $('mArchive').onclick = () => { toggleMenu(false); openArchive(); };
+// 주행 기록 지우기(전시에서 다음 관람객이 새로 시작할 수 있게). 한 번 더 눌러야 지워짐
+{ const b = $('mClear'); let armed = 0; b.onclick = () => { if (Date.now() - armed > 4000) { armed = Date.now(); b.textContent = 'Press again to erase'; setTimeout(() => { b.textContent = 'Erase journey record'; }, 4000); return; }
+    armed = 0; Object.assign(log, { visited: {}, dist: 0, time: 0, path: [], events: [], areas: {}, last: null, first: 0, _n: 0, started: false }); state.areaName = ''; state.dismissed.clear(); if (state.driving) sessionStart(); saveLog(); renderMenuStats(); b.textContent = 'Erase journey record'; toast('주행 기록을 지웠습니다'); }; }
 document.querySelectorAll('[data-time]').forEach(b => b.onclick = () => { timeIdx = +b.dataset.time; applyEnv(); });
 document.querySelectorAll('[data-wx]').forEach(b => b.onclick = () => { wxIdx = +b.dataset.wx; applyEnv(); });
 document.querySelectorAll('#segSnd button').forEach(b => b.onclick = () => { soundOn = b.dataset.v === '1'; document.querySelectorAll('#segSnd button').forEach(x => x.classList.toggle('on', x === b)); $('envSnd').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; });
