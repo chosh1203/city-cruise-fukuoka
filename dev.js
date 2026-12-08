@@ -6305,9 +6305,9 @@ function titleCamera(dt) {
 }
 function setLoad(p, txt) { $('loadbar').firstElementChild.style.width = (p * 100).toFixed(0) + '%'; $('loadtxt').textContent = txt; }
 
-// 메인 화면 등장 순서: 도시 → 워드마크 → FUKUOKA → 보조 정보 → 진입 버튼 → 나머지
+// 메인 화면 등장: 도시가 보이기 시작하면 글자·버튼 전체가 한 번에 함께 나타남
 let ready = false, revealed = false;
-function reveal() { if (revealed) return; revealed = true; const b = document.body.classList; b.add('r1'); [['r2', 900], ['r3', 1350], ['r4', 2150], ['r5', 2750], ['r6', 3250]].forEach(([c, t]) => setTimeout(() => b.add(c), t)); }
+function reveal() { if (revealed) return; revealed = true; const b = document.body.classList; b.add('r1'); setTimeout(() => b.add('r2'), 600); }
 function checkReady() {
   const gp = (roadsTotal ? roadsReady / roadsTotal : 0) * .5 + (world.ready ? .5 : 0);
   const p = Math.min(1, gp * .5 + Math.min(colliders.length / 300, 1) * .5);
@@ -6462,14 +6462,22 @@ function flyToDrive() {
 function selectCar(k) { playerCarKey = k; try { localStorage.setItem('cc_car', k); } catch (e) {} document.querySelectorAll('#carpick .cc').forEach(d => d.classList.toggle('on', d.dataset.k === k)); if (traffic.models && traffic.models[k]) usePlayerModel(traffic.models[k]); }
 // 차량 미리보기 썸네일(실제 모델을 별도 렌더러로 1회 렌더)
 function renderCarThumbs(models) { try {
-  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(384, 224); r.outputColorSpace = THREE.SRGBColorSpace;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(768, 448); r.outputColorSpace = THREE.SRGBColorSpace;
   const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(3, 5, 4); sc.add(dl);
   const cam = new THREE.PerspectiveCamera(30, 384 / 224, .1, 100);
   for (const [k] of CAR_CHOICES) { const M = models[k]; const img = document.querySelector(`#carpick .cc[data-k="${k}"] img`); if (!M || !img) continue;
     const g = new THREE.Group(); for (const pt of M.parts) g.add(new THREE.Mesh(pt.geo, pt.mat)); sc.add(g);
     const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()), L = bb.getSize(new THREE.Vector3()).length();
-    cam.position.set(c.x + L * .62, c.y + L * .28, c.z + L * .72); cam.lookAt(c); r.render(sc, cam); img.src = r.domElement.toDataURL(); sc.remove(g); }
+    { const dir = new THREE.Vector3(.62, .28, .72).normalize(), v = new THREE.Vector3(); let d = L * 1.3; // 차 전체가 화면 안에 들어오도록 거리 맞춤(긴 차가 잘리던 문제)
+      for (let it = 0; it < 3; it++) { cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld(); let m = 0; for (let i = 0; i < 8; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).project(cam); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); } d *= m / .9; }
+      cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); }
+    r.render(sc, cam); img.src = cropThumb(r.domElement); sc.remove(g); }
   r.dispose(); r.forceContextLoss && r.forceContextLoss(); } catch (e) { console.warn('thumbs', e); } }
+// 미리보기에서 차가 차지하는 부분만 잘라 냄(여백 없이, 잘림 없이 같은 너비로 보이게)
+function cropThumb(src) { const W = src.width, H = src.height, t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0); const d = g.getImageData(0, 0, W, H).data; let x0 = W, x1 = -1, y0 = H, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 16) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return t.toDataURL(); const p = 8; x0 = Math.max(0, x0 - p); y0 = Math.max(0, y0 - p); x1 = Math.min(W - 1, x1 + p); y1 = Math.min(H - 1, y1 + p);
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1; o.getContext('2d').drawImage(t, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o.toDataURL(); }
 function resetCar() {
   const s = roadSnap(state.x, state.z) || state.lastSafe || findSpawn(33.5899, 130.3994);
   fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h ?? state.heading; state.speed = 0; logBreak(); });
