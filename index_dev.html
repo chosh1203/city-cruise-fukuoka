@@ -181,7 +181,13 @@ body.arriving #hud{opacity:0}
 
 /* ---------- destination editorial ---------- */
 #panel{position:fixed;inset:0;z-index:30;--ed-bg:#F2F2EF;--ed-ink:#111315;--ed-acc:#111315;--ed-sub:#A5A9AC;--ed-hero:#F2F2EF;background:var(--ed-bg);color:var(--ed-ink);clip-path:inset(100% 0 0 0);transition:clip-path .75s var(--ease2);pointer-events:none}
-#panel.on{clip-path:inset(0);pointer-events:auto}
+#panel{visibility:hidden;transition:clip-path .75s var(--ease2),visibility 0s .75s}
+#panel.on{clip-path:inset(0);pointer-events:auto;visibility:visible;transition:clip-path .75s var(--ease2)}
+.ed-sec .ed-detail .ph,.ed-sec .ed-loc canvas{clip-path:inset(0 0 100% 0);transition:clip-path 1s var(--ease) .1s}
+.ed-sec.in .ed-detail .ph,.ed-sec.in .ed-loc canvas{clip-path:inset(0)}
+.ed-sec #pDesc,.ed-sec .facts,.ed-sec #pInfo,.ed-sec #pNear,.ed-sec .ed-cta,.ed-exp li{transform:translateY(34px);opacity:0;transition:transform .9s var(--ease),opacity .5s}
+.ed-sec.in #pDesc,.ed-sec.in .facts,.ed-sec.in #pInfo,.ed-sec.in #pNear,.ed-sec.in .ed-cta,.ed-sec.in li{transform:none;opacity:1}
+.ed-exp li:nth-child(2){transition-delay:.12s}.ed-exp li:nth-child(3){transition-delay:.24s}.ed-sec.in .facts,.ed-sec.in .ed-cta{transition-delay:.15s}
 #panel .mono{font-size:10.5px}
 .ed-bar{position:absolute;left:0;right:0;top:0;z-index:5;padding:clamp(16px,1.8vw,26px) var(--m);align-items:center;color:var(--ed-hero);mix-blend-mode:normal;pointer-events:none}
 .ed-bar>*{pointer-events:auto}
@@ -196,6 +202,7 @@ body.arriving #hud{opacity:0}
 .ed-hero{position:relative;height:100vh;min-height:560px;overflow:hidden;color:var(--ed-hero)}
 .ed-ph{position:absolute;inset:0;background:#1b1e21;overflow:hidden}
 .ed-ph .ph{position:absolute;inset:0;background:center/cover no-repeat}
+.ed-ph #pPh{inset:-8% 0;will-change:transform}
 .ed-ph #pPh{opacity:0;transition:opacity 1.5s var(--ease2) .25s}
 #panel.photo .ed-ph #pPh{opacity:1}
 .ed-ph::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,19,21,.5) 0,rgba(17,19,21,0) 22%,rgba(17,19,21,0) 46%,rgba(17,19,21,.78) 100%)}
@@ -258,6 +265,8 @@ body.arriving #hud{opacity:0}
 #panel[data-layout="B"] .ed-detail .ph{aspect-ratio:3/4;background-size:310%;background-position:42% 30%}
 #panel[data-layout="B"] .ed-place #pDesc{grid-column:7/13;grid-row:2;align-self:start}
 #panel[data-layout="B"] .ed-place .facts{grid-column:7/13;grid-row:2;align-self:end}
+#panel.nodet .ed-place #pDesc{grid-column:4/11;grid-row:1}
+#panel.nodet .ed-place .facts{grid-column:4/11;grid-row:2;align-self:start}
 /* layout C — band / horizontal */
 #panel[data-layout="C"] .ed-hero{color:var(--ed-ink);background:var(--ed-bg)}
 #panel[data-layout="C"] .ed-ph{bottom:auto;height:56vh}
@@ -300,7 +309,8 @@ body.arriving #hud{opacity:0}
 
 /* ---------- overlays ---------- */
 .overlay{position:fixed;inset:0;z-index:35;background:var(--black);display:grid;opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
-.overlay.on{opacity:1;pointer-events:auto}
+.overlay{visibility:hidden;transition:opacity .35s var(--ease),visibility 0s .35s}
+.overlay.on{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .35s var(--ease)}
 .ov-x{position:absolute;right:var(--m);top:clamp(16px,1.8vw,26px);z-index:3}
 #map{grid-template-columns:minmax(0,1fr) clamp(300px,25vw,400px)}
 #map .mc{position:relative;margin:clamp(16px,1.8vw,26px) 0 clamp(16px,1.8vw,26px) var(--m);border:1px solid var(--line);overflow:hidden;background:var(--black)}
@@ -339,7 +349,8 @@ body.arriving #hud{opacity:0}
 #about .keys b{font:500 10.5px var(--fm);color:var(--white);letter-spacing:.06em}
 /* ---------- personal city archive ---------- */
 #archive{position:fixed;inset:0;z-index:36;background:var(--white);color:var(--black);overflow-y:auto;overflow-x:hidden;clip-path:inset(0 0 100% 0);transition:clip-path .75s var(--ease2);pointer-events:none;scrollbar-width:thin}
-#archive.on{clip-path:inset(0);pointer-events:auto}
+#archive{visibility:hidden;transition:clip-path .75s var(--ease2),visibility 0s .75s}
+#archive.on{clip-path:inset(0);pointer-events:auto;visibility:visible;transition:clip-path .75s var(--ease2)}
 #archive .tlink{color:var(--black)}
 .ar-bar{position:sticky;top:0;z-index:4;padding:clamp(16px,1.8vw,26px) var(--m);align-items:center;background:var(--white);border-bottom:1px solid rgba(17,19,21,.14)}
 .ar-bar .w{grid-column:1/4;font:600 15px var(--ft);letter-spacing:.02em}
