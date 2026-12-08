@@ -4896,24 +4896,12 @@ function tj3Remodel(grp, collide, M) {
   // (岩田屋 본관 옛 석재 모델 삭제 — buildTenjinWest의 새 모델과 같은 자리에 겹쳐 외벽이 번갈아 보이며 깜빡였음)
   // ── 岩田屋 신관 (OSM 岩田屋新館 / PLATEAU bldg_b7db7a16, 42.7m)
   { const P = [[874.0, -232.0], [843.8, -223.1], [844.3, -221.0], [787.6, -204.3], [786.4, -208.4], [784.1, -207.7], [781.5, -216.6], [783.9, -217.6], [781.8, -225.1], [783.2, -225.6], [782.6, -228.6], [783.9, -230.4], [787.7, -233.2], [788.5, -236.5], [790.7, -238.8], [800.7, -241.4], [839.6, -252.3], [843.6, -253.3], [852.8, -255.8], [853.6, -253.5], [868.1, -257.4]], H = 42.7, sg = sgOf(P);
-    cceWallBand(grp, kgOffsetPoly(P, .15), 0, 6.0, mShopG, 4, 6); const PC = (() => { const In = kgOffsetPoly(P, -1.7), on = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], inw = (a, b, p) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * sg * 1.7, p[1] + (b[0] - a[0]) / l * sg * 1.7]; };
-      const S = on(P[9], P[10], .13), E = on(P[15], P[16], .28); return P.slice(0, 10).concat([S, inw(P[9], P[10], S)], In.slice(10, 16), [inw(P[15], P[16], E), E], P.slice(16)); })(); // 물결 구간(남동 모서리)만 안으로 물린 외곽
-    cceWallBand(grp, PC, 6.0, H, mCurt, 3, 4.3); kgFlat(grp, P, M.roof, H, 6); collide(P, 0, H);
+    cceWallBand(grp, kgOffsetPoly(P, .15), 0, 6.0, mShopG, 4, 6); cceWallBand(grp, P, 6.0, H, mCurt, 3, 4.3); kgFlat(grp, P, M.roof, H, 6); collide(P, 0, H);
     // 동쪽 면 흰 판(IWATAYA 로고 자리)
     { const nn = [-0.96, 0.28], cx = 782.8 + nn[0] * .7, cz = -212.15 + nn[1] * .7; const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, H - 4, 8.5), mSlab); b.position.set(cx, G + 4 + (H - 4) / 2, cz); b.rotation.y = Math.atan2(-0.28, -0.96); b.castShadow = true; grp.add(b);
       const t = () => { const L = world.logoImgs && world.logoImgs.deptImg && world.logoImgs.deptImg.iwataya; if (!L) return setTimeout(t, 800); const m = logo3D(L, { h: 1.7, dayEI: .25 }); if (m) { const w = m.userData.w || 6; if (w > 7.6) m.scale.setScalar(7.6 / w); mountLogo(m, cx + nn[0] * .75, G + H - 3.2, cz + nn[1] * .75, nn[0], nn[1]); } }; t(); }
-    // 남동 모서리 물결 슬래브 + 물결 유리 (층고 4.3m, 2층~최상층)
-    { const path0 = [[782.6, -226.0], [783.9, -230.4], [787.7, -233.2], [790.7, -238.8], [800.7, -241.4], [811.6, -244.4]]; const pts = []; for (let i = 0; i + 1 < path0.length; i++) { const [x1, z1] = path0[i], [x2, z2] = path0[i + 1], l = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(l / 1.6)); for (let k = 0; k < n; k++) pts.push([x1 + (x2 - x1) * k / n, z1 + (z2 - z1) * k / n]); } pts.push(path0[path0.length - 1]);
-      const nrmAt = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l * sg, -(b[0] - a[0]) / l * sg]; };
-      const off = (k, i) => .5 + 1.3 * (.5 + .5 * Math.sin(i * .55 + k * 1.15)), FL = []; for (let k = 0; k <= 8; k++) FL.push(6 + 4.3 * k);
-      const slab = [], glass = [];
-      for (let k = 0; k < FL.length; k++) { const y = FL[k]; for (let i = 0; i + 1 < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], na = nrmAt(i), nb = nrmAt(i + 1), oa = off(k, i), ob = off(k, i + 1);
-          const A0 = [ax - na[0] * 1.9, az - na[1] * 1.9], B0 = [bx - nb[0] * 1.9, bz - nb[1] * 1.9], A1 = [ax + na[0] * oa, az + na[1] * oa], B1 = [bx + nb[0] * ob, bz + nb[1] * ob];
-          for (const yy of [y, y + .35]) slab.push(A0[0], yy, A0[1], B0[0], yy, B0[1], B1[0], yy, B1[1], A0[0], yy, A0[1], B1[0], yy, B1[1], A1[0], yy, A1[1]);
-          slab.push(A1[0], y, A1[1], B1[0], y, B1[1], B1[0], y + .35, B1[1], A1[0], y, A1[1], B1[0], y + .35, B1[1], A1[0], y + .35, A1[1]);
-          if (k + 1 < FL.length) { const oa2 = (oa + off(k + 1, i)) / 2 - .3, ob2 = (ob + off(k + 1, i + 1)) / 2 - .3, y2 = FL[k + 1]; const a = [ax + na[0] * oa2, az + na[1] * oa2], b = [bx + nb[0] * ob2, bz + nb[1] * ob2]; glass.push(a[0], y + .35, a[1], b[0], y + .35, b[1], b[0], y2, b[1], a[0], y + .35, a[1], b[0], y2, b[1], a[0], y2, a[1]); } } }
-      const mk = (arr, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); const me = new THREE.Mesh(g, m); me.position.y = G; me.castShadow = true; grp.add(me); };
-      mk(slab, new THREE.MeshStandardMaterial({ color: 0xf1f2f2, roughness: .4, metalness: .2, side: THREE.DoubleSide })); mk(glass, mWglass); } }
+    // (남동 모서리 물결 슬래브·물결 유리는 뺌 — 평평한 유리벽 위에 겹쳐 보였음)
+  }
 }
 function buildTenjinCore() {
   const G = groundY, grp = new THREE.Group(); grp.name = 'TenjinCore'; scene.add(grp);
