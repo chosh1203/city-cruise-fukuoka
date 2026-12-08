@@ -6642,35 +6642,38 @@ function openArchive() {
   clearTimeout(state.coverT); state.coverT = setTimeout(() => { if (state.archive) state.cover = true; }, 950);
 }
 function closeArchive() { state.archive = false; clearTimeout(state.coverT); if (!state.panel) state.cover = false; $('archive').classList.remove('on'); }
-// 포스터: 사용자의 경로로 만드는 한 장(4:5). 흰 종이 + 단색 도로망 + 파란 주행선 + 큰 글자
+// 포스터: 사용자의 경로로 만드는 한 장(4:5). 흰 종이 위에 머리글 띠 / 지도 / 큰 제목 + 발견한 장소 목록 / 숫자 / 바닥글을 서로 겹치지 않게 층으로 나눔
 function drawPoster(cv) {
-  const g = cv.getContext('2d'), W = cv.width, H = cv.height, M = 96, J = journeyStats(), MH = 1010;
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, M = 96, J = journeyStats(), MT = 170, MB = 1090, MW = W - M * 2, MH = MB - MT;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0; const inc = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); n++; };
   for (const s of log.path) for (let i = 0; i < s.length; i += 2) inc(s[i], s[i + 1]);
   for (const id of J.order) { const p = POIS.find(q => q.id === id); if (p) inc(p.pos.x, p.pos.z); }
   let cx, cz, mpp; const c = geo((BOUNDS.n + BOUNDS.s) / 2, (BOUNDS.e + BOUNDS.w) / 2);
-  if (n < 2) { cx = c.x; cz = c.z; mpp = 2.15; } else { cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; mpp = Math.max((x1 - x0) / (W * .7), (z1 - z0) / (MH * .62), .85); } // 달린 범위에 맞춰 확대
-  const t = document.createElement('canvas'); t.width = W; t.height = MH; drawMap(t, cx, cz, mpp, 0, false, { archive: true, light: true, noBounds: true, s: 2, routeW: 4.5 });
-  g.fillStyle = '#F2F2EF'; g.fillRect(0, 0, W, H); g.drawImage(t, 0, 0);
+  if (n < 2) { cx = c.x; cz = c.z; mpp = 2.45; } else { cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; mpp = Math.max((x1 - x0) / (MW * .74), (z1 - z0) / (MH * .66), .85); } // 달린 범위에 맞춰 확대
+  const t = document.createElement('canvas'); t.width = MW; t.height = MH; drawMap(t, cx, cz, mpp, 0, false, { archive: true, light: true, noBounds: true, pinAreas: true, s: 2, routeW: 4.5 });
   const INK = '#111315', mono = (px, w = 400) => `${w} ${px}px "IBM Plex Mono", monospace`, sp = v => { try { g.letterSpacing = v; } catch (e) {} };
-  g.fillStyle = INK; g.textBaseline = 'alphabetic';
-  g.font = '600 34px "Inter Tight", sans-serif'; sp('0.5px'); g.textAlign = 'left'; g.fillText('CITY CRUISE', M, M + 20);
-  g.font = mono(20); sp('2px'); g.fillText('PERSONAL CITY ARCHIVE', M + 440, M + 18); g.textAlign = 'right'; g.fillText(fmtD(Date.now()), W - M, M + 18); g.textAlign = 'left';
-  g.fillRect(M, MH + 24, W - M * 2, 2);
-  g.font = '600 300px "Inter Tight", sans-serif'; sp('-15px'); g.fillText('Your', M - 14, MH + 300);
-  // 둘째 줄은 양쪽 여백에 꼭 맞게
-  let fs = 300; g.font = `600 ${fs}px "Inter Tight", sans-serif`; sp(`${-fs * .052}px`); const w0 = g.measureText('Fukuoka.').width; fs = Math.min(380, fs * (W - M * 2 + 20) / w0); g.font = `600 ${fs}px "Inter Tight", sans-serif`; sp(`${-fs * .052}px`); g.fillText('Fukuoka.', M - 16, MH + 300 + fs * .86);
-  const by = MH + 300 + fs * .86;
-  // 방문 장소 목록("Your" 오른쪽)
-  g.font = mono(19); sp('1.5px'); const names = J.order.map(id => POIS.find(q => q.id === id)).filter(Boolean), lx = M + 700, show = names.slice(0, 9);
-  g.fillText(names.length ? 'DISCOVERED' : 'NO PLACES YET — PARK TO DISCOVER', lx, MH + 84); g.fillRect(lx, MH + 98, W - M - lx, 1);
-  show.forEach((p, i) => { let s = `${pad2(i + 1)}  ${p.en.toUpperCase()}`; if (s.length > 40) s = s.slice(0, 39) + '…'; g.fillText(s, lx, MH + 130 + i * 27); });
-  if (names.length > show.length) g.fillText(`+ ${names.length - show.length} MORE`, lx, MH + 130 + show.length * 27);
+  g.fillStyle = '#F2F2EF'; g.fillRect(0, 0, W, H); g.drawImage(t, M, MT); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(M, MT, MW, MH);
+  g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  // 머리글 띠(지도 위 별도 여백)
+  g.font = '600 36px "Inter Tight", sans-serif'; sp('0.5px'); g.fillText('CITY CRUISE', M, 118);
+  g.font = mono(20); sp('2px'); g.fillText('PERSONAL CITY ARCHIVE', M + 470, 116); g.textAlign = 'right'; g.fillText(fmtD(Date.now()), W - M, 116); g.textAlign = 'left';
+  // 제목: 왼쪽 940px 폭에 맞춤
+  const TW = 940; g.font = '600 100px "Inter Tight", sans-serif'; sp('-5.2px'); const fs = Math.min(270, 100 * TW / g.measureText('Fukuoka.').width), y1 = MB + 48 + fs * .76, y2 = y1 + fs * .87;
+  g.font = `600 ${fs}px "Inter Tight", sans-serif`; sp(`${-fs * .052}px`); g.fillText('Your', M - fs * .045, y1); g.fillText('Fukuoka.', M - fs * .045, y2);
+  // 발견한 장소 목록: 제목 오른쪽의 독립된 단(제목과 96px 띄움)
+  const names = J.order.map(id => POIS.find(q => q.id === id)).filter(Boolean), lx = M + TW + 96, lw = W - M - lx, ly = MB + 66, rows = Math.min(12, Math.floor((y2 - (ly + 52)) / 27) + 1), show = names.slice(0, names.length > rows ? rows - 1 : rows);
+  g.font = mono(18, 500); sp('2px'); g.fillText(names.length ? `DISCOVERED  ${pad2(names.length)} / ${POIS.length}` : 'NO PLACES YET', lx, ly); g.fillRect(lx, ly + 16, lw, 2);
+  g.font = mono(17); sp('1px');
+  show.forEach((p, i) => { let s = `${pad2(i + 1)}  ${p.en.toUpperCase()}`; while (g.measureText(s).width > lw && s.length > 6) s = s.slice(0, -2) + '…'; g.fillText(s, lx, ly + 52 + i * 27); });
+  if (names.length > show.length) g.fillText(`+ ${names.length - show.length} MORE`, lx, ly + 52 + show.length * 27);
+  if (!names.length) g.fillText('PARK TO DISCOVER', lx, ly + 52);
   // 숫자
-  const cols = [[J.km.toFixed(1), 'KM DRIVEN'], [String(J.min), 'MIN IN THE CITY'], [`${pad2(J.places)} / ${POIS.length}`, 'PLACES'], [`${J.areas} / 3`, 'DISTRICTS']], cw = (W - M * 2) / 4, ny = by + 150;
-  g.fillRect(M, by + 54, W - M * 2, 2);
-  cols.forEach(([v, l], i) => { g.font = '500 74px "Inter Tight", sans-serif'; sp('-2.5px'); g.fillText(v, M + cw * i, ny); g.font = mono(18); sp('2px'); g.fillText(l, M + cw * i, ny + 36); });
-  g.font = mono(17); sp('2px'); g.fillText('33°35′ N / 130°24′ E — FUKUOKA, JAPAN', M, H - M + 30); g.textAlign = 'right'; g.fillText('DON’T JUST EXPLORE THE MAP. DRIVE THE CITY.', W - M, H - M + 30); g.textAlign = 'left'; sp('0px');
+  const cols = [[J.km.toFixed(1), 'KM DRIVEN'], [String(J.min), 'MIN IN THE CITY'], [`${pad2(J.places)} / ${POIS.length}`, 'PLACES'], [`${J.areas} / 3`, 'DISTRICTS']], cw = MW / 4, hy = y2 + 66, ny = hy + 104;
+  g.fillRect(M, hy, MW, 2);
+  cols.forEach(([v, l], i) => { g.font = '500 76px "Inter Tight", sans-serif'; sp('-2.5px'); g.fillText(v, M + cw * i, ny); g.font = mono(18); sp('2px'); g.fillText(l, M + cw * i, ny + 38); });
+  // 바닥글
+  g.fillRect(M, H - M - 46, MW, 1);
+  g.font = mono(17); sp('2px'); g.fillText('33°35′ N / 130°24′ E — FUKUOKA, JAPAN', M, H - M); g.textAlign = 'right'; g.fillText('DON’T JUST EXPLORE THE MAP. DRIVE THE CITY.', W - M, H - M); g.textAlign = 'left'; sp('0px');
 }
 function savePoster() { const cv = $('arPosterC'); if (!cv) return; drawPoster(cv); try { cv.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `city-cruise-fukuoka-${fmtD(Date.now()).replace(/\./g, '')}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); } catch (e) { toast('포스터를 저장하지 못했습니다'); } }
 function toggleAbout(v) { state.about = v ?? !state.about; $('about').classList.toggle('on', state.about); }
@@ -6755,18 +6758,26 @@ function drawMap(cv, cx, cz, metersPerPx, rotate, full, opt = {}) {
       if (pass) { g.strokeStyle = BLUE; g.lineWidth = lw; } else { g.strokeStyle = 'rgba(242,242,239,.92)'; g.lineWidth = lw + 1.6 * S; } g.stroke(); } }
   // 구역 이름
   if (full || opt.archive) { g.font = `600 ${(opt.archive ? 14 : 13) * S}px "Inter Tight", "Noto Sans JP", sans-serif`; g.fillStyle = FAINT; try { g.letterSpacing = `${2.4 * S}px`; } catch (e) {}
-    for (const [t, la, lo] of [['TENJIN 天神', 33.5981, 130.3935], ['NAKASU 中洲', 33.5981, 130.4052], ['HAKATA 博多', 33.5981, 130.4147]]) { const s = toS(geo(la, lo)); g.fillText(t, s.x, s.y); } try { g.letterSpacing = '0px'; } catch (e) {}
+    if (opt.pinAreas) { // 포스터: 구역 이름을 지도 틀 안 위쪽에 고정(확대돼도 잘리거나 틀 밖 글자와 겹치지 않게), 그 구역이 충분히 보일 때만
+      for (const [t, a, b] of [['TENJIN 天神', BOUNDS.w, 130.4045], ['NAKASU 中洲', 130.4045, 130.4140], ['HAKATA 博多', 130.4140, BOUNDS.e]]) { const xa = Math.max(toS(geo(BOUNDS.n, a)).x, -W / 2), xb = Math.min(toS(geo(BOUNDS.n, b)).x, W / 2); if (xb - xa >= g.measureText(t).width + 36 * S) g.fillText(t, xa + 16 * S, -H / 2 + 34 * S); } }
+    else for (const [t, la, lo] of [['TENJIN 天神', 33.5981, 130.3935], ['NAKASU 中洲', 33.5981, 130.4052], ['HAKATA 博多', 33.5981, 130.4147]]) { const s = toS(geo(la, lo)); g.fillText(t, s.x, s.y); } try { g.letterSpacing = '0px'; } catch (e) {}
     g.strokeStyle = light ? 'rgba(17,19,21,.22)' : 'rgba(242,242,239,.22)'; g.lineWidth = S; g.beginPath(); for (const lo of [130.4045, 130.4140]) { const a = toS(geo(BOUNDS.n, lo)), b = toS(geo(BOUNDS.s, lo)); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); } g.stroke(); } // 구역 경계
   // 장소: 점만 그리고, 이름은 마우스를 올린 장소 하나만(전체 지도)
-  const order = opt.archive ? visitOrder() : null, dotR = (full ? 5.5 : opt.archive ? 5.5 : 3.4) * S;
+  const order = opt.archive ? visitOrder() : null, arch = [], dotR = (full ? 5.5 : opt.archive ? 5.5 : 3.4) * S;
   for (const p of POIS) {
     const v = log.visited[p.id]; if ((opt.archive && !v) || opt.mark === p) continue;
     const s = toS(p.pos), hv = full && state.mapHover === p, tg = !opt.archive && state.target === p; if (tg) continue;
     g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate);
     g.beginPath(); g.arc(0, 0, hv ? dotR + 2 * S : dotR, 0, 7); g.fillStyle = v ? INK : BG; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4 * S; g.stroke();
-    if (opt.archive) { g.font = `500 ${11 * S}px "IBM Plex Mono", monospace`; g.fillStyle = INK; g.fillText(pad2(order.indexOf(p.id) + 1), dotR + 5 * S, 4 * S); }
+    if (opt.archive) arch.push({ x: s.x, y: s.y, t: pad2(order.indexOf(p.id) + 1) });
     g.restore();
   }
+  if (arch.length) { // 방문 순서 번호: 다른 점·번호와 겹치지 않는 쪽(오른쪽→왼쪽→위→아래→대각선)에 놓음
+    g.font = `500 ${11 * S}px "IBM Plex Mono", monospace`; g.fillStyle = INK; const tw = g.measureText('00').width, th = 9 * S, d = dotR + 4 * S, boxes = arch.map(a => [a.x - dotR - S, a.y - dotR - S, a.x + dotR + S, a.y + dotR + S]);
+    const hit = r => boxes.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    for (const a of arch) { const C = [[d, -th / 2], [-d - tw, -th / 2], [-tw / 2, -d - th], [-tw / 2, d], [d * .75, -d - th * .6], [d * .75, d - th * .4], [-d * .75 - tw, -d - th * .6], [-d * .75 - tw, d - th * .4]]; let c = C[0];
+      for (const k of C) { if (!hit([a.x + k[0] - S, a.y + k[1] - S, a.x + k[0] + tw + S, a.y + k[1] + th + S])) { c = k; break; } }
+      boxes.push([a.x + c[0], a.y + c[1], a.x + c[0] + tw, a.y + c[1] + th]); g.fillText(a.t, a.x + c[0], a.y + c[1] + th); } }
   const sq = (x, y, k, fill) => { g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 1.6 * S; g.fillRect(x - k, y - k, k * 2, k * 2); g.strokeRect(x - k, y - k, k * 2, k * 2); };
   if (state.target && !opt.archive && !opt.mark) { const s = toS(state.target.pos), k = (full ? 8 : 6) * S; sq(s.x, s.y, k, BLUE); g.fillStyle = '#F2F2EF'; g.fillRect(s.x - 1.5 * S, s.y - 1.5 * S, 3 * S, 3 * S); } // 핀
   if (opt.mark) { const s = toS(opt.mark.pos); g.strokeStyle = FAINT; g.lineWidth = S; g.beginPath(); g.moveTo(-W, s.y); g.lineTo(W, s.y); g.moveTo(s.x, -H); g.lineTo(s.x, H); g.stroke(); sq(s.x, s.y, 7 * S, BLUE); }
