@@ -6256,7 +6256,7 @@ addEventListener('keydown', e => {
   // 지도: 운전 중·항공뷰 어디서든 M으로 열고 닫기, ESC로 닫기 (예전엔 항공뷰에서 지도를 열면 키 입력이 항공뷰 쪽에서 끊겨 M으로 닫히지 않았음)
   if (state.map && (k === 'm' || k === 'escape')) { toggleMap(false); return; }
   if (k === 'm' && fly.on && !state.menu && !state.panel) { toggleMap(true); return; }
-  if (fly.on) { if (k === 'enter') flyToDrive(); return; }
+  if (fly.on) { if (k === 'enter') flyToDrive(); else if (k === 't' && !state.menu && !state.map) { timeIdx = (timeIdx + 1) % 4; applyEnv(); } return; } // 항공뷰에서도 T로 시간대 전환
   if (!state.driving) return;
   if (k === 'v' && !state.menu && !state.map && !state.panel) { startFly(new THREE.Vector3(state.x, 0, state.z)); return; }
   if (k === 'escape') { if (state.panel) closePanel(); else toggleMenu(); }
