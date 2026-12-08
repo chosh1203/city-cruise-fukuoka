@@ -6544,18 +6544,19 @@ function openPanel(p, shot) {
   { const n = p.en.length, t = n <= 14 ? 0 : n <= 24 ? 1 : n <= 36 ? 2 : 3, narrow = a.layout === 'B' || a.layout === 'E'; // 이름 길이와 지면 폭에 맞춘 제목 크기
     const vw = (narrow ? [8.6, 6.4, 4.8, 3.7] : [13.5, 9.6, 6.8, 5.1])[t]; P.style.setProperty('--hs', `min(${vw}vw, ${(vw * 1.95).toFixed(1)}vh)`); }
   P.classList.remove('photo');
-  $('pShot').style.backgroundImage = shot ? `url(${shot})` : 'none';
   $('pPh').style.backgroundImage = 'none';
   if (p.photo) { const im = new Image(); im.onload = () => { if (state.panel !== p) return; $('pPh').style.backgroundImage = `url("${p.photo}")`; requestAnimationFrame(() => requestAnimationFrame(() => P.classList.add('photo'))); }; im.src = p.photo; }
-  const credit = p.photo ? 'PHOTO — WIKIMEDIA COMMONS' : shot ? '3D CITY MODEL — PLATEAU' : '';
+  let credit = p.photo ? 'PHOTO — WIKIMEDIA COMMONS' : shot ? '3D CITY MODEL — PLATEAU' : '', isMap = false;
+  if (!p.photo && !shot) { try { const c = document.createElement('canvas'); c.width = 1440; c.height = 1000; drawMap(c, p.pos.x, p.pos.z, .8, 0, false, { mark: p, noCar: true, s: 2 }); shot = c.toDataURL('image/jpeg', .86); credit = 'LOCATION MAP'; isMap = true; } catch (e) {} } // 사진이 없는 장소를 아카이브에서 다시 열 때: 위치 지도를 첫 장으로
+  $('pShot').style.backgroundImage = shot ? `url(${shot})` : 'none';
   $('pCap').textContent = credit;
   $('edIdx').textContent = `NO. ${pad2(p.no)} / ${POIS.length} — VISIT ${pad2(ord)}`;
   $('pArea').textContent = `${p.area} — ${ja}`; $('pCoord').textContent = fmtLL(p.lat, p.lon); $('pCat').textContent = p.cat;
   $('pTitle').textContent = p.ko; $('pJa').textContent = p.ja === p.en ? '' : p.ja; $('pEn').textContent = p.en; $('pNo').textContent = pad2(p.no);
   $('pDesc').textContent = p.desc;
   $('pFacts').innerHTML = [['DISTRICT', `${p.area} ${ja}`], ['TYPE', p.cat], ['LAT', p.lat.toFixed(5) + ' N'], ['LON', p.lon.toFixed(5) + ' E']].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
-  const det = p.photo ? `url("${p.photo}")` : shot ? `url(${shot})` : '';
-  document.querySelector('#panel .ed-detail').style.display = det ? '' : 'none'; $('pDetail').style.backgroundImage = det || 'none'; $('pDetailCap').textContent = det ? `DETAIL — ${p.en.toUpperCase()}` : '';
+  const det = p.photo ? `url("${p.photo}")` : shot && !isMap ? `url(${shot})` : '';
+  document.querySelector('#panel .ed-detail').style.display = det ? '' : 'none'; P.classList.toggle('nodet', !det); $('pDetail').style.backgroundImage = det || 'none'; $('pDetailCap').textContent = det ? `DETAIL — ${p.en.toUpperCase()}` : '';
   $('pDo').innerHTML = p.todo.map((t, i) => `<li><b>${pad2(i + 1)}</b><span>${esc(t)}</span></li>`).join('');
   $('pInfo').innerHTML = [['ADDRESS', p.addr && `<span class="jp">${esc(p.addr)}</span>`], ['HOURS', p.hours && esc(p.hours)], ['WEB', p.url && `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>`], ['COORDINATES', fmtLL(p.lat, p.lon), 1], ['FIRST VISIT', `${fmtD(log.visited[p.id])}  ${fmtT(log.visited[p.id])}`, 1], ['VISIT NO.', `${pad2(ord)} / ${POIS.length}`, 1]].filter(r => r[1]).map(([k, v, m]) => `<dt>${k}</dt><dd${m ? ' class="m"' : ''}>${v}</dd>`).join('');
   drawMap($('pLoc'), p.pos.x, p.pos.z, 1.1, 0, false, { mark: p, noCar: true, s: 1.6 });
@@ -6564,6 +6565,7 @@ function openPanel(p, shot) {
   $('pNear').innerHTML = '<h6>NEAREST PLACES — SET A PIN AND DRIVE</h6>' + near.map(([q, d]) => `<button data-id="${q.id}"><small>${pad2(q.no)}</small><b>${esc(q.ko)} <small>${esc(q.en)}</small></b><small>${fmtM(d)}${log.visited[q.id] ? ' — VISITED' : ''}</small><u>SET PIN ↗</u></button>`).join('');
   $('pNear').querySelectorAll('button').forEach(b => b.onclick = () => { const q = POIS.find(r => r.id === b.dataset.id); closePanel(); if (state.driving) { state.target = q; toast(`${q.ko} — 화면 위 나침반이 방향을 알려 줍니다`); } else toggleMap(true); });
   $('edScroll').scrollTop = 0; requestAnimationFrame(() => { $('edScroll').scrollTop = 0; });
+  P.querySelectorAll('.ed-sec').forEach(s => { s.classList.remove('in'); edIO ? edIO.observe(s) : s.classList.add('in'); }); $('pPh').style.transform = '';
   P.classList.add('on');
   $('prompt').classList.remove('on');
   if (state.target === p) state.target = null;
@@ -6578,6 +6580,9 @@ function closePanel() {
   state.arriveCam = null;
   $('panel').classList.remove('on'); document.body.classList.remove('arriving');
 }
+// 스크롤에 따라 구역이 한 번씩 드러남(이미지는 마스크, 글자는 이동) + 첫 장 사진의 절제된 패럴랙스
+const edIO = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); edIO.unobserve(e.target); } }), { root: $('edScroll'), threshold: .12 }) : null;
+{ let tick = false; $('edScroll').addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { tick = false; const y = $('edScroll').scrollTop; if (y < innerHeight * 1.1) $('pPh').style.transform = `translate3d(0,${Math.min(y * .11, $('pPh').parentNode.clientHeight * .075).toFixed(1)}px,0)`; }); }, { passive: true }); }
 $('pGo').onclick = closePanel; $('pClose').onclick = closePanel;
 $('pMap').onclick = $('pMap2').onclick = () => { closePanel(); toggleMap(true); };
 
@@ -6922,17 +6927,18 @@ function updateSpatial() {
   const anchor = d => air ? 34 : THREE.MathUtils.clamp(12 + d * .065, 14, 80);
   const proj = it => { v.set(it.p.pos.x, groundY + anchor(it.d), it.p.pos.z).project(camera); if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02) return false; it.sx = (v.x * .5 + .5) * W; it.sy = (-v.y * .5 + .5) * H; return true; };
   if (frame % 6 === 0) { // 어떤 라벨을 어떤 단계로 보일지: 가까운 것부터, 서로 겹치지 않게, 너무 많지 않게
-    const cx = air ? fly.tx : state.x, cz = air ? fly.tz : state.z; let nMid = 0, nFar = 0;
+    const cx = air ? fly.tx : state.x, cz = air ? fly.tz : state.z; let nMid = 0, nFar = 0, nNear = 0;
     const placed = [[0, 0, 380, 112], [W - 270, 0, W, 104], [0, H - 250, 260, H], air ? [W / 2 - 330, H - 80, W / 2 + 330, H] : [W - 280, H - 210, W, H], [W / 2 - 300, 0, W / 2 + 300, state.target ? 84 : 0]]; // 화면 정보(구역 이름·시간·미니맵·속도·나침반) 자리는 비워 둠
     const list = spatial.items; for (const it of list) it.d = Math.hypot(it.p.pos.x - cx, it.p.pos.z - cz);
     for (const it of [...list].sort((a, b) => a.d - b.d)) { const p = it.p, pin = state.target === p;
-      let tier = air ? (it.d < Math.max(140, fly.dist * .4) ? 'mid' : 'far') : it.d < p.r + 70 ? 'near' : it.d < 340 ? 'mid' : it.d < 950 || pin ? 'far' : '';
+      let tier = air ? (it.d < Math.max(140, fly.dist * .4) ? 'mid' : 'far') : it.d < p.r + 38 && !nNear ? 'near' : it.d < 340 ? 'mid' : it.d < 950 || pin ? 'far' : ''; if (tier === 'near') nNear++; // 가까이 단계는 가장 가까운 한 곳만
       if (tier === 'mid' && ++nMid > (air ? 4 : 3)) tier = 'far';
       if (tier === 'far' && !pin && ++nFar > (air ? 28 : 6)) tier = '';
       if (tier && !proj(it)) tier = '';
       if (tier) { const n = p.en.length, w = tier === 'far' ? 8.4 * n + 22 : tier === 'mid' ? Math.max(10 * n, 150) + 16 : Math.max(12.5 * n, 230) + 16, h = tier === 'far' ? 40 : tier === 'mid' ? 108 : 166;
         const r = [it.sx - 8, it.sy - h, it.sx + w, it.sy + 8];
-        if (!pin && tier !== 'near' && placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) tier = ''; else placed.push(r); }
+        const hit = (q, i) => (tier !== 'near' || i < 5) && r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]; // 가까이 단계는 다른 이름표는 무시하되 화면 정보 자리는 피함
+        if (!pin && placed.some(hit)) tier = ''; else placed.push(r); }
       if (tier !== it.tier) { it.tier = tier; it.el.className = 'sl' + (tier ? ' v ' + tier : '') + (pin ? ' pin' : ''); }
       else if (tier) it.el.classList.toggle('pin', pin);
       if (tier === 'mid' || tier === 'near') { const vis = log.visited[p.id], inside = state.insideZone === p;
