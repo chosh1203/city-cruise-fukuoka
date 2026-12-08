@@ -6446,6 +6446,7 @@ function startFly(from) {
   if (audio && audio.ctx && audio.ctx.state === 'running') try { audio.ctx.suspend(); } catch (e) {}
 }
 function flyToDrive() {
+  if (!fly.on) return;
   const p = roadSnap(fly.tx, fly.tz) || { x: fly.tx, z: fly.tz, h: fly.yaw + Math.PI }; fly.on = false; document.body.classList.remove('flymode'); $('flybar').style.display = 'none';
   state.x = p.x; state.z = p.z; state.heading = p.h; state.speed = 0; state.driving = true; state.lastSafe = { x: p.x, z: p.z, h: p.h }; car.visible = true;
   if (audio && audio.ctx) try { audio.ctx.resume(); } catch (e) {}
@@ -6458,6 +6459,9 @@ function flyToDrive() {
   $('btnFly').onclick = () => startFly();
   const bar = document.createElement('div'); bar.id = 'flybar'; bar.innerHTML = '<span><b>DRAG</b> 이동 &nbsp; <b>RIGHT DRAG</b> 회전·기울기 &nbsp; <b>WHEEL</b> 확대 &nbsp; <b>W A S D</b> 이동 &nbsp; <b>Q E</b> 회전 &nbsp; <b>M</b> 지도</span><button id="btnFlyDrive">DRIVE FROM HERE ↗</button>'; document.body.appendChild(bar);
   bar.querySelector('#btnFlyDrive').onclick = flyToDrive;
+  // 주행 중 항공뷰로 바꾸는 버튼(V 키와 같음). 버튼이 포커스를 잡으면 스페이스(브레이크)가 버튼을 다시 누르게 되므로 포커스를 주지 않음
+  $('btnAir').onclick = () => { if (state.driving && !fly.on && !state.menu && !state.map && !state.panel && !state.arriving && !state.archive) startFly(new THREE.Vector3(state.x, 0, state.z)); };
+  for (const b of [$('btnAir'), bar.querySelector('#btnFlyDrive')]) b.addEventListener('pointerdown', e => e.preventDefault());
 }
 function selectCar(k) { playerCarKey = k; try { localStorage.setItem('cc_car', k); } catch (e) {} document.querySelectorAll('#carpick .cc').forEach(d => d.classList.toggle('on', d.dataset.k === k)); if (traffic.models && traffic.models[k]) usePlayerModel(traffic.models[k]); }
 // 차량 미리보기 썸네일(실제 모델을 별도 렌더러로 1회 렌더)
@@ -6939,7 +6943,7 @@ function updateSpatial() {
   const proj = it => { v.set(it.p.pos.x, groundY + anchor(it.d), it.p.pos.z).project(camera); if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02) return false; it.sx = (v.x * .5 + .5) * W; it.sy = (-v.y * .5 + .5) * H; return true; };
   if (frame % 6 === 0) { // 어떤 라벨을 어떤 단계로 보일지: 가까운 것부터, 서로 겹치지 않게, 너무 많지 않게
     const cx = air ? fly.tx : state.x, cz = air ? fly.tz : state.z; let nMid = 0, nFar = 0, nNear = 0;
-    const placed = [[0, 0, 380, 112], [W - 270, 0, W, 104], [0, H - 250, 260, H], air ? [W / 2 - 330, H - 80, W / 2 + 330, H] : [W - 280, H - 210, W, H], [W / 2 - 300, 0, W / 2 + 300, state.target ? 84 : 0]]; // 화면 정보(구역 이름·시간·미니맵·속도·나침반) 자리는 비워 둠
+    const placed = [[0, 0, 380, 112], [W - 270, 0, W, 104], [0, H - 250, air ? 260 : 430, H], air ? [W / 2 - 330, H - 80, W / 2 + 330, H] : [W - 280, H - 210, W, H], [W / 2 - 300, 0, W / 2 + 300, state.target ? 84 : 0]]; // 화면 정보(구역 이름·시간·미니맵·속도·나침반) 자리는 비워 둠
     const list = spatial.items; for (const it of list) it.d = Math.hypot(it.p.pos.x - cx, it.p.pos.z - cz);
     for (const it of [...list].sort((a, b) => a.d - b.d)) { const p = it.p, pin = state.target === p;
       let tier = air ? (it.d < Math.max(140, fly.dist * .4) ? 'mid' : 'far') : it.d < p.r + 38 && !nNear ? 'near' : it.d < 340 ? 'mid' : it.d < 950 || pin ? 'far' : ''; if (tier === 'near') nNear++; // 가까이 단계는 가장 가까운 한 곳만
