@@ -767,7 +767,7 @@ function settleTiles(maxN) {
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
 const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아니어서 외곽선 판정은 쓰지 않고 gml_id로 숨긴다)
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = [/* 天神ツインビル·イムズ(철거)·天神愛眼ビル → buildTenjinTwin·buildTenjinTaiju·buildTenjinAigan */ 'bldg_aadc255e', 'bldg_a407296e', 'bldg_8de67fc6', /* 大丸 本館·エルガーラ·パサージュ 지붕·パークサイド → buildTenjinDaimaru */ 'bldg_3eb58240', 'bldg_d4f099a9', 'bldg_1983d50a', 'bldg_4b0cf461', 'bldg_eab5e244', 'bldg_6b94e980', /* レソラ天神(LV)·岩田屋 本館 → buildTenjinWest */ 'bldg_63f916cc', 'bldg_c2d37565', /* 福岡市役所 본청사·서쪽 저층부·광장 시설물 → buildFukuokaCityHall */ 'bldg_b82af9aa', 'bldg_54b08612', 'bldg_1373bb9a', 'bldg_1ba79e7d', 'bldg_5690eac7', 'bldg_ed6dbe3c', 'bldg_6aa6280c', /* 캐널시티 맞은편 立体駐車場 → buildCanalNorth */ 'bldg_7a508d11', /* 솔라리아 터미널(三越)·솔라리아 플라자·파르코 신관 → buildTenjinSouth */ 'bldg_dc92cceb', 'bldg_be6f750e', 'bldg_3c27983c', 'bldg_c288ad97', 'bldg_1efeaa1a', 'bldg_59cefc1e', /* 祇園町西 보도교를 땅까지 채운 PLATEAU 상자 → buildGionBridge */ 'bldg_ecd93320', /* 캐널시티 비즈니스센터↔이스트빌 연결통로(PLATEAU 덩어리) → buildCanalEast 유리 통로 */ 'bldg_4c0be8af', /* ミーナ天神 → buildMina */ 'bldg_b9120b17', /* 福岡大名ガーデンシティ → buildDaimyoGC */ 'bldg_8d08ab26', 'bldg_5c215595', /* キャナルシティ博多イーストビル → buildCanalEast */ 'bldg_777f682f', /* 天神中央公園 소형 건물·ハレノガーデン → buildTenjinPark */ 'bldg_71d4ffc3', 'bldg_214a22d5', 'bldg_82d1a01b', 'bldg_60b81c91', 'bldg_de7b2564', 'bldg_c974b895', 'bldg_fb84a788', 'bldg_56479364', 'bldg_3ffec1ab', /* 住吉神社 → buildSumiyoshi */ 'bldg_1c44f493', 'bldg_cd844bb2', 'bldg_3c6d0806', 'bldg_df1855cf', 'bldg_ec4b5e0f', /* 警固公園·警固神社·社務所ビル → buildKego */ 'bldg_e7c4a782', 'bldg_aff83f11', 'bldg_018f2eb5', 'bldg_193d87b4', 'bldg_9e3e6a1c', 'bldg_b7b65827', 'bldg_8d8e9bf7', 'bldg_918b8653', 'bldg_9371cb64', 'bldg_9945b006', 'bldg_f5f2c76b', 'bldg_d320b0d2', /* 岩田屋 본관↔신관 연결부를 땅~29m 상자로 만든 PLATEAU → buildTenjinCore 유리 다리 2개 */ 'bldg_e8206dbe', /* 博多千年門 PLATEAU 상자 */ 'bldg_67687991', /* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+const HERO_GML = [/* 天神ツインビル·イムズ(철거)·天神愛眼ビル → buildTenjinTwin·buildTenjinTaiju·buildTenjinAigan */ 'bldg_aadc255e', 'bldg_a407296e', 'bldg_8de67fc6', /* 岩田屋 本館 서쪽 홈에 끼어 있던 PLATEAU 건물(34.6m) — 본관 모델과 맞물려 겹쳐 보임 */ 'bldg_f49d0c52', /* 大丸 本館·エルガーラ·パサージュ 지붕·パークサイド → buildTenjinDaimaru */ 'bldg_3eb58240', 'bldg_d4f099a9', 'bldg_1983d50a', 'bldg_4b0cf461', 'bldg_eab5e244', 'bldg_6b94e980', /* レソラ天神(LV)·岩田屋 本館 → buildTenjinWest */ 'bldg_63f916cc', 'bldg_c2d37565', /* 福岡市役所 본청사·서쪽 저층부·광장 시설물 → buildFukuokaCityHall */ 'bldg_b82af9aa', 'bldg_54b08612', 'bldg_1373bb9a', 'bldg_1ba79e7d', 'bldg_5690eac7', 'bldg_ed6dbe3c', 'bldg_6aa6280c', /* 캐널시티 맞은편 立体駐車場 → buildCanalNorth */ 'bldg_7a508d11', /* 솔라리아 터미널(三越)·솔라리아 플라자·파르코 신관 → buildTenjinSouth */ 'bldg_dc92cceb', 'bldg_be6f750e', 'bldg_3c27983c', 'bldg_c288ad97', 'bldg_1efeaa1a', 'bldg_59cefc1e', /* 祇園町西 보도교를 땅까지 채운 PLATEAU 상자 → buildGionBridge */ 'bldg_ecd93320', /* 캐널시티 비즈니스센터↔이스트빌 연결통로(PLATEAU 덩어리) → buildCanalEast 유리 통로 */ 'bldg_4c0be8af', /* ミーナ天神 → buildMina */ 'bldg_b9120b17', /* 福岡大名ガーデンシティ → buildDaimyoGC */ 'bldg_8d08ab26', 'bldg_5c215595', /* キャナルシティ博多イーストビル → buildCanalEast */ 'bldg_777f682f', /* 天神中央公園 소형 건물·ハレノガーデン → buildTenjinPark */ 'bldg_71d4ffc3', 'bldg_214a22d5', 'bldg_82d1a01b', 'bldg_60b81c91', 'bldg_de7b2564', 'bldg_c974b895', 'bldg_fb84a788', 'bldg_56479364', 'bldg_3ffec1ab', /* 住吉神社 → buildSumiyoshi */ 'bldg_1c44f493', 'bldg_cd844bb2', 'bldg_3c6d0806', 'bldg_df1855cf', 'bldg_ec4b5e0f', /* 警固公園·警固神社·社務所ビル → buildKego */ 'bldg_e7c4a782', 'bldg_aff83f11', 'bldg_018f2eb5', 'bldg_193d87b4', 'bldg_9e3e6a1c', 'bldg_b7b65827', 'bldg_8d8e9bf7', 'bldg_918b8653', 'bldg_9371cb64', 'bldg_9945b006', 'bldg_f5f2c76b', 'bldg_d320b0d2', /* 岩田屋 본관↔신관 연결부를 땅~29m 상자로 만든 PLATEAU → buildTenjinCore 유리 다리 2개 */ 'bldg_e8206dbe', /* 博多千年門 PLATEAU 상자 */ 'bldg_67687991', /* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
@@ -2726,30 +2726,37 @@ function buildTenjinTwin() {
   for (let i = 0; i < P.length; i++) { if (blank.includes(i)) continue; const [x1, z1] = P[i], [x2, z2] = P[(i + 1) % P.length], L = Math.hypot(x2 - x1, z2 - z1); if (L < MINL) continue;
     const tx = (x2 - x1) / L, tz = (z2 - z1) / L, nx = tz * sg, nz = -tx * sg, at = (s, y, o) => [x1 + tx * s + nx * o, G + y, z1 + tz * s + nz * o], n = Math.max(1, Math.floor(L / PITCH)), w = L / n;
     for (let f = 0; f < NF; f++) { const ya = Y0 + f * FH, y0 = ya + SILL, y1 = y0 + WH;
-      ln.quad(at(0, ya + .02, .03), at(L, ya + .02, .03), at(L, ya + .14, .03), at(0, ya + .14, .03));
-      for (let k = 0; k < n; k++) { const s0 = k * w + (w - WW) / 2, s1 = s0 + WW, o = .035;
+      ln.quad(at(0, ya + .02, .06), at(L, ya + .02, .06), at(L, ya + .14, .06), at(0, ya + .14, .06));
+      for (let k = 0; k < n; k++) { const s0 = k * w + (w - WW) / 2, s1 = s0 + WW, o = .07;
         fr.quad(at(s0 - .08, y0 - .13, o), at(s1 + .08, y0 - .13, o), at(s1 + .08, y0, o), at(s0 - .08, y0, o)); fr.quad(at(s0 - .08, y1, o), at(s1 + .08, y1, o), at(s1 + .08, y1 + .08, o), at(s0 - .08, y1 + .08, o));
         fr.quad(at(s0 - .08, y0, o), at(s0, y0, o), at(s0, y1, o), at(s0 - .08, y1, o)); fr.quad(at(s1, y0, o), at(s1 + .08, y0, o), at(s1 + .08, y1, o), at(s1, y1, o)); } } }
-  fr.mesh(new THREE.MeshStandardMaterial({ color: 0xece9e2, roughness: .55 }), false); ln.mesh(new THREE.MeshStandardMaterial({ color: 0xa69d92, roughness: .7 }), false);
+  // 벽 바로 앞에 붙는 얇은 면은 깊이값을 앞으로 당겨 벽과 번갈아 보이지 않게 함
+  const decal = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  fr.mesh(decal(0xece9e2, .55), false); ln.mesh(decal(0xa69d92, .7), false);
   // 모서리 발코니: 움푹한 자리의 어두운 안벽 + 층마다 타일 난간 상자
-  const dk = tbGeo(), bal = tbGeo();
-  for (const nt of notches) { const { X, p1, p2, inn, da, db } = nt, c = [(X[0] + inn[0]) / 2, (X[1] + inn[1]) / 2];
-    for (let f = 0; f < NF; f++) { const ya = G + Y0 + f * FH; bal.box(c[0], c[1], ya - .15, ya + 1.15, da, S / 2 - .02, S / 2 - .02);
-      const q = (p, o, y) => [p[0] + o[0] * .05, y, p[1] + o[1] * .05]; // 안벽에서 5cm 띄운 어두운 판
-      dk.quad(q(p1, db, ya + 1.15), q(inn, db, ya + 1.15), q(inn, db, ya + FH - .15), q(p1, db, ya + FH - .15)); dk.quad(q(inn, da, ya + 1.15), q(p2, da, ya + 1.15), q(p2, da, ya + FH - .15), q(inn, da, ya + FH - .15)); } }
+  const dk = tbGeo(), bal = tbGeo(), crn = [], YR0 = Y0 + NF * FH;
+  for (const nt of notches) { const { X, da, db } = nt, at = (ta, tb) => [X[0] + da[0] * ta + db[0] * tb, X[1] + da[1] * ta + db[1] * tb];
+    for (let f = 0; f < NF; f++) { const ya = G + Y0 + f * FH;
+      const c = at((S + .05) / 2, (S + .05) / 2); bal.box(c[0], c[1], ya - .15, ya + 1.15, da, (S + .65) / 2, (S + .65) / 2);           // 난간 상자: 벽 속으로 0.35m 묻고 바깥으로 0.3m 내밈
+      const c1 = at(S - .15, S / 2 + .01), c2 = at(S / 2 + .01, S - .15); dk.box(c1[0], c1[1], ya + 1.0, ya + FH - .05, da, .15, S / 2 - .01); dk.box(c2[0], c2[1], ya + 1.0, ya + FH - .05, da, S / 2 - .01, .15); } // 안벽 앞 어두운 유리(두께 0.3m, 위아래는 난간 상자 속으로)
+    // 꼭대기: 움푹한 자리 위를 막는 천장과 처마(58.5~60.5m)
+    const p3 = (q, y) => [q[0], G + y, q[1]], p1 = at(S, 0), p2 = at(0, S), inn = at(S, S); crn.push([p3(p1, YR0), p3(X, YR0), p3(X, YR0 + 2), p3(p1, YR0 + 2)], [p3(X, YR0), p3(p2, YR0), p3(p2, YR0 + 2), p3(X, YR0 + 2)], [p3(p1, YR0), p3(X, YR0), p3(p2, YR0), p3(inn, YR0)]); }
   dk.mesh(new THREE.MeshStandardMaterial({ color: 0x1f2428, roughness: .25, metalness: .5 }), false); bal.mesh(new THREE.MeshStandardMaterial({ color: 0x8f867b, roughness: .75 }));
   // 꼭대기 벽: 서·동쪽은 북쪽이 높은 둥근 벽, 북쪽은 그 높이 그대로. 두께 0.7m, 맨 위층 천장(58.5m)부터 올림
   const YR = Y0 + NF * FH, YP = YR + 2, RISE = t => .3 + 5.2 * (Math.sqrt(1 - (.94 * t) ** 2) - .341) / .659, cw = tbGeo(), slot = tbGeo();
-  const wall = (p, q, inward, top, slots) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), tx = (q[0] - p[0]) / L, tz = (q[1] - p[1]) / L, N = 18, TH = .7, at = (s, y, o) => [p[0] + tx * s - inward[0] * o, G + y, p[1] + tz * s - inward[1] * o];
-    for (let k = 0; k < N; k++) { const s0 = k * L / N, s1 = (k + 1) * L / N, h0 = YP + top(k / N), h1 = YP + top((k + 1) / N);
-      cw.quad(at(s0, YR, .05), at(s1, YR, .05), at(s1, h1, .05), at(s0, h0, .05)); cw.quad(at(s0, YP, -TH), at(s1, YP, -TH), at(s1, h1, -TH), at(s0, h0, -TH)); cw.quad(at(s0, h0, .05), at(s1, h1, .05), at(s1, h1, -TH), at(s0, h0, -TH)); }
-    cw.quad(at(0, YR, .05), at(0, YP + top(0), .05), at(0, YP + top(0), -TH), at(0, YR, -TH)); cw.quad(at(L, YR, .05), at(L, YP + top(1), .05), at(L, YP + top(1), -TH), at(L, YR, -TH));
-    if (slots) for (const t of [.47, .53, .59, .65]) { const s = t * L; slot.quad(at(s - .22, YP + .7, .09), at(s + .22, YP + .7, .09), at(s + .22, YP + 2.4, .09), at(s - .22, YP + 2.4, .09)); } };
+  // sInt: 이 거리부터는 건물 안쪽(옥상 위)을 지나는 구간 — 거기는 파라펫이 없으므로 옥상 바닥(58.5m)부터, 나머지는 파라펫 꼭대기(60.5m)부터 올려 겹치는 면이 없게 함
+  const wall = (p, q, inward, top, slots, sInt = 1e9) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), tx = (q[0] - p[0]) / L, tz = (q[1] - p[1]) / L, TH = .7, at = (s, y, o) => [p[0] + tx * s - inward[0] * o, G + y, p[1] + tz * s - inward[1] * o];
+    const br = []; for (let k = 0; k <= 18; k++) br.push(k * L / 18); if (sInt < L) br.push(sInt); br.sort((a, b) => a - b);
+    for (let k = 0; k < br.length - 1; k++) { const s0 = br[k], s1 = br[k + 1]; if (s1 - s0 < .01) continue; const h0 = YP + top(s0 / L), h1 = YP + top(s1 / L), yb = (s0 + s1) / 2 > sInt ? YR : YP;
+      cw.quad(at(s0, yb, 0), at(s1, yb, 0), at(s1, h1, 0), at(s0, h0, 0)); cw.quad(at(s0, YR, -TH), at(s1, YR, -TH), at(s1, h1, -TH), at(s0, h0, -TH)); cw.quad(at(s0, h0, 0), at(s1, h1, 0), at(s1, h1, -TH), at(s0, h0, -TH)); }
+    cw.quad(at(0, YP, 0), at(0, YP + top(0), 0), at(0, YP + top(0), -TH), at(0, YP, -TH)); cw.quad(at(L, YP, 0), at(L, YP + top(1), 0), at(L, YP + top(1), -TH), at(L, YP, -TH));
+    if (slots) for (const t of [.47, .53, .59, .65]) { const s = t * L; slot.quad(at(s - .22, YP + .7, .1), at(s + .22, YP + .7, .1), at(s + .22, YP + 2.4, .1), at(s - .22, YP + 2.4, .1)); } };
   const inw = (p, q, ref) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / L, -(q[0] - p[0]) / L], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; return (ref[0] - m[0]) * n[0] + (ref[1] - m[1]) * n[1] > 0 ? n : [-n[0], -n[1]]; };
   const cN = [(A[0] + B[0] + Gq[0] + H[0]) / 4, (A[1] + B[1] + Gq[1] + H[1]) / 4], cS = [(C[0] + D[0] + E[0] + F[0]) / 4, (C[1] + D[1] + E[1] + F[1]) / 4], flat = () => RISE(0);
   wall(A, B, inw(A, B, cN), RISE, true); wall(H, Gq, inw(H, Gq, cN), RISE, false); wall(H, A, inw(H, A, cN), flat, false);   // 북쪽 동
-  wall(C, D, inw(C, D, cS), RISE, true); wall(F, E, inw(F, E, cS), RISE, false); wall(F, C, inw(F, C, cS), flat, false);     // 남쪽 동
-  cw.mesh(new THREE.MeshStandardMaterial({ color: tile, roughness: .7, metalness: .15 })); slot.mesh(new THREE.MeshStandardMaterial({ color: 0x1c1f22, roughness: .6 }), false);
+  wall(C, D, inw(C, D, cS), RISE, true); wall(F, E, inw(F, E, cS), RISE, false); wall(F, C, inw(F, C, cS), flat, false, Math.hypot(Gq[0] - F[0], Gq[1] - F[1]));     // 남쪽 동(북벽은 북쪽 동 옥상 위를 지남)
+  for (const q of crn) cw.quad(...q);
+  cw.mesh(new THREE.MeshStandardMaterial({ color: tile, roughness: .7, metalness: .15 })); slot.mesh(decal(0x1c1f22, .6), false);
   // 옥상 설비동(PLATEAU 62~64m 작은 상자들 자리에 동마다 하나)
   const ph = tbGeo(), ax = [(H[0] - A[0]) / 39.2, (H[1] - A[1]) / 39.2]; ph.box(cN[0], cN[1], G + YR, G + YR + 4.6, ax, 9, 5); ph.box(cS[0], cS[1], G + YR, G + YR + 4.6, ax, 8, 4.5); ph.mesh(new THREE.MeshStandardMaterial({ color: 0x9a968f, roughness: .85 }));
 }
@@ -2765,8 +2772,8 @@ function buildTenjinAigan() {
     { poly: sc(.72), y0: 45.6, y1: 49.7, parapet: .5, floors: [{ h: 4.1, kind: 'solid' }], skin: { glass: 0x333333, wall: beige, mull: beige }, seed: 94 } ] });
   // 루버 띠(어두운 가로줄)
   const lv = tbGeo(), Q = sc(.975), sg = fkPolyOrient(Q); for (let i = 0; i < 4; i++) { const [x1, z1] = Q[i], [x2, z2] = Q[(i + 1) % 4], L = Math.hypot(x2 - x1, z2 - z1), tx = (x2 - x1) / L, tz = (z2 - z1) / L, nx = tz * sg, nz = -tx * sg;
-    for (let y = 41.6; y < 44.4; y += .45) lv.quad([x1 + tx * 1.2 + nx * .04, groundY + y, z1 + tz * 1.2 + nz * .04], [x2 - tx * 1.2 + nx * .04, groundY + y, z2 - tz * 1.2 + nz * .04], [x2 - tx * 1.2 + nx * .04, groundY + y + .22, z2 - tz * 1.2 + nz * .04], [x1 + tx * 1.2 + nx * .04, groundY + y + .22, z1 + tz * 1.2 + nz * .04]); }
-  lv.mesh(new THREE.MeshStandardMaterial({ color: 0x4a4740, roughness: .8 }), false);
+    for (let y = 41.6; y < 44.4; y += .45) lv.quad([x1 + tx * 1.2 + nx * .07, groundY + y, z1 + tz * 1.2 + nz * .07], [x2 - tx * 1.2 + nx * .07, groundY + y, z2 - tz * 1.2 + nz * .07], [x2 - tx * 1.2 + nx * .07, groundY + y + .22, z2 - tz * 1.2 + nz * .07], [x1 + tx * 1.2 + nx * .07, groundY + y + .22, z1 + tz * 1.2 + nz * .07]); }
+  lv.mesh(new THREE.MeshStandardMaterial({ color: 0x4a4740, roughness: .8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), false);
 }
 
 // 天神大樹(TENJIN TAIJU) — イムズ 자리(天神1-7)의 복합 빌딩. 三菱地所, 지상 21층·지하 4층, 높이 약 91m, 2027-05 말 준공 예정 (三菱地所 2026-08-31 보도자료, 福岡市 게재본)
@@ -2783,16 +2790,16 @@ function buildTenjinTaiju() {
   const YT = 29.5, FO = 4.3, YH = YT + 9 * FO, FHt = 3.7, YR = YH + 5 * FHt, YC = 91;
   const Tb = [[-2, -4], [62, -4], [62, 29], [49.5, 29], [49.5, 50], [-2, 50]], T = poly(Tb);
   const LR = poly([[0, 3], [57, 3], [57, 29], [49.5, 29], [49.5, 50], [0, 50]]), PY = poly([[57, 3], [65.5, 3], [65.5, 28], [57, 28]]);
-  const CR = poly([[-1.85, -3.85], [61.85, -3.85], [61.85, 28.85], [49.35, 28.85], [49.35, 36], [30, 36], [30, 49.85], [-1.85, 49.85]]);
+  const CR = poly([[-2, -4], [62, -4], [62, 29], [49.5, 29], [49.5, 36], [30, 36], [30, 50], [-2, 50]]);
   const bronze = 0x3a3531, wood = [0xc2a06e, 0xb08a5c, 0xcfb083];
   const skG = { glass: 0x3d4a50, wall: bronze, mull: 0x2f2b28, spand: .4, pitch: 2.4, mullW: .1, mullD: .08, recess: .2, glow: 0xffd9a8 };
   buildFacadeBldg({ name: 'TenjinTaiju', vols: [
     { poly: LR, y0: 0, y1: 11, parapet: 0, floors: [{ h: 6, kind: 'shop', head: .6 }, { h: 5, kind: 'shop', head: .6 }], skin: skG, seed: 101 },
     { poly: PY, y0: 0, y1: 11, parapet: 0, blank: [3], floors: [{ h: 6, kind: 'shop', head: .6 }, { h: 5, kind: 'shop', head: .6 }], skin: skG, seed: 102 },
     { poly: LR, y0: 11, y1: 24.5, parapet: 0, floors: [{ h: 4.5 }, { h: 4.5 }, { h: 4.5 }], skin: { glass: 0x4a5961, wall: bronze, mull: 0xb08a5c, spand: .7, pitch: 2.4, mullW: .14, mullD: .28, recess: .2, lit: .55, glow: 0xffe0b0, sub: 1 }, seed: 103 },
-    { poly: LR, y0: 24.5, y1: YT, parapet: 0, floors: [{ h: 5, kind: 'solid' }], skin: { glass: 0x333333, wall: 0x332f2c, mull: 0x332f2c }, seed: 104 },
+    { poly: LR, y0: 24.5, y1: YT + .4, parapet: 0, floors: [{ h: 5.4, kind: 'solid' }], skin: { glass: 0x333333, wall: 0x332f2c, mull: 0x332f2c }, seed: 104 },
     { poly: T, y0: YT, y1: YH, parapet: 0, floors: Array.from({ length: 9 }, () => ({ h: FO })), skin: { glass: 0x56646e, wall: bronze, mull: bronze, spand: .85, pitch: 1.8, mullW: .07, mullD: .05, recess: .3, lit: .4 }, seed: 105 },
-    { poly: T, y0: YH, y1: YR, parapet: 1.1, floors: Array.from({ length: 5 }, () => ({ h: FHt })), skin: { glass: 0x4a5863, wall: bronze, mull: bronze, spand: .5, pitch: 3.6, mullW: .12, mullD: .06, recess: .9, lit: .5, glow: 0xffd6a0 }, seed: 106 },
+    { poly: T, y0: YH, y1: YR, parapet: 0, floors: Array.from({ length: 5 }, () => ({ h: FHt })), skin: { glass: 0x4a5863, wall: bronze, mull: bronze, spand: .5, pitch: 3.6, mullW: .12, mullD: .06, recess: .9, lit: .5, glow: 0xffd6a0 }, seed: 106 },
     { poly: CR, y0: YR, y1: YC, parapet: .4, floors: [{ h: YC - YR, kind: 'solid' }], skin: { glass: 0x333333, wall: 0x403a36, mull: 0x403a36 }, seed: 107 } ] });
   ntSoffits(T, [YT], new THREE.MeshStandardMaterial({ color: 0x4a423c, roughness: .8 }));
   // 상부 외장: 층마다 짙은 띠 + 나무 판(오피스 층은 불규칙, 호텔 층은 3.6m 칸마다) + 호텔 발코니 화분
@@ -2813,7 +2820,7 @@ function buildTenjinTaiju() {
   for (let k = 1; k < 9; k++) { const u = 62 - k * 64 / 9; col.prism(base(u, 2.2), P3(u, -3.3, YT), U, .65, .9); }
   for (const [ub, ut] of [[57.6, 61.3], [-.9, -1.3]]) { /* 남동 모서리 밑동은 저층 유리벽 바깥(동쪽)에 둠 */ col.prism(base(ub, 2.4), P3(ut, -3.3, YT), U, .7, .95); col.prism(P3(ub, 2.4, 0), P3(ut, 9.5, YT), V, .7, .95); }
   col.mesh(new THREE.MeshStandardMaterial({ color: 0x8b5e50, roughness: .8 }));
-  for (const y of [11, 15.5, 20, 24.5]) { const vo = 1.9 - 5.5 * y / YT, c = W(30, (3 + vo) / 2), e = W(30, vo + .45); slab.box(c[0], c[1], G + y - .45, G + y, U, 31.3, (3 - vo) / 2); plant.box(e[0], e[1], G + y, G + y + .5, U, 31.1, .42);
+  for (const y of [11, 15.5, 20, 24.5]) { const vo = 1.9 - 5.5 * y / YT, c = W(30, (3 + vo) / 2), e = W(30, vo + .45); slab.box(c[0], c[1], G + y - .45, G + y, U, 31.3, (3 - vo) / 2 + .25); plant.box(e[0], e[1], G + y, G + y + .5, U, 31.1, .42);
     for (let u = -.6; u < 61; u += 1.5 + R() * 1.6) { const p = W(u, vo + .45 + (R() - .5) * .3); shr.push([p[0], G + y + .75 + R() * .3, p[1], .55 + R() * .5, .8 + R() * .5]); } }
   const gbox = tbGeo(), lat = tbGeo(), gm = new THREE.MeshStandardMaterial({ color: 0x51626b, roughness: .1, metalness: .55, emissive: 0xffdcae, emissiveIntensity: 0 }); (world.heroNight = world.heroNight || []).push(gm);
   // 渡辺通り 쪽 계단식 녹화: 2층 지붕(11m) 위로 4단, 위로 갈수록 건물 쪽으로 물러남
@@ -2830,7 +2837,10 @@ function buildTenjinTaiju() {
   const leaf = new THREE.MeshStandardMaterial({ color: 0x4a7236, roughness: 1, flatShading: true });
   for (const [u, v] of [[-1.0, 48.8], [-1.0, 40.5]]) { const p = W(u, v); addCollider(p[0], p[1], 1.2); const m = new THREE.Mesh(new THREE.CylinderGeometry(.8, .8, YT, 9), new THREE.MeshStandardMaterial({ color: 0x3f6330, roughness: 1, flatShading: true })); m.position.set(p[0], G + YT / 2, p[1]); m.castShadow = true; scene.add(m);
     for (let y = 1.5; y < YT - 1; y += 1.1) { const a = y * 2.1; shr.push([p[0] + Math.cos(a) * .8, G + y, p[1] + Math.sin(a) * .8, .45 + R() * .25, 1]); } }
-  // 옥상 테라스(북서쪽, 루프톱 바 자리) 화분
+  // 옥상 테라스(북서쪽, 루프톱 바 자리) 난간 + 화분
+  const rail = tbGeo();
+  for (const [u0, v0, u1, v1, ax] of [[49.35, 36, 49.35, 50, V], [30, 49.85, 49.5, 49.85, U]]) { const c = W((u0 + u1) / 2, (v0 + v1) / 2); rail.box(c[0], c[1], G + YR, G + YR + 1.1, ax, Math.hypot(u1 - u0, v1 - v0) / 2, .15); }
+  rail.mesh(new THREE.MeshStandardMaterial({ color: 0x302c29, roughness: .55, metalness: .35 }));
   for (let u = 32; u < 48; u += 2.2) { const p = W(u, 48.6); shr.push([p[0], G + YR + .7, p[1], .7, .9]); }
   plant.mesh(new THREE.MeshStandardMaterial({ color: 0x4a6f37, roughness: 1 })); tbShrubs(shr, leaf);
 }
