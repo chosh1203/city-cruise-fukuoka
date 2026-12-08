@@ -181,6 +181,39 @@ const POIS = [
    addr:'福岡市博多区博多駅前1丁目 (承天寺通り)', hours:'상시 통행' },
 ];
 POIS.forEach(p => { p.pos = geo(p.lat, p.lon); });
+// 장소별 분류(공간 라벨·장소 페이지)와 아트 디렉션: [분류, 레이아웃, 배경, 글자, 강조, 보조, 아치형 이미지]
+// 색은 건축의 재료·성격에서 가져옴 — 아크로스=숲, 캐널시티=테라코타·곡선, 하카타역=강철·수평, 나카스=밤, 구시다=주홍·절제
+const PLACE_ART = {
+  parco: ['SHOPPING — FASHION', 'A', '#EDEDEA', '#111315', '#30363B', '#A5A9AC'],
+  mitsukoshi: ['DEPARTMENT STORE', 'C', '#E9E6DF', '#1A1A1A', '#6B5B4A', '#B5AA9A'],
+  solaria: ['SHOPPING — DINING', 'A', '#E6ECEE', '#13212A', '#2F5D73', '#9DB4BE'],
+  one: ['MIXED-USE TOWER', 'B', '#E8E8E6', '#111315', '#5A6268', '#A5A9AC'],
+  daimaru: ['DEPARTMENT STORE', 'A', '#EFE9E1', '#241C17', '#7A4B32', '#C2A48D'],
+  acros: ['CULTURE — STEP GARDEN', 'B', '#E9EDE3', '#1E2B22', '#4F6B52', '#9DB09A'],
+  park: ['PARK', 'E', '#E7ECDD', '#1F2A1D', '#55713F', '#A9B894'],
+  yatai: ['STREET FOOD — NIGHT', 'D', '#0E1430', '#F1ECE6', '#FF6B5E', '#F2B356'],
+  riverain: ['CULTURE — SHOPPING', 'A', '#EDE7DC', '#2A211C', '#8C5A3C', '#C9AD93'],
+  hakataza: ['THEATRE', 'A', '#F0EBE0', '#1E1A17', '#7C1F2B', '#C7A58B'],
+  kushida: ['SHRINE', 'E', '#F3EEE2', '#2B2623', '#C8372D', '#6B4A33'],
+  canal: ['SHOPPING — ENTERTAINMENT', 'A', '#F0E3D3', '#3A2219', '#B4532F', '#D9A47E', 1],
+  jrcity: ['STATION BUILDING', 'C', '#E4E6E7', '#111315', '#30363B', '#A5A9AC'],
+  kitte: ['SHOPPING — DINING', 'B', '#EFEFEC', '#111315', '#30363B', '#A5A9AC'],
+  station: ['STATION SQUARE', 'C', '#DCDFE1', '#111315', '#30363B', '#8E9498'],
+  iwataya: ['DEPARTMENT STORE', 'A', '#EEEBE4', '#1B1B1B', '#3E6B58', '#A8BDB1'],
+  cityhall: ['CIVIC — PLAZA', 'C', '#E5E7E4', '#15191B', '#3F5560', '#A3AFB4'],
+  kego: ['PARK — SHRINE', 'E', '#ECEDE2', '#22281F', '#4E6B45', '#B5402E'],
+  akarenga: ['HERITAGE — BRICK', 'E', '#F1E7DC', '#2D1C17', '#9C3B2B', '#C9A27E'],
+  kihinkan: ['HERITAGE — MEIJI', 'E', '#ECEEE9', '#23292B', '#5F7480', '#AAB6BA'],
+  mina: ['SHOPPING', 'A', '#EFEFED', '#111315', '#30363B', '#A5A9AC'],
+  dgc: ['MIXED-USE — PLAZA', 'B', '#E9ECE4', '#18211B', '#496650', '#A3B5A6'],
+  tbc2: ['MIXED-USE TOWER', 'B', '#E6E8EA', '#111315', '#4A555C', '#A5A9AC'],
+  brickcross: ['OFFICE — RETAIL', 'A', '#F0E6DC', '#2B1C16', '#A0492F', '#CFA88E'],
+  hulic: ['HOTEL — RETAIL', 'B', '#EAE8E3', '#161514', '#5B5346', '#B3AB9C'],
+  fj: ['OFFICE TOWER', 'C', '#E6E7E8', '#111315', '#3A4248', '#A5A9AC'],
+  sumiyoshi: ['SHRINE', 'E', '#F2EEE3', '#29241F', '#B5402E', '#5C6B4A'],
+  sennenmon: ['GATE — HERITAGE', 'E', '#EFE8DA', '#2A211A', '#7A5233', '#B79C7E'],
+};
+POIS.forEach((p, i) => { const a = PLACE_ART[p.id] || ['PLACE', 'A', '#F2F2EF', '#111315', '#30363B', '#A5A9AC']; p.cat = a[0]; p.no = i + 1; p.art = { layout: a[1], bg: a[2], ink: a[3], acc: a[4], sub: a[5], arch: a[6] ? 1 : 0 }; });
 
 const AREAS = [
   { en:'TENJIN', ja:'天神', test: lon => lon < 130.4045 },
@@ -2018,7 +2051,7 @@ async function initGoogle() {
   { const d = document.createElement('div'); d.id = 'gattr'; d.style.cssText = 'position:fixed;left:20px;bottom:6px;z-index:40;font:500 10px/1.3 Pretendard,sans-serif;color:rgba(255,255,255,.85);text-shadow:0 1px 2px rgba(0,0,0,.6);pointer-events:none;max-width:60vw'; d.textContent = 'Google'; document.body.appendChild(d); }
   console.log('google 3D tiles on');
 }
-function toast(msg) { let d = $('cctoast'); if (!d) { d = document.createElement('div'); d.id = 'cctoast'; d.style.cssText = 'position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:60;padding:10px 18px;background:rgba(11,13,16,.82);color:#f3f1ec;font:600 13px Pretendard,sans-serif;letter-spacing:.04em;border-left:3px solid #ff6a2b;transition:opacity .4s;pointer-events:none'; document.body.appendChild(d); } d.textContent = msg; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(() => d.style.opacity = 0, 2200); }
+function toast(msg) { let d = $('cctoast'); if (!d) { d = document.createElement('div'); d.id = 'cctoast'; d.style.cssText = 'position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:60;padding:11px 16px;background:rgba(17,19,21,.94);color:#F2F2EF;font:500 12.5px Pretendard,sans-serif;letter-spacing:.01em;border:1px solid rgba(242,242,239,.4);transition:opacity .4s;pointer-events:none;white-space:nowrap'; document.body.appendChild(d); } d.textContent = msg; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(() => d.style.opacity = 0, 2200); }
 const GCUT = 11; // 이 높이(m) 아래는 자체 거리 모델, 위는 실사 건물
 function setGoogle(on) {
   if (!google.tiles) return;
@@ -6069,33 +6102,18 @@ try { buildPlayerCar(); } catch (e) { console.warn('player car', e); }
 car.visible = false;
 scene.add(car);
 
-const state = { x: 0, z: 0, heading: 0, speed: 0, steer: 0, gear: 1, driving: false, panel: null, map: false, menu: false, cam: 0, target: null, lastSafe: null, stopT: 0, insideZone: null, dismissed: new Set(), fading: false };
+const state = { x: 0, z: 0, heading: 0, speed: 0, steer: 0, gear: 1, driving: false, panel: null, map: false, menu: false, cam: 0, target: null, lastSafe: null, stopT: 0, insideZone: null, dismissed: new Set(), fading: false, entering: null, arriving: null, archive: false, about: false, cover: false, areaName: '' };
 const keys = {};
 
-// ------------------------------------------------------------ POI markers
+// ------------------------------------------------------------ POI markers: 건물 둘레의 파란 주차 안내선(방문 구역). 이름표는 화면 위 공간 라벨로 그린다(아래 spatial)
 const poiGroup = new THREE.Group(); scene.add(poiGroup);
-function labelSprite(text, sub) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(11,13,16,.78)'; g.fillRect(0, 18, 512, 92);
-  g.fillStyle = '#ff6a2b'; g.fillRect(0, 18, 8, 92);
-  g.fillStyle = '#f3f1ec'; g.font = '700 40px Pretendard, sans-serif'; g.fillText(text, 30, 66);
-  g.fillStyle = 'rgba(243,241,236,.6)'; g.font = '400 24px "Zen Kaku Gothic New", sans-serif'; g.fillText(sub, 30, 98);
-  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, depthTest: true, transparent: true, fog: false }));
-  sp.scale.set(24, 6, 1); sp.renderOrder = 10;
-  return sp;
-}
-const beamMat = new THREE.MeshBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: .32, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
-const ringMat = new THREE.MeshBasicMaterial({ color: 0xff6a2b, transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide });
+const ringMat = new THREE.MeshBasicMaterial({ color: 0x0068B2, transparent: true, opacity: .94, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -10, polygonOffsetUnits: -10 });
+const ringEdge = new THREE.MeshBasicMaterial({ color: 0xF2F2EF, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -11, polygonOffsetUnits: -11 });
 for (const p of POIS) {
   const g = new THREE.Group();
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 120, 12, 1, true), beamMat); beam.position.y = 60; g.add(beam);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(6.2, 6.4, 64).rotateX(-Math.PI / 2), ringMat); ring.position.y = .15; g.add(ring);
-  const lbl = labelSprite(p.ko, p.ja); lbl.position.y = 128; g.add(lbl);
-  g.position.copy(p.pos);
-  p.marker = g; p.label = lbl;
-  poiGroup.add(g);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(p.r - .9, p.r, 96).rotateX(-Math.PI / 2), ringMat); ring.position.y = .15; g.add(ring);
+  const edge = new THREE.Mesh(new THREE.RingGeometry(p.r, p.r + .16, 96).rotateX(-Math.PI / 2), ringEdge); edge.position.y = .15; g.add(edge);
+  g.position.copy(p.pos); p.marker = g; poiGroup.add(g);
 }
 { const LMSTYLE = {}; /* 예전 임시 처리(장소 핀 중심 원 안의 PLATEAU 건물에 외벽 무늬를 덮어씌움: 솔라리아·미츠코시·하카타좌·리버레인·JR하카타시티·KITTE) 제거 — 원이 건물 외곽과 무관해 건물 일부·옆 건물·지붕까지 동그랗게 칠해졌음 */ // 구시다는 직접 모델링 → 주변 건물 붉은 틴트 제거
   let i = 0; for (const id in LMSTYLE) { const p = POIS.find(q => q.id === id); if (p && i < 12) lmStyles.value[i++].set(p.pos.x, p.pos.z, LMSTYLE[id][1], LMSTYLE[id][0]); } }
@@ -6108,6 +6126,7 @@ const TIMES = [
   { name:'NIGHT', clock:'21:10', top:0x070a14, mid:0x2a3350, bot:0x1a1d2a, fog:0x141826, hemi:[0x5a6a92, 0x2a2420, 1.15], sun:[0x9fb4ff, .45], el:40, az:200, exp:1.0, night:1 },
 ];
 const WX = [{ name:'CLEAR', fogMul:1, dim:1 }, { name:'CLOUDY', fogMul:.55, dim:.72 }, { name:'RAIN', fogMul:.35, dim:.55 }];
+const TLBL = ['MORNING', 'DAYLIGHT', 'GOLDEN HOUR', 'AFTER DARK'], WLBL = ['CLEAR', 'OVERCAST', 'RAIN'];
 let timeIdx = 1, wxIdx = 0;
 const cur = { night: 0 };
 function sunDirFrom(el, az) { const e = el * D2R, a = az * D2R; return new THREE.Vector3().addScaledVector(E_DIR, Math.sin(a) * Math.cos(e)).addScaledVector(N_DIR, Math.cos(a) * Math.cos(e)).add(new THREE.Vector3(0, Math.sin(e), 0)).normalize(); }
@@ -6124,7 +6143,7 @@ function applyEnv() {
   skyUniforms.cloudAmt.value = [.42, .72, .9][wxIdx]; skyUniforms.cloudCol.value.copy(t.night ? new THREE.Color(0x262b38) : new THREE.Color(t.sun[0]).lerp(new THREE.Color(0xffffff), .6).multiplyScalar(w.dim * (timeIdx === 2 ? .95 : 1.02)));
   skyUniforms.sunDir.value.copy(sd); skyUniforms.sunCol.value.set(t.sun[0]).multiplyScalar(t.night ? 0 : w.dim * w.dim);
   scene.fog.color.copy(mixW(t.fog));
-  scene.fog.near = 500 * w.fogMul; scene.fog.far = (t.night ? 1800 : 2800) * w.fogMul;
+  scene.fog.near = 500 * w.fogMul; scene.fog.far = (t.night ? 1800 : 2800) * w.fogMul; cur.fogN = scene.fog.near; cur.fogF = scene.fog.far;
   hemi.color.set(t.hemi[0]); hemi.groundColor.set(t.hemi[1]); hemi.intensity = t.hemi[2] * (0.75 + .25 * w.dim);
   sun.color.set(t.sun[0]); sun.intensity = t.sun[1] * w.dim * w.dim;
   sun.userData.dir = sd;
@@ -6133,11 +6152,10 @@ function applyEnv() {
   car.headlight.intensity = t.night > .5 ? 160 : (t.night > 0 || wxIdx === 2 ? 60 : 0);
   car.lightM.emissiveIntensity = t.night > 0 ? 3 : 1.2;
   car.tailM.emissiveIntensity = t.night > 0 ? 2.2 : .8;
-  beamMat.opacity = t.night ? .55 : .3;
   rain.visible = wxIdx === 2;
-  $('envTime').textContent = t.name; $('envWx').textContent = w.name; $('envClock').textContent = t.clock;
-  document.querySelectorAll('#segTime button').forEach(b => b.classList.toggle('on', +b.dataset.v === timeIdx));
-  document.querySelectorAll('#segWx button').forEach(b => b.classList.toggle('on', +b.dataset.v === wxIdx));
+  $('envTime').textContent = TLBL[timeIdx]; $('envWx').textContent = WLBL[wxIdx]; $('envClock').textContent = t.clock;
+  document.querySelectorAll('[data-time]').forEach(b => b.classList.toggle('on', +b.dataset.time === timeIdx)); // 메인 화면과 설정 양쪽의 선택 표시
+  document.querySelectorAll('[data-wx]').forEach(b => b.classList.toggle('on', +b.dataset.wx === wxIdx));
   facadeUniforms.uNight.value = t.night;
   hemi.intensity *= .62;
   if (envRT) envRT.dispose();
@@ -6247,71 +6265,112 @@ function inBounds(x, z, pad = 0) {
 }
 
 // ------------------------------------------------------------ input
-const CODEMAP = { KeyW:'w', KeyA:'a', KeyS:'s', KeyD:'d', KeyC:'c', KeyM:'m', KeyT:'t', KeyR:'r', KeyG:'g', Space:' ', ShiftLeft:'shift', ShiftRight:'shift', Escape:'escape', Enter:'enter', ArrowUp:'arrowup', ArrowDown:'arrowdown', ArrowLeft:'arrowleft', ArrowRight:'arrowright' };
+const CODEMAP = { KeyW:'w', KeyA:'a', KeyS:'s', KeyD:'d', KeyC:'c', KeyM:'m', KeyT:'t', KeyR:'r', KeyG:'g', KeyV:'v', KeyH:'h', KeyQ:'q', KeyE:'e', KeyF:'f', Space:' ', ShiftLeft:'shift', ShiftRight:'shift', Escape:'escape', Enter:'enter', ArrowUp:'arrowup', ArrowDown:'arrowdown', ArrowLeft:'arrowleft', ArrowRight:'arrowright' };
 const keyOf = e => CODEMAP[e.code] || (e.key || '').toLowerCase();
 addEventListener('keydown', e => {
   const k = keyOf(e);
-  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (!state.panel && !state.archive && ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault(); // 장소 페이지·아카이브에서는 방향키·스페이스로 스크롤
   keys[k] = true;
-  // 지도: 운전 중·항공뷰 어디서든 M으로 열고 닫기, ESC로 닫기 (예전엔 항공뷰에서 지도를 열면 키 입력이 항공뷰 쪽에서 끊겨 M으로 닫히지 않았음)
+  if (state.entering || state.arriving) return;
+  if (state.archive) { if (k === 'escape') closeArchive(); return; }
+  if (state.about) { if (k === 'escape') toggleAbout(false); return; }
+  // 지도: 운전 중·항공뷰 어디서든 M으로 열고 닫기, ESC로 닫기
   if (state.map && (k === 'm' || k === 'escape')) { toggleMap(false); return; }
+  if (state.menu && k === 'escape') { toggleMenu(false); return; }
   if (k === 'm' && fly.on && !state.menu && !state.panel) { toggleMap(true); return; }
-  if (fly.on) { if (k === 'enter') flyToDrive(); else if (k === 't' && !state.menu && !state.map) { timeIdx = (timeIdx + 1) % 4; applyEnv(); } return; } // 항공뷰에서도 T로 시간대 전환
+  if (fly.on) { if (k === 'enter') flyToDrive(); else if (k === 't' && !state.menu && !state.map) { timeIdx = (timeIdx + 1) % 4; applyEnv(); } else if (k === 'h') document.body.classList.toggle('hudoff'); else if (k === 'escape') toggleMenu(true); return; } // 항공뷰에서도 T로 시간대 전환
   if (!state.driving) return;
-  if (k === 'v' && !state.menu && !state.map && !state.panel) { startFly(new THREE.Vector3(state.x, 0, state.z)); return; }
-  if (k === 'escape') { if (state.panel) closePanel(); else toggleMenu(); }
-  if (state.menu) return;
+  if (state.panel) { if (k === 'escape' || k === 'enter') closePanel(); return; }
+  if (k === 'escape') { toggleMenu(true); return; }
+  if (state.menu || state.map) return;
+  if (k === 'v') { startFly(new THREE.Vector3(state.x, 0, state.z)); return; }
+  if (k === 'h') document.body.classList.toggle('hudoff');
   if (k === 'c') state.cam = (state.cam + 1) % 3;
   if (k === 'm') toggleMap(true);
   if (k === 't') { timeIdx = (timeIdx + 1) % 4; applyEnv(); }
-  if (k === 'r' && !state.panel) resetCar();
+  if (k === 'r') resetCar();
   if (k === 'g' && google.tiles) { setGoogle(!google.on); toast(google.on ? '실사 모드 (Google 3D)' : '일러스트 모드 (PLATEAU)'); }
-  if (k === 'enter' && state.panel) closePanel();
 });
 addEventListener('keyup', e => { keys[keyOf(e)] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 // ------------------------------------------------------------ title camera / start
 let titleT = 0, startT = -1;
-const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
+const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), titleLook = new THREE.Vector3();
 function titleCamera(dt) {
   titleT += dt * 0.035;
   const c = geo(33.5912, 130.4068);
   camera.position.set(c.x + Math.cos(titleT) * 420, groundY + 210, c.z + Math.sin(titleT) * 420);
-  camera.lookAt(c.x, groundY + 30, c.z);
+  titleLook.set(c.x, groundY + 30, c.z); camera.lookAt(titleLook);
 }
 function setLoad(p, txt) { $('loadbar').firstElementChild.style.width = (p * 100).toFixed(0) + '%'; $('loadtxt').textContent = txt; }
 
-let ready = false;
+// 메인 화면 등장 순서: 도시 → 워드마크 → FUKUOKA → 보조 정보 → 진입 버튼 → 나머지
+let ready = false, revealed = false;
+function reveal() { if (revealed) return; revealed = true; const b = document.body.classList; b.add('r1'); [['r2', 900], ['r3', 1350], ['r4', 2150], ['r5', 2750], ['r6', 3250]].forEach(([c, t]) => setTimeout(() => b.add(c), t)); }
 function checkReady() {
   const gp = (roadsTotal ? roadsReady / roadsTotal : 0) * .5 + (world.ready ? .5 : 0);
   const p = Math.min(1, gp * .5 + Math.min(colliders.length / 300, 1) * .5);
-  if (!ready) setLoad(p, `PLATEAU 3D 건물 ${colliders.length.toLocaleString()} 블록 · 도로·신호·가로수 ${world.ready ? '완료' : '생성 중'}`);
+  if (!revealed && (colliders.length > 24 || world.ready || performance.now() > 7000)) reveal();
+  if (!ready) setLoad(p, `PLATEAU 3D 건물 ${colliders.length.toLocaleString()} 블록 — 도로·신호·가로수 ${world.ready ? '완료' : '생성 중'}`);
   if (!ready && world.ready && colliders.length > 150) {
-    ready = true; setLoad(1, '준비 완료 — 3D都市モデル by PLATEAU'); precompileAll();
-    $('btnStart').disabled = false; if ($('btnFly')) $('btnFly').disabled = false;
+    ready = true; setLoad(1, `READY — ${POIS.length} PLACES`); precompileAll(); document.body.classList.add('ready');
+    $('btnStart').disabled = false; $('btnFly').disabled = false; $('startLbl').textContent = 'Enter the city'; $('startSub').textContent = 'Drive — Tenjin, Watanabe-dori';
   }
 }
+function leaveTitle() { reveal(); document.body.classList.add('leaving'); setTimeout(() => { $('title').classList.add('hidden'); $('veil').classList.add('hidden'); }, 850); }
+function sessionStart() { if (log.started) return; log.started = true; if (!log.first) log.first = Date.now(); logEvent('start'); logBreak(); }
 
-function startDriving() {
+// 도시 진입: 항공 시점 카메라가 같은 장면 안에서 끊김 없이 차 뒤까지 내려온다(검은 화면·장면 전환 없음)
+// 경로 = 지금 카메라 위치 → 차 뒤 상공(모든 지붕보다 높은 122m) → 약 50도로 내려앉음 → 주행 시점.
+// 출발 지점 뒤쪽은 길이 휘어 있어 낮게 길게 접근하면 직접 모델링한 건물을 스침 → 가파른 하강 통로를 씀(8개 방향에서 장면 전체와 충돌 검사해 통과 확인). 그래도 PLATEAU 건물에 걸리면 통로를 들어 올린다
+function entryCurve(p0, p3, fwd, base, lift) {
+  const up = (d, h) => base.clone().addScaledVector(fwd, -d).add(new THREE.Vector3(0, h, 0));
+  return new THREE.CatmullRomCurve3([p0.clone(), up(95, 122 * lift), up(40, 44 * lift), up(14, 9 + (lift - 1) * 6), p3.clone()], false, 'centripetal');
+}
+function entryBlocked(curve) {
+  const N = 72, a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), top = new THREE.Vector3();
+  curve.getPointAt(0, a);
+  for (let i = 1; i <= N; i++) { curve.getPointAt(i / N, b);
+    top.set(b.x, groundY + 420, b.z); const far = groundY + 420 - b.y + 2.5; if (far > 0 && castHit(top, DOWN, far)) return true; // 지붕 아래
+    d.copy(b).sub(a); const len = d.length(); if (len > .01 && castHit(a, d.normalize(), len)) return true; // 벽 통과
+    a.copy(b); }
+  return false;
+}
+function startDriving(instant) {
+  if (state.driving || state.entering) return;
   initAudio(); if (audio && audio.ctx.state === 'suspended') audio.ctx.resume();
   calibrateGround();
   const sp = findSpawn(33.5899, 130.3994);
   state.x = sp.x; state.z = sp.z;
   // 북쪽(와타나베도리를 따라 텐진 교차로 방향)
   state.heading = Math.atan2(N_DIR.x, N_DIR.z);
-  state.speed = 0; state.driving = true; state.lastSafe = { x: state.x, z: state.z, h: state.heading };
-  car.visible = true;
-  $('title').style.opacity = 0; setTimeout(() => $('title').classList.add('hidden'), 900);
-  $('credit').classList.add('hidden');
+  state.speed = 0; state.lastSafe = { x: state.x, z: state.z, h: state.heading };
+  car.position.set(state.x, groundY + .08, state.z); car.rotation.set(0, state.heading, 0); car.visible = true;
+  leaveTitle(); sessionStart();
+  if (instant === true) { enterDone(true); return; }
+  const fwd = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading)), base = new THREE.Vector3(state.x, groundY, state.z);
+  const p3 = base.clone().addScaledVector(fwd, -6.2).add(new THREE.Vector3(0, 1.95, 0)), l3 = base.clone().addScaledVector(fwd, 8).add(new THREE.Vector3(0, 1.25, 0));
+  let lift = 1, curve = entryCurve(camera.position, p3, fwd, base, lift);
+  for (let i = 0; i < 5 && entryBlocked(curve); i++) { lift *= 1.28; curve = entryCurve(camera.position, p3, fwd, base, lift); }
+  state.entering = { t: 0, dur: THREE.MathUtils.clamp(3.2 + curve.getLength() / 1600, 3.4, 4), curve, l0: titleLook.clone(), l3, fov0: camera.fov, lift };
+}
+function updateEntry(dt) {
+  const E = state.entering, now = performance.now(); E.t = Math.min(1, E.t + Math.min((now - (E.last || now)) / 1000, .12) / E.dur); E.last = now; // 화면이 느려도 진입 시간이 늘어지지 않게 실제 시간 기준
+  const e = E.t * E.t * (3 - 2 * E.t), u = 1 - Math.pow(1 - e, 2.2); // 출발은 부드럽게, 차 뒤에서는 길게 감속
+  E.curve.getPointAt(u, camera.position);
+  const lk = Math.min(1, E.t * 1.7), le = lk * lk * (3 - 2 * lk); // 시선은 먼저 차를 찾는다
+  camLook.copy(E.l0).lerp(E.l3, le); camera.lookAt(camLook);
+  camera.fov = THREE.MathUtils.lerp(E.fov0, 58, e); camera.updateProjectionMatrix();
+  if (E.t >= 1) { state.entering = null; enterDone(false); }
+}
+function enterDone(instant) {
+  state.driving = true; camPos.copy(camera.position); startT = instant ? 0 : -1;
   $('hud').classList.add('on');
-  startT = 0;
-  camPos.copy(camera.position);
-  setTimeout(() => { $('hint').style.opacity = 0; }, 9000);
+  setTimeout(() => { $('hint').style.opacity = 0; }, 11000);
   log.sessionStart = performance.now();
 }
-$('btnStart').onclick = startDriving;
-$('btnLog').onclick = () => { renderMenuStats(); toggleMenu(true); };
+$('btnStart').onclick = () => startDriving();
 
 function roadSnap(x0, z0) { // 가장 가까운 차도 위 차선(좌측통행)으로
   const W = traffic.ways; if (!W) return null; let best = null, bd = 1e12;
@@ -6329,7 +6388,7 @@ const CAR_CHOICES = [['prius', 'PRIUS', '프리우스 · ハイブリッド'], [
 { const cv = renderer.domElement; cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
     if (fly.on) { fly.drag = true; fly.btn = (e.button === 2 || e.shiftKey) ? 2 : 0; fly.lx = e.clientX; fly.ly = e.clientY; cv.setPointerCapture(e.pointerId); return; }
-    if (!state.driving || state.menu || state.map || state.panel) return;
+    if (!state.driving || state.menu || state.map || state.panel || state.arriving || state.archive || state.about) return;
     orbit.drag = true; orbit.lx = e.clientX; orbit.ly = e.clientY; orbit.idle = 0; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
   cv.addEventListener('pointermove', e => {
     if (fly.on && fly.drag) { const dx = e.clientX - fly.lx, dy = e.clientY - fly.ly; fly.lx = e.clientX; fly.ly = e.clientY;
@@ -6376,14 +6435,14 @@ function updateFly(dt) {
   const want = tgt.clone().add(new THREE.Vector3(sy * cp * fly.dist, Math.sin(fly.pitch) * fly.dist, cy * cp * fly.dist));
   camera.position.lerp(want, 1 - Math.pow(.0001, dt)); camera.lookAt(tgt); camera.fov = THREE.MathUtils.lerp(camera.fov, 50, .1); camera.updateProjectionMatrix();
   state.x = fly.tx; state.z = fly.tz;
-  if (frame % 10 === 0) { const ll = toLatLon(tgt); const area = AREAS.find(q => q.test(ll.lon)); if (area && $('area').dataset.a !== area.en) { $('area').dataset.a = area.en; $('area').querySelector('.en').textContent = area.en; $('area').querySelector('.ja').textContent = area.ja; } }
+  if (frame % 10 === 0) { const ll = toLatLon(tgt); $('hudGeo').textContent = fmtLL(ll.lat, ll.lon); const area = AREAS.find(q => q.test(ll.lon)); if (area && $('area').dataset.a !== area.en) { $('area').dataset.a = area.en; $('area').querySelector('.en').textContent = area.en; $('area').querySelector('.ja').textContent = area.ja; } }
   if (frame % 3 === 0) drawMap($('miniC'), fly.tx, fly.tz, 1.6 + fly.dist / 260, 0, false);
 }
 function startFly(from) {
   initAudio && initAudio(); calibrateGround();
   const c = from || geo(33.5905, 130.4040); fly.tx = c.x; fly.tz = c.z; fly.dist = from ? 180 : 620; fly.pitch = from ? .75 : .95; fly.yaw = from ? state.heading + Math.PI : .6; fly.vel = [0, 0];
   fly.on = true; state.driving = false; car.visible = !!from; document.body.classList.add('flymode'); compass.cv.style.opacity = 0;
-  $('title').style.opacity = 0; setTimeout(() => $('title').classList.add('hidden'), 900); $('credit').classList.add('hidden'); $('hud').classList.add('on'); $('flybar').style.display = 'flex';
+  if (!from) leaveTitle(); $('hud').classList.add('on'); $('flybar').style.display = 'flex'; $('prompt').classList.remove('on');
   if (audio && audio.ctx && audio.ctx.state === 'running') try { audio.ctx.suspend(); } catch (e) {}
 }
 function flyToDrive() {
@@ -6391,34 +6450,21 @@ function flyToDrive() {
   state.x = p.x; state.z = p.z; state.heading = p.h; state.speed = 0; state.driving = true; state.lastSafe = { x: p.x, z: p.z, h: p.h }; car.visible = true;
   if (audio && audio.ctx) try { audio.ctx.resume(); } catch (e) {}
   startT = 0; camPos.copy(camera.position); orbit.yaw = 0; orbit.pitch = 0;
+  sessionStart(); logBreak();
 }
-// UI: 시작 화면 차량 선택 + 항공뷰 버튼, 항공뷰 하단 안내 바
-{ const st = document.createElement('style'); st.textContent = `
-#carpick{display:flex;gap:8px;justify-content:flex-start;flex-wrap:wrap;max-width:560px}#title .keys{grid-template-columns:auto 1fr auto 1fr;gap:6px 12px}
-#carpick .cc{width:100px;padding:6px 6px 8px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(10,12,16,.45);color:#f3f1ec;cursor:pointer;text-align:center;font:600 11px Pretendard,sans-serif;transition:.15s}
-#carpick .cc:hover{border-color:rgba(255,255,255,.5)}#carpick .cc.on{border-color:#ff6a2b;background:rgba(255,106,43,.16)}
-#carpick .cc img{width:88px;height:48px;object-fit:contain;display:block;margin:0 auto 6px}#carpick .cc b{display:block;font:700 12px Archivo,sans-serif;letter-spacing:.06em}#carpick .cc span{opacity:.65;font-weight:500;font-size:10px}
-#carlbl{font:600 11px Pretendard,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.6)}
-#flybar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:45;display:none;gap:14px;align-items:center;padding:10px 14px 10px 18px;border-radius:12px;background:rgba(11,13,16,.72);backdrop-filter:blur(8px);color:#f3f1ec;font:500 12px Pretendard,sans-serif}
-#flybar b{font-weight:700;color:#ff8a55}#flybar button{border:0;border-radius:8px;padding:9px 14px;font:700 12px Pretendard,sans-serif;cursor:pointer;background:#ff6a2b;color:#fff}
-body.flymode #speedo,body.flymode #hint,body.flymode #navarrow,body.flymode #prompt{display:none!important}
-@media (max-height:900px){#title{padding:28px 48px 40px}#title h1{font-size:clamp(44px,min(7vw,11vh),120px)}#title p.lead{font-size:13.5px;line-height:1.5}#title .row{margin-top:12px;gap:28px}#title .keys{font-size:11px;gap:4px 10px}#carpick .cc img{height:40px}}`; document.head.appendChild(st);
-  const cta = document.querySelector('#title .cta');
-  if (cta) { const box = document.createElement('div'); box.style.cssText = 'display:grid;gap:8px;justify-items:start;margin-top:18px';
-    box.innerHTML = '<div id="carlbl">SELECT YOUR CAR · 차량 선택</div><div id="carpick"></div>'; const lt = $('loadtxt'); lt.parentNode.insertBefore(box, lt.nextSibling);
-    const pick = box.querySelector('#carpick');
-    for (const [k, en, ko] of CAR_CHOICES) { const d = document.createElement('div'); d.className = 'cc' + (k === playerCarKey ? ' on' : ''); d.dataset.k = k; d.innerHTML = `<img alt=""><b>${en}</b><span>${ko}</span>`; d.onclick = () => selectCar(k); pick.appendChild(d); }
-    const fb = document.createElement('button'); fb.className = 'btn'; fb.id = 'btnFly'; fb.textContent = '항공뷰로 둘러보기'; fb.disabled = true; cta.insertBefore(fb, $('btnStart')); fb.onclick = () => startFly(); }
-  { const kk = document.querySelector('#title .keys'); if (kk) kk.insertAdjacentHTML('beforeend', '<b>DRAG</b><span>마우스 드래그 · 차 주변 360° 둘러보기</span><b>V</b><span>항공뷰 전환</span>'); }
-  const bar = document.createElement('div'); bar.id = 'flybar'; bar.innerHTML = '<span><b>드래그</b> 이동 · <b>우클릭/Shift 드래그</b> 회전·기울기 · <b>휠</b> 확대 · <b>WASD</b> 이동 · <b>Q/E</b> 회전</span><button id="btnFlyDrive">여기서 운전하기</button>'; document.body.appendChild(bar);
+// UI: 메인 화면 차량 선택(목록 + 선택한 차 미리보기), 항공뷰 버튼, 항공뷰 하단 조작 안내
+{ const pick = $('carpick');
+  for (const [k, en] of CAR_CHOICES) { const d = document.createElement('div'); d.className = 'cc' + (k === playerCarKey ? ' on' : ''); d.dataset.k = k; d.innerHTML = `${en}<img alt="">`; d.onclick = () => selectCar(k); pick.appendChild(d); }
+  $('btnFly').onclick = () => startFly();
+  const bar = document.createElement('div'); bar.id = 'flybar'; bar.innerHTML = '<span><b>DRAG</b> 이동 &nbsp; <b>RIGHT DRAG</b> 회전·기울기 &nbsp; <b>WHEEL</b> 확대 &nbsp; <b>W A S D</b> 이동 &nbsp; <b>Q E</b> 회전 &nbsp; <b>M</b> 지도</span><button id="btnFlyDrive">DRIVE FROM HERE ↗</button>'; document.body.appendChild(bar);
   bar.querySelector('#btnFlyDrive').onclick = flyToDrive;
 }
 function selectCar(k) { playerCarKey = k; try { localStorage.setItem('cc_car', k); } catch (e) {} document.querySelectorAll('#carpick .cc').forEach(d => d.classList.toggle('on', d.dataset.k === k)); if (traffic.models && traffic.models[k]) usePlayerModel(traffic.models[k]); }
 // 차량 미리보기 썸네일(실제 모델을 별도 렌더러로 1회 렌더)
 function renderCarThumbs(models) { try {
-  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(192, 112); r.outputColorSpace = THREE.SRGBColorSpace;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(384, 224); r.outputColorSpace = THREE.SRGBColorSpace;
   const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(3, 5, 4); sc.add(dl);
-  const cam = new THREE.PerspectiveCamera(30, 192 / 112, .1, 100);
+  const cam = new THREE.PerspectiveCamera(30, 384 / 224, .1, 100);
   for (const [k] of CAR_CHOICES) { const M = models[k]; const img = document.querySelector(`#carpick .cc[data-k="${k}"] img`); if (!M || !img) continue;
     const g = new THREE.Group(); for (const pt of M.parts) g.add(new THREE.Mesh(pt.geo, pt.mat)); sc.add(g);
     const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()), L = bb.getSize(new THREE.Vector3()).length();
@@ -6426,7 +6472,7 @@ function renderCarThumbs(models) { try {
   r.dispose(); r.forceContextLoss && r.forceContextLoss(); } catch (e) { console.warn('thumbs', e); } }
 function resetCar() {
   const s = roadSnap(state.x, state.z) || state.lastSafe || findSpawn(33.5899, 130.3994);
-  fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h ?? state.heading; state.speed = 0; });
+  fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h ?? state.heading; state.speed = 0; logBreak(); });
 }
 function fadeTo(fn) {
   if (state.fading) return; state.fading = true;
@@ -6434,44 +6480,180 @@ function fadeTo(fn) {
   setTimeout(() => { fn(); $('fade').style.opacity = 0; setTimeout(() => state.fading = false, 450); }, 480);
 }
 
-// ------------------------------------------------------------ travel log
-const log = (() => { let d = {}; try { d = JSON.parse(localStorage.getItem('cc_log') || '{}'); } catch (e) {} return Object.assign({ visited: {}, dist: 0, time: 0 }, d); })();
-function saveLog() { try { localStorage.setItem('cc_log', JSON.stringify({ visited: log.visited, dist: log.dist, time: log.time })); } catch (e) {} }
+// ------------------------------------------------------------ journey log (이 브라우저에만 저장). 발표용 페이지의 기록과 섞이지 않게 별도 키 사용, 처음 한 번만 이전 기록을 이어받음
+const LOGKEY = 'cc_journey';
+const log = (() => { let d = null; try { d = JSON.parse(localStorage.getItem(LOGKEY) || 'null') || JSON.parse(localStorage.getItem('cc_log') || '{}'); } catch (e) {} return Object.assign({ visited: {}, dist: 0, time: 0, path: [], events: [], areas: {}, last: null, first: 0 }, d || {}); })();
+function saveLog() { try { localStorage.setItem(LOGKEY, JSON.stringify({ visited: log.visited, dist: Math.round(log.dist), time: Math.round(log.time), path: log.path, events: log.events, areas: log.areas, last: log.last, first: log.first })); } catch (e) {} }
+function logEvent(k, v) { log.events.push({ t: Date.now(), k, v }); if (log.events.length > 240) log.events.splice(0, log.events.length - 240); }
+function logBreak() { if (!log.path.length || log.path[log.path.length - 1].length) log.path.push([]); } // 순간이동·재시작 지점에서 선을 끊음
+function logPoint(x, z) { // 달린 길: 12m마다 한 점
+  let s = log.path[log.path.length - 1]; if (!s) { s = []; log.path.push(s); }
+  const n = s.length; if (n && Math.hypot(s[n - 2] - x, s[n - 1] - z) < 12) return;
+  s.push(Math.round(x), Math.round(z));
+  if (log._n === undefined) log._n = log.path.reduce((a, q) => a + q.length / 2, 0); else log._n++;
+  while (log._n > 7000 && log.path.length > 1) { const f = log.path[0]; if (f.length <= 400) { log._n -= f.length / 2; log.path.shift(); } else { f.splice(0, 400); log._n -= 200; } }
+}
+const pad2 = v => String(v).padStart(2, '0');
+const fmtLL = (lat, lon) => `${lat.toFixed(4)} N  ${lon.toFixed(4)} E`;
+const fmtT = ts => { const d = new Date(ts); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const fmtD = ts => { const d = new Date(ts); return `${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())}`; };
+const fmtM = d => d >= 1000 ? (d / 1000).toFixed(1) + ' KM' : Math.round(d / 5) * 5 + ' M';
+const esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+function visitOrder() { return Object.entries(log.visited).sort((a, b) => a[1] - b[1]).map(e => e[0]); }
 function renderMenuStats() {
   $('stDist').textContent = (log.dist / 1000).toFixed(1);
   $('stTime').textContent = Math.floor(log.time / 60);
   $('stVisit').textContent = Object.keys(log.visited).length + ' / ' + POIS.length;
 }
 
-// ------------------------------------------------------------ panel
-function openPanel(p) {
+// ------------------------------------------------------------ 장소 도착: 차를 세우면 카메라가 차를 떠나 건물을 바라보고, 건물 이름이 크게 뜬 뒤 그 화면에서 장소 페이지로 넘어간다
+function startArrive(p) {
+  const c3 = new THREE.Vector3(state.x, groundY, state.z), to = new THREE.Vector3(p.pos.x - state.x, 0, p.pos.z - state.z); const d = to.length() || 1; to.multiplyScalar(1 / d);
+  const eye = c3.clone().addScaledVector(to, -17).add(new THREE.Vector3(0, 8.5, 0));
+  const from = c3.clone().add(new THREE.Vector3(0, 1.6, 0)), dir = eye.clone().sub(from), len = dir.length(); dir.normalize();
+  const h = castHit(from, dir, len); if (h) eye.copy(from).addScaledVector(dir, Math.max(1.5, h.distance - .8)); // 카메라가 뒤쪽 건물 속으로 들어가지 않게
+  const look = new THREE.Vector3(p.pos.x, groundY + THREE.MathUtils.clamp(d * .42, 12, 38), p.pos.z);
+  state.arriving = { p, t: 0, p0: camera.position.clone(), l0: camLook.clone(), p1: eye, l1: look, fov0: camera.fov, shown: false, done: false };
+  state.speed = 0; orbit.yaw = 0; orbit.pitch = 0; orbit.zoom = 1;
+  document.body.classList.add('arriving'); $('prompt').classList.remove('on');
+  $('arArea').textContent = `${p.area} — ${p.cat}`; $('arName').textContent = p.en; $('arSub').textContent = `${p.ja} — ${fmtLL(p.lat, p.lon)}`;
+}
+function updateArrive(dt) {
+  const A = state.arriving, now = performance.now(); A.t += Math.min((now - (A.last || now)) / 1000, .12); A.last = now;
+  const k = Math.min(1, A.t / 2.0), e = k * k * (3 - 2 * k);
+  camera.position.copy(A.p0).lerp(A.p1, e); camLook.copy(A.l0).lerp(A.l1, e); camera.lookAt(camLook);
+  camera.fov = THREE.MathUtils.lerp(A.fov0, 60, e); camera.updateProjectionMatrix();
+  if (A.t > .5 && !A.shown) { A.shown = true; $('arrive').classList.add('on'); }
+  if (A.t > 2.7 && !A.done) { A.done = true; state.wantShot = true; } // 다음 렌더 직후 화면을 잡아 장소 페이지 첫 장으로 씀
+}
+function finishArrive() {
+  const A = state.arriving; let shot = null; try { shot = renderer.domElement.toDataURL('image/jpeg', .84); } catch (e) {}
+  state.arriving = null; state.arriveCam = { p: A.p1.clone(), l: A.l1.clone() };
+  openPanel(A.p, shot);
+  setTimeout(() => { $('arrive').classList.remove('on'); }, 750);
+}
+
+// ------------------------------------------------------------ 장소 페이지(에디토리얼): HERO / THE PLACE / THE EXPERIENCE / DETAILS / CONTINUE THE JOURNEY
+function openPanel(p, shot) {
   state.panel = p;
   const first = !log.visited[p.id];
   log.visited[p.id] = log.visited[p.id] || Date.now(); saveLog();
-  $('pPh').style.backgroundImage = p.photo ? `linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,0) 30%),url("${p.photo}")` : 'linear-gradient(135deg,#1f2a36,#3a2a24)';
-  $('pCap').textContent = p.photo ? 'Photo: Wikimedia Commons' : '';
-  $('pArea').textContent = p.area;
-  const d = new Date(log.visited[p.id]);
-  $('pStamp').innerHTML = `VISITED<br>${p.area}<br>${d.getMonth() + 1}.${d.getDate()}`;
-  $('pTitle').textContent = p.ko; $('pJa').textContent = p.ja; $('pEn').textContent = p.en;
+  const P = $('panel'), a = p.art, ord = visitOrder().indexOf(p.id) + 1, ja = AREAS.find(q => q.en === p.area).ja;
+  P.dataset.layout = a.layout; P.dataset.arch = a.arch;
+  P.style.setProperty('--ed-bg', a.bg); P.style.setProperty('--ed-ink', a.ink); P.style.setProperty('--ed-acc', a.acc); P.style.setProperty('--ed-sub', a.sub);
+  { const n = p.en.length, t = n <= 14 ? 0 : n <= 24 ? 1 : n <= 36 ? 2 : 3, narrow = a.layout === 'B' || a.layout === 'E'; // 이름 길이와 지면 폭에 맞춘 제목 크기
+    const vw = (narrow ? [8.6, 6.4, 4.8, 3.7] : [13.5, 9.6, 6.8, 5.1])[t]; P.style.setProperty('--hs', `min(${vw}vw, ${(vw * 1.95).toFixed(1)}vh)`); }
+  P.classList.remove('photo');
+  $('pShot').style.backgroundImage = shot ? `url(${shot})` : 'none';
+  $('pPh').style.backgroundImage = 'none';
+  if (p.photo) { const im = new Image(); im.onload = () => { if (state.panel !== p) return; $('pPh').style.backgroundImage = `url("${p.photo}")`; requestAnimationFrame(() => requestAnimationFrame(() => P.classList.add('photo'))); }; im.src = p.photo; }
+  const credit = p.photo ? 'PHOTO — WIKIMEDIA COMMONS' : shot ? '3D CITY MODEL — PLATEAU' : '';
+  $('pCap').textContent = credit;
+  $('edIdx').textContent = `NO. ${pad2(p.no)} / ${POIS.length} — VISIT ${pad2(ord)}`;
+  $('pArea').textContent = `${p.area} — ${ja}`; $('pCoord').textContent = fmtLL(p.lat, p.lon); $('pCat').textContent = p.cat;
+  $('pTitle').textContent = p.ko; $('pJa').textContent = p.ja === p.en ? '' : p.ja; $('pEn').textContent = p.en; $('pNo').textContent = pad2(p.no);
   $('pDesc').textContent = p.desc;
-  $('pDo').innerHTML = p.todo.map(t => `<li>${t.replace(/[<>&]/g, '')}</li>`).join('');
-  const rows = [['주소', p.addr], ['영업시간', p.hours]].filter(([, b]) => b);
-  $('pInfo').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('') + (p.url ? `<dt>공식 사이트</dt><dd><a href="${p.url}" target="_blank" rel="noopener">${p.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}</a></dd>` : '');
-  $('panel').classList.add('on');
+  $('pFacts').innerHTML = [['DISTRICT', `${p.area} ${ja}`], ['TYPE', p.cat], ['LAT', p.lat.toFixed(5) + ' N'], ['LON', p.lon.toFixed(5) + ' E']].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('');
+  const det = p.photo ? `url("${p.photo}")` : shot ? `url(${shot})` : '';
+  document.querySelector('#panel .ed-detail').style.display = det ? '' : 'none'; $('pDetail').style.backgroundImage = det || 'none'; $('pDetailCap').textContent = det ? `DETAIL — ${p.en.toUpperCase()}` : '';
+  $('pDo').innerHTML = p.todo.map((t, i) => `<li><b>${pad2(i + 1)}</b><span>${esc(t)}</span></li>`).join('');
+  $('pInfo').innerHTML = [['ADDRESS', p.addr && `<span class="jp">${esc(p.addr)}</span>`], ['HOURS', p.hours && esc(p.hours)], ['WEB', p.url && `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a>`], ['COORDINATES', fmtLL(p.lat, p.lon), 1], ['FIRST VISIT', `${fmtD(log.visited[p.id])}  ${fmtT(log.visited[p.id])}`, 1], ['VISIT NO.', `${pad2(ord)} / ${POIS.length}`, 1]].filter(r => r[1]).map(([k, v, m]) => `<dt>${k}</dt><dd${m ? ' class="m"' : ''}>${v}</dd>`).join('');
+  drawMap($('pLoc'), p.pos.x, p.pos.z, 1.1, 0, false, { mark: p, noCar: true, s: 1.6 });
+  $('pLocCap').textContent = `LOCATION — NORTH UP — ${Math.round($('pLoc').width * 1.1 / 10) * 10} M ACROSS`;
+  const near = POIS.filter(q => q !== p).map(q => [q, Math.hypot(q.pos.x - p.pos.x, q.pos.z - p.pos.z)]).sort((x, y) => x[1] - y[1]).slice(0, 4);
+  $('pNear').innerHTML = '<h6>NEAREST PLACES — SET A PIN AND DRIVE</h6>' + near.map(([q, d]) => `<button data-id="${q.id}"><small>${pad2(q.no)}</small><b>${esc(q.ko)} <small>${esc(q.en)}</small></b><small>${fmtM(d)}${log.visited[q.id] ? ' — VISITED' : ''}</small><u>SET PIN ↗</u></button>`).join('');
+  $('pNear').querySelectorAll('button').forEach(b => b.onclick = () => { const q = POIS.find(r => r.id === b.dataset.id); closePanel(); if (state.driving) { state.target = q; toast(`${q.ko} — 화면 위 나침반이 방향을 알려 줍니다`); } else toggleMap(true); });
+  $('edScroll').scrollTop = 0; requestAnimationFrame(() => { $('edScroll').scrollTop = 0; });
+  P.classList.add('on');
   $('prompt').classList.remove('on');
   if (state.target === p) state.target = null;
   if (first) renderMenuStats();
+  clearTimeout(state.coverT); state.coverT = setTimeout(() => { if (state.panel) state.cover = true; }, 950); // 페이지가 화면을 다 덮으면 뒤의 3D는 그리지 않음(스크롤을 부드럽게)
 }
 function closePanel() {
   if (!state.panel) return;
   state.dismissed.add(state.panel.id);
-  state.panel = null; $('panel').classList.remove('on');
+  state.panel = null; clearTimeout(state.coverT); state.cover = false;
+  if (state.arriveCam && state.driving) { camPos.copy(state.arriveCam.p); camLook.copy(state.arriveCam.l); camera.position.copy(camPos); camera.lookAt(camLook); } // 건물을 보던 자리에서 차 뒤로 돌아옴(차 위치·방향·시간·날씨·기록은 그대로)
+  state.arriveCam = null;
+  $('panel').classList.remove('on'); document.body.classList.remove('arriving');
 }
-$('pGo').onclick = closePanel;
-$('pMap').onclick = () => { closePanel(); toggleMap(true); };
+$('pGo').onclick = closePanel; $('pClose').onclick = closePanel;
+$('pMap').onclick = $('pMap2').onclick = () => { closePanel(); toggleMap(true); };
 
-// ------------------------------------------------------------ map
+// ------------------------------------------------------------ Personal City Archive — "Your Fukuoka." (달린 길·숫자·발견한 장소·타임라인·포스터)
+function journeyStats() {
+  const order = visitOrder(), ar = new Set(Object.keys(log.areas)); order.forEach(id => { const p = POIS.find(q => q.id === id); if (p) ar.add(p.area); });
+  return { order, km: log.dist / 1000, min: Math.floor(log.time / 60), places: order.length, areas: ar.size };
+}
+function openArchive() {
+  if (state.entering || state.arriving) return;
+  if (state.driving) { log.last = [Math.round(state.x), Math.round(state.z)]; saveLog(); }
+  state.archive = true;
+  const A = $('archive'), J = journeyStats(), now = Date.now();
+  const lastLL = log.last ? toLatLon(new THREE.Vector3(log.last[0], 0, log.last[1])) : null;
+  const SPAN = [5, 4, 3, 3, 5, 4, 4, 3, 5]; // 밀착 인화지처럼 줄마다 칸 너비가 다름(줄 높이는 같게)
+  const places = J.order.map((id, i) => { const p = POIS.find(q => q.id === id); if (!p) return ''; const ts = log.visited[id];
+    return `<figure data-id="${p.id}" class="${p.photo ? '' : 'np'}" style="grid-column:span ${SPAN[i % 9]}"><div class="ph" style="${p.photo ? `background-image:url('${p.photo}')` : ''}">${p.photo ? '' : esc(p.en)}</div><figcaption><em>${pad2(i + 1)}</em><b>${esc(p.ko)}</b><small>${p.area}</small><u>${esc(p.en)} — ${fmtD(ts)} ${fmtT(ts)} — REOPEN ↗</u></figcaption></figure>`; }).join('');
+  const tl = [...J.order.map(id => ({ t: log.visited[id], k: 'VISIT', p: POIS.find(q => q.id === id) })), ...log.events.filter(e => e.k === 'start' || e.k === 'area').map(e => ({ t: e.t, k: e.k === 'start' ? 'START' : 'DISTRICT', v: e.v }))].filter(e => e.t && (e.k !== 'VISIT' || e.p)).sort((a, b) => a.t - b.t).slice(-60);
+  const rows = tl.map(e => `<div><span>${fmtD(e.t)} ${fmtT(e.t)}</span><span>${e.k}</span><b>${e.k === 'VISIT' ? `${esc(e.p.ko)} <small class="mono">${esc(e.p.en)}</small>` : e.k === 'START' ? '주행 시작 <small class="mono">Tenjin, Watanabe-dori</small>' : `${esc(e.v)} ${AREAS.find(q => q.en === e.v)?.ja || ''} 진입`}</b></div>`).join('');
+  A.innerHTML = `
+  <header class="ar-bar g12"><span class="w">CITY CRUISE</span><span class="c mono">Personal City Archive — ${fmtD(now)}</span><span class="r"><button class="tlink" id="arPng2">Save poster</button><button class="tlink" id="arClose">Close</button></span></header>
+  <section class="ar-hero g12"><h3><span class="mask"><span>Your</span></span><span class="mask"><span>Fukuoka.</span></span></h3>
+    <div class="s mono">First drive — ${log.first ? fmtD(log.first) : '—'}<br>Last position — ${lastLL ? fmtLL(lastLL.lat, lastLL.lon) : '—'}<br>Stored in this browser only</div></section>
+  <section class="ar-map"><canvas id="arMapC" width="2880" height="1400"></canvas>
+    <div class="cap mono"><span>Route map</span><span>Tenjin — Nakasu — Hakata</span><span>North up</span></div>
+    <div class="leg mono"><span><i style="width:22px;height:3px;background:#0068B2;outline:1px solid #F2F2EF"></i>Driven route</span><span><i style="width:9px;height:9px;border:1px solid #F2F2EF"></i>Start</span><span><i style="width:9px;height:9px;background:#0068B2;outline:1px solid #F2F2EF"></i>Last position</span><span><i style="width:9px;height:9px;border-radius:50%;background:#F2F2EF"></i>Visited</span></div></section>
+  <section class="ar-sec g12"><div class="lab mono"><b>01</b>Journey in numbers</div>
+    <div class="ar-num"><div><b>${J.km.toFixed(1)}<small>KM</small></b><span class="mono">Distance driven</span></div><div><b>${J.min}<small>MIN</small></b><span class="mono">Time in the city</span></div><div><b>${pad2(J.places)}<small>/ ${POIS.length}</small></b><span class="mono">Places discovered</span></div><div><b>${J.areas}<small>/ 3</small></b><span class="mono">Districts crossed</span></div></div></section>
+  <section class="ar-sec g12"><div class="lab mono"><b>02</b>Discovered places</div><div id="arPlaces">${places || '<p class="empty">아직 발견한 장소가 없습니다. 건물 둘레의 파란 선 안에 차를 세우면 그 장소가 이곳에 기록됩니다.</p>'}</div></section>
+  <section class="ar-sec g12"><div class="lab mono"><b>03</b>Journey timeline</div><div id="arTime">${rows || '<div><span>—</span><span>—</span><b>주행을 시작하면 시간순으로 기록됩니다.</b></div>'}</div></section>
+  <section class="ar-sec ar-poster g12"><div class="lab mono"><b>04</b>Personal city poster</div><div class="pv"><canvas id="arPosterC" width="1600" height="2000"></canvas></div>
+    <div class="tx"><p>달린 길과 발견한 장소로 만든 한 장의 포스터입니다. 더 달릴수록 파란 선이 늘어납니다.</p><button class="btn primary" id="arPng"><span>Save as PNG</span><i>↗</i></button><button class="btn" id="arBack"><span>${state.driving || fly.on ? 'Back to the city' : 'Close'}</span><i>↗</i></button></div></section>`;
+  A.querySelectorAll('#arPlaces figure').forEach(f => f.onclick = () => { const p = POIS.find(q => q.id === f.dataset.id); closeArchive(); openPanel(p); });
+  $('arClose').onclick = $('arBack').onclick = closeArchive; $('arPng').onclick = $('arPng2').onclick = savePoster;
+  A.scrollTop = 0; A.classList.add('on');
+  const draw = () => { if (!state.archive) return; const cv = $('arMapC'), c = geo((BOUNDS.n + BOUNDS.s) / 2, (BOUNDS.e + BOUNDS.w) / 2); drawMap(cv, c.x, c.z, 1.354, 0, false, { archive: true, s: 2 }); drawPoster($('arPosterC')); };
+  draw(); Promise.all([document.fonts.load('600 80px "Inter Tight"'), document.fonts.load('500 20px "IBM Plex Mono"')]).then(draw).catch(() => {}); // 서체가 늦게 오면 다시 그림
+  clearTimeout(state.coverT); state.coverT = setTimeout(() => { if (state.archive) state.cover = true; }, 950);
+}
+function closeArchive() { state.archive = false; clearTimeout(state.coverT); if (!state.panel) state.cover = false; $('archive').classList.remove('on'); }
+// 포스터: 사용자의 경로로 만드는 한 장(4:5). 흰 종이 + 단색 도로망 + 파란 주행선 + 큰 글자
+function drawPoster(cv) {
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height, M = 96, J = journeyStats(), MH = 1010;
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, n = 0; const inc = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); n++; };
+  for (const s of log.path) for (let i = 0; i < s.length; i += 2) inc(s[i], s[i + 1]);
+  for (const id of J.order) { const p = POIS.find(q => q.id === id); if (p) inc(p.pos.x, p.pos.z); }
+  let cx, cz, mpp; const c = geo((BOUNDS.n + BOUNDS.s) / 2, (BOUNDS.e + BOUNDS.w) / 2);
+  if (n < 2) { cx = c.x; cz = c.z; mpp = 2.15; } else { cx = (x0 + x1) / 2; cz = (z0 + z1) / 2; mpp = Math.max((x1 - x0) / (W * .7), (z1 - z0) / (MH * .62), .85); } // 달린 범위에 맞춰 확대
+  const t = document.createElement('canvas'); t.width = W; t.height = MH; drawMap(t, cx, cz, mpp, 0, false, { archive: true, light: true, noBounds: true, s: 2, routeW: 4.5 });
+  g.fillStyle = '#F2F2EF'; g.fillRect(0, 0, W, H); g.drawImage(t, 0, 0);
+  const INK = '#111315', mono = (px, w = 400) => `${w} ${px}px "IBM Plex Mono", monospace`, sp = v => { try { g.letterSpacing = v; } catch (e) {} };
+  g.fillStyle = INK; g.textBaseline = 'alphabetic';
+  g.font = '600 34px "Inter Tight", sans-serif'; sp('0.5px'); g.textAlign = 'left'; g.fillText('CITY CRUISE', M, M + 20);
+  g.font = mono(20); sp('2px'); g.fillText('PERSONAL CITY ARCHIVE', M + 440, M + 18); g.textAlign = 'right'; g.fillText(fmtD(Date.now()), W - M, M + 18); g.textAlign = 'left';
+  g.fillRect(M, MH + 24, W - M * 2, 2);
+  g.font = '600 300px "Inter Tight", sans-serif'; sp('-15px'); g.fillText('Your', M - 14, MH + 300);
+  // 둘째 줄은 양쪽 여백에 꼭 맞게
+  let fs = 300; g.font = `600 ${fs}px "Inter Tight", sans-serif`; sp(`${-fs * .052}px`); const w0 = g.measureText('Fukuoka.').width; fs = Math.min(380, fs * (W - M * 2 + 20) / w0); g.font = `600 ${fs}px "Inter Tight", sans-serif`; sp(`${-fs * .052}px`); g.fillText('Fukuoka.', M - 16, MH + 300 + fs * .86);
+  const by = MH + 300 + fs * .86;
+  // 방문 장소 목록("Your" 오른쪽)
+  g.font = mono(19); sp('1.5px'); const names = J.order.map(id => POIS.find(q => q.id === id)).filter(Boolean), lx = M + 700, show = names.slice(0, 9);
+  g.fillText(names.length ? 'DISCOVERED' : 'NO PLACES YET — PARK TO DISCOVER', lx, MH + 84); g.fillRect(lx, MH + 98, W - M - lx, 1);
+  show.forEach((p, i) => { let s = `${pad2(i + 1)}  ${p.en.toUpperCase()}`; if (s.length > 40) s = s.slice(0, 39) + '…'; g.fillText(s, lx, MH + 130 + i * 27); });
+  if (names.length > show.length) g.fillText(`+ ${names.length - show.length} MORE`, lx, MH + 130 + show.length * 27);
+  // 숫자
+  const cols = [[J.km.toFixed(1), 'KM DRIVEN'], [String(J.min), 'MIN IN THE CITY'], [`${pad2(J.places)} / ${POIS.length}`, 'PLACES'], [`${J.areas} / 3`, 'DISTRICTS']], cw = (W - M * 2) / 4, ny = by + 150;
+  g.fillRect(M, by + 54, W - M * 2, 2);
+  cols.forEach(([v, l], i) => { g.font = '500 74px "Inter Tight", sans-serif'; sp('-2.5px'); g.fillText(v, M + cw * i, ny); g.font = mono(18); sp('2px'); g.fillText(l, M + cw * i, ny + 36); });
+  g.font = mono(17); sp('2px'); g.fillText('33°35′ N / 130°24′ E — FUKUOKA, JAPAN', M, H - M + 30); g.textAlign = 'right'; g.fillText('DON’T JUST EXPLORE THE MAP. DRIVE THE CITY.', W - M, H - M + 30); g.textAlign = 'left'; sp('0px');
+}
+function savePoster() { const cv = $('arPosterC'); if (!cv) return; drawPoster(cv); try { cv.toBlob(b => { if (!b) return; const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `city-cruise-fukuoka-${fmtD(Date.now()).replace(/\./g, '')}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); } catch (e) { toast('포스터를 저장하지 못했습니다'); } }
+function toggleAbout(v) { state.about = v ?? !state.about; $('about').classList.toggle('on', state.about); }
+document.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { const v = b.dataset.nav; if (v === 'index') toggleMap(true); else if (v === 'archive') openArchive(); else if (v === 'about') toggleAbout(true); else toggleMenu(true); });
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { const v = b.dataset.close; if (v === 'map') toggleMap(false); else if (v === 'menu') toggleMenu(false); else toggleAbout(false); });
+
+// ------------------------------------------------------------ map (INDEX)
 function toggleMap(v) {
   state.map = v ?? !state.map;
   $('map').classList.toggle('on', state.map);
@@ -6480,13 +6662,13 @@ function toggleMap(v) {
   if (state.map) renderPoiList();
 }
 function renderPoiList() {
-  $('poiList').innerHTML = ['TENJIN', 'NAKASU', 'HAKATA'].map(a => `<p class="sub" style="margin:18px 0 4px;color:var(--ink);font:700 11px Archivo,sans-serif;letter-spacing:.14em">${a}</p>` +
-    POIS.filter(p => p.area === a).map(p => `<button class="poi ${log.visited[p.id] ? 'v' : ''} ${state.target === p ? 't' : ''}" data-id="${p.id}"><span>${p.ko}<small class="jp">${p.ja}</small></span><i>${state.target === p ? 'TARGET' : log.visited[p.id] ? 'VISITED' : ''}</i></button>`).join('')).join('');
+  $('poiList').innerHTML = AREAS.map(a => { const L = POIS.filter(p => p.area === a.en); return `<p class="ar"><span>${a.en} ${a.ja}</span><span>${L.filter(p => log.visited[p.id]).length} / ${L.length}</span></p>` +
+    L.map(p => `<button class="poi ${log.visited[p.id] ? 'v' : ''} ${state.target === p ? 't' : ''}" data-id="${p.id}"><em>${pad2(p.no)}</em><span>${p.ko}<small>${p.ja}</small></span><i>${state.target === p ? 'PIN' : log.visited[p.id] ? 'VISITED' : ''}</i></button>`).join(''); }).join('');
   $('poiList').querySelectorAll('.poi').forEach(b => { const p = POIS.find(q => q.id === b.dataset.id); b.onclick = () => { state.target = p; teleportTo(p.pos.x, p.pos.z); };
     b.onmouseenter = () => { state.mapHover = p; }; b.onmouseleave = () => { if (state.mapHover === p) state.mapHover = null; }; }); // 목록에 마우스를 올리면 지도 위 그 점에 이름표
 }
 { const mn = $('mini'); mn.style.pointerEvents = 'auto'; mn.style.cursor = 'pointer'; mn.title = '지도 열기'; mn.addEventListener('click', () => toggleMap(true)); }
-$('mapC').style.cursor = 'crosshair'; { const sb = document.querySelector('#map aside .sub'); if (sb) sb.innerHTML = '<b style="color:var(--ink)">동그라미</b>를 누르면 운전 중엔 그곳에 <b style="color:var(--acc)">핀</b>이 찍혀 화면 위 나침반에 방향이 나오고, 항공뷰에선 그 장소가 화면 가운데로 옵니다. 지도의 빈 곳이나 아래 목록을 누르면 <b style="color:var(--ink)">그 위치로 바로 이동</b>합니다. <span style="color:var(--ink)">M</span> 키로 닫기'; }
+$('mapC').style.cursor = 'crosshair'; { const sb = document.querySelector('#map aside .sub'); if (sb) sb.innerHTML = '지도의 <b>점</b>을 누르면 운전 중엔 그곳에 <b>핀</b>이 찍혀 화면 위 나침반에 방향이 나오고, 항공뷰에선 그 장소가 화면 가운데로 옵니다. 지도의 빈 곳이나 아래 목록을 누르면 <b>그 위치로 바로 이동</b>합니다. 파란 선은 지금까지 달린 길입니다.'; }
 // 지도 위 점에 마우스를 올리면 그 장소 이름만 보여 줌(점마다 이름을 늘어놓으면 겹쳐서 읽을 수 없었음)
 $('mapC').addEventListener('mousemove', e => { const r = e.target.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; let best = null, bd = 16;
   for (const p of POIS) { const s = mapView.toScreen(p.pos); const d = Math.hypot(s.x - mx, s.y - my); if (d < bd) { bd = d; best = p; } }
@@ -6508,78 +6690,87 @@ $('mapC').addEventListener('click', e => {
 function teleportTo(x, z) {
   const s = roadSnap(x, z); if (!s) return;
   toggleMap(false);
-  if (!state.driving && typeof startDriving === 'function') startDriving();
-  fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h; state.speed = 0; state.lastSafe = { x: s.x, z: s.z, h: s.h };
+  if (fly.on) { fly.tx = s.x; fly.tz = s.z; fly.vel = [0, 0]; return; } // 항공뷰에서는 그 위치가 화면 가운데로
+  if (!state.driving) startDriving(true);
+  fadeTo(() => { state.x = s.x; state.z = s.z; state.heading = s.h; state.speed = 0; state.lastSafe = { x: s.x, z: s.z, h: s.h }; logBreak();
     if (traffic.cars) traffic.cars.forEach(c => { c.alive = false; c.spawned = false; }); }); // 순간이동 직후(화면 암전 중) 주변 교통 재배치
 }
 
-// 지도 그리기 (항공사진 타일 재사용) — 북쪽이 위
+// 지도 바탕: 단색 도로 지도(건물 외곽 + 수면 + 도로). 어두운 판(화면)과 밝은 판(포스터) 두 가지
+const mono = {};
+function monoMap(light) {
+  if (!RC.ready) return null; const key = light ? 'l' : 'd'; const m = mono[key];
+  if (m && (m.lm || !LM)) return m.cv;
+  const cv = m ? m.cv : document.createElement('canvas'); cv.width = roadCanvas.width; cv.height = roadCanvas.height; const g = cv.getContext('2d');
+  g.fillStyle = light ? '#F2F2EF' : '#111315'; g.fillRect(0, 0, cv.width, cv.height);
+  if (LM) { const t = document.createElement('canvas'); t.width = LM.w; t.height = LM.h; const tg = t.getContext('2d'), im = tg.createImageData(LM.w, LM.h), d = im.data;
+    const cb = light ? [229, 229, 225] : [29, 32, 35], cw = light ? [212, 218, 221] : [6, 7, 8];
+    for (let i = 0; i < LM.data.length; i++) { const c = WM.data && WM.data[i] ? cw : (LM.data[i] & 4) ? cb : null; if (c) { d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255; } }
+    tg.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(t, 0, 0, cv.width, cv.height); }
+  const r = document.createElement('canvas'); r.width = cv.width; r.height = cv.height; const rg = r.getContext('2d'); rg.drawImage(roadCanvas, 0, 0); rg.globalCompositeOperation = 'source-in'; rg.fillStyle = light ? '#C6C9CA' : '#515960'; rg.fillRect(0, 0, r.width, r.height);
+  g.drawImage(r, 0, 0);
+  mono[key] = { cv, lm: !!LM }; return cv;
+}
+// 지도 그리기 — 북쪽이 위. 파란색은 달린 길·내 위치·핀에만 쓴다
 const mapView = { toScreen: () => ({ x: 0, y: 0 }) };
-function drawMap(cv, cx, cz, metersPerPx, rotate, full) {
-  const g = cv.getContext('2d'); const W = cv.width, H = cv.height;
-  g.save(); g.fillStyle = '#16181c'; g.fillRect(0, 0, W, H);
-  const o = geo(ORIGIN.lat, ORIGIN.lon);
-  const toS = p => { const d = p.clone().sub(o); const e = d.dot(E_DIR) - ((new THREE.Vector3(cx, 0, cz)).sub(o).dot(E_DIR)); const n = d.dot(N_DIR) - ((new THREE.Vector3(cx, 0, cz)).sub(o).dot(N_DIR)); return { x: e / metersPerPx, y: -n / metersPerPx }; };
+function drawMap(cv, cx, cz, metersPerPx, rotate, full, opt = {}) {
+  const g = cv.getContext('2d'); const W = cv.width, H = cv.height, S = opt.s || Math.max(1, W / (cv.clientWidth || W)), light = !!opt.light;
+  const INK = light ? '#111315' : '#F2F2EF', BG = light ? '#F2F2EF' : '#111315', BLUE = '#0068B2', FAINT = light ? 'rgba(17,19,21,.5)' : 'rgba(242,242,239,.5)';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  const ex = E_DIR.x, ez = E_DIR.z, nx = N_DIR.x, nz = N_DIR.z;
+  const sx = (x, z) => ((x - cx) * ex + (z - cz) * ez) / metersPerPx, sy = (x, z) => -((x - cx) * nx + (z - cz) * nz) / metersPerPx;
+  const toS = p => ({ x: sx(p.x, p.z), y: sy(p.x, p.z) });
   g.translate(W / 2, H / 2);
   if (rotate) g.rotate(rotate);
-  for (const t of groundTiles) {
-    if (!t.img) continue;
-    const a = toS(t.nw), b = toS(t.se);
-    if (Math.max(a.x, b.x) < -W || Math.min(a.x, b.x) > W || Math.max(a.y, b.y) < -H || Math.min(a.y, b.y) > H) continue;
-    g.drawImage(t.img, a.x, a.y, b.x - a.x + .6, b.y - a.y + .6);
-  }
-  g.fillStyle = full ? 'rgba(11,13,16,.74)' : 'rgba(11,13,16,.62)'; g.fillRect(-W, -H, W * 2, H * 2); // 전체 지도: 항공사진을 더 눌러 점이 잘 보이게
-  if (RC.ready) { const a = toS(geo(33.6030, 130.3880)); g.globalAlpha = full ? .45 : .55; g.drawImage(roadCanvas, a.x, a.y, roadCanvas.width * RC.mpp / metersPerPx, roadCanvas.height * RC.mpp / metersPerPx); g.globalAlpha = 1; }
-  // bounds
-  const bnw = toS(geo(BOUNDS.n, BOUNDS.w)), bse = toS(geo(BOUNDS.s, BOUNDS.e));
-  g.strokeStyle = 'rgba(255,106,43,.7)'; g.setLineDash([6, 5]); g.lineWidth = full ? 2 : 1.5; g.strokeRect(bnw.x, bnw.y, bse.x - bnw.x, bse.y - bnw.y); g.setLineDash([]);
-  // area labels (full)
-  if (full) {
-    g.font = '800 26px Archivo, sans-serif'; g.fillStyle = 'rgba(243,241,236,.22)'; // 구역 이름은 배경처럼 옅게
-    for (const [t, la, lo] of [['TENJIN', 33.5925, 130.3975], ['NAKASU', 33.5968, 130.4082], ['HAKATA', 33.5925, 130.4185]]) { const s = toS(geo(la, lo)); g.fillText(t, s.x - 40, s.y); }
-  }
-  // POIs: 점만 그리고, 이름은 마우스를 올린 장소 하나만(전체 지도)
-  const dotR = full ? 7.5 : 5;
+  const mm = monoMap(light); if (mm) { const a = toS(geo(33.6030, 130.3880)); g.drawImage(mm, a.x, a.y, mm.width * RC.mpp / metersPerPx, mm.height * RC.mpp / metersPerPx); }
+  // 탐방 구역 경계
+  if (!opt.noBounds) { const a = toS(geo(BOUNDS.n, BOUNDS.w)), b = toS(geo(BOUNDS.s, BOUNDS.e)); g.strokeStyle = FAINT; g.setLineDash([2 * S, 5 * S]); g.lineWidth = S; g.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y); g.setLineDash([]); }
+  // 달린 길(어두운 판에서는 흰 외곽선을 받쳐 파랑이 묻히지 않게)
+  { const lw = (opt.routeW || (full ? 3 : opt.archive ? 3.4 : 2.6)) * S; g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const pass of light ? [1] : [0, 1]) { g.beginPath(); for (const s of log.path) for (let i = 0; i < s.length; i += 2) { const x = sx(s[i], s[i + 1]), y = sy(s[i], s[i + 1]); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      if (pass) { g.strokeStyle = BLUE; g.lineWidth = lw; } else { g.strokeStyle = 'rgba(242,242,239,.92)'; g.lineWidth = lw + 1.6 * S; } g.stroke(); } }
+  // 구역 이름
+  if (full || opt.archive) { g.font = `600 ${(opt.archive ? 14 : 13) * S}px "Inter Tight", "Noto Sans JP", sans-serif`; g.fillStyle = FAINT; try { g.letterSpacing = `${2.4 * S}px`; } catch (e) {}
+    for (const [t, la, lo] of [['TENJIN 天神', 33.5981, 130.3935], ['NAKASU 中洲', 33.5981, 130.4052], ['HAKATA 博多', 33.5981, 130.4147]]) { const s = toS(geo(la, lo)); g.fillText(t, s.x, s.y); } try { g.letterSpacing = '0px'; } catch (e) {}
+    g.strokeStyle = light ? 'rgba(17,19,21,.22)' : 'rgba(242,242,239,.22)'; g.lineWidth = S; g.beginPath(); for (const lo of [130.4045, 130.4140]) { const a = toS(geo(BOUNDS.n, lo)), b = toS(geo(BOUNDS.s, lo)); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); } g.stroke(); } // 구역 경계
+  // 장소: 점만 그리고, 이름은 마우스를 올린 장소 하나만(전체 지도)
+  const order = opt.archive ? visitOrder() : null, dotR = (full ? 5.5 : opt.archive ? 5.5 : 3.4) * S;
   for (const p of POIS) {
-    const s = toS(p.pos); const v = log.visited[p.id], hv = full && state.mapHover === p, tg = state.target === p;
+    const v = log.visited[p.id]; if ((opt.archive && !v) || opt.mark === p) continue;
+    const s = toS(p.pos), hv = full && state.mapHover === p, tg = !opt.archive && state.target === p; if (tg) continue;
     g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate);
-    const r = hv ? dotR + 3 : dotR;
-    g.beginPath(); g.arc(0, 0, r + 2, 0, 7); g.fillStyle = 'rgba(11,13,16,.85)'; g.fill(); // 사진 위에서도 보이게 어두운 테두리
-    g.beginPath(); g.arc(0, 0, r, 0, 7);
-    g.fillStyle = tg ? '#ff6a2b' : v ? '#f3f1ec' : 'rgba(11,13,16,.6)'; g.fill();
-    g.strokeStyle = tg || hv ? '#ff6a2b' : '#f3f1ec'; g.lineWidth = 2.2; g.stroke();
+    g.beginPath(); g.arc(0, 0, hv ? dotR + 2 * S : dotR, 0, 7); g.fillStyle = v ? INK : BG; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.4 * S; g.stroke();
+    if (opt.archive) { g.font = `500 ${11 * S}px "IBM Plex Mono", monospace`; g.fillStyle = INK; g.fillText(pad2(order.indexOf(p.id) + 1), dotR + 5 * S, 4 * S); }
     g.restore();
   }
-  if (state.target) { const s = toS(state.target.pos), k = full ? 1 : .75; g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate); g.scale(k, k); // 핀
-    g.fillStyle = '#ff6a2b'; g.strokeStyle = '#0b0d10'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -2); g.bezierCurveTo(-15, -20, -11, -36, 0, -36); g.bezierCurveTo(11, -36, 15, -20, 0, -2); g.closePath(); g.stroke(); g.fill();
-    g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(0, -24, 4.2, 0, 7); g.fill(); g.restore(); }
-  if (full && state.mapHover) { // 이름표(한국어 + 일본어)
-    const p = state.mapHover, s = toS(p.pos);
-    g.save(); g.translate(s.x, s.y); if (rotate) g.rotate(-rotate);
-    g.font = '700 15px Pretendard, sans-serif'; const w1 = g.measureText(p.ko).width; g.font = '500 12px "Hiragino Sans", "Noto Sans JP", sans-serif'; const w2 = g.measureText(p.ja).width;
-    const tw = Math.max(w1, w2) + 24, th = 50; let bx = -tw / 2, by = -dotR - 14 - th; if (s.y + by < -H / 2 + 8) by = dotR + 14; // 위쪽이 잘리면 아래로
-    bx = Math.max(-W / 2 + 8 - s.x, Math.min(W / 2 - 8 - s.x - tw, bx));
-    g.fillStyle = 'rgba(11,13,16,.94)'; g.strokeStyle = '#ff6a2b'; g.lineWidth = 1.5; g.beginPath(); g.roundRect ? g.roundRect(bx, by, tw, th, 8) : g.rect(bx, by, tw, th); g.fill(); g.stroke();
-    g.fillStyle = '#f3f1ec'; g.font = '700 15px Pretendard, sans-serif'; g.fillText(p.ko, bx + 12, by + 21);
-    g.fillStyle = 'rgba(243,241,236,.6)'; g.font = '500 12px "Hiragino Sans", "Noto Sans JP", sans-serif'; g.fillText(p.ja + (log.visited[p.id] ? '  ·  VISITED' : ''), bx + 12, by + 39);
+  const sq = (x, y, k, fill) => { g.fillStyle = fill; g.strokeStyle = INK; g.lineWidth = 1.6 * S; g.fillRect(x - k, y - k, k * 2, k * 2); g.strokeRect(x - k, y - k, k * 2, k * 2); };
+  if (state.target && !opt.archive && !opt.mark) { const s = toS(state.target.pos), k = (full ? 8 : 6) * S; sq(s.x, s.y, k, BLUE); g.fillStyle = '#F2F2EF'; g.fillRect(s.x - 1.5 * S, s.y - 1.5 * S, 3 * S, 3 * S); } // 핀
+  if (opt.mark) { const s = toS(opt.mark.pos); g.strokeStyle = FAINT; g.lineWidth = S; g.beginPath(); g.moveTo(-W, s.y); g.lineTo(W, s.y); g.moveTo(s.x, -H); g.lineTo(s.x, H); g.stroke(); sq(s.x, s.y, 7 * S, BLUE); }
+  if (full && state.mapHover) { // 이름표
+    const p = state.mapHover, s = toS(p.pos), f1 = `600 ${14 * S}px "Inter Tight", sans-serif`, f2 = `500 ${11.5 * S}px Pretendard, "Noto Sans JP", sans-serif`, t2 = p.ko + '   ' + p.ja + (log.visited[p.id] ? '   VISITED' : '');
+    g.font = f1; const w1 = g.measureText(p.en).width; g.font = f2; const w2 = g.measureText(t2).width;
+    const tw = Math.max(w1, w2) + 24 * S, th = 50 * S; let bx = s.x + 13 * S, by = s.y - th - 9 * S; if (by < -H / 2 + 8 * S) by = s.y + 13 * S; if (bx + tw > W / 2 - 8 * S) bx = s.x - tw - 13 * S;
+    g.fillStyle = '#111315'; g.fillRect(bx, by, tw, th); g.strokeStyle = '#F2F2EF'; g.lineWidth = S; g.strokeRect(bx + S / 2, by + S / 2, tw - S, th - S);
+    g.fillStyle = '#F2F2EF'; g.font = f1; g.fillText(p.en, bx + 12 * S, by + 21 * S); g.fillStyle = 'rgba(242,242,239,.66)'; g.font = f2; g.fillText(t2, bx + 12 * S, by + 39 * S);
+  }
+  let ang = 0;
+  if (opt.archive) { // 출발점(빈 사각형)과 마지막 위치(파란 사각형)
+    const f = log.path.find(s => s.length); if (f) sq(sx(f[0], f[1]), sy(f[0], f[1]), 5 * S, BG);
+    if (log.last) sq(sx(log.last[0], log.last[1]), sy(log.last[0], log.last[1]), 6 * S, BLUE);
+  } else if (!opt.noCar) { // 내 차
+    g.save(); g.translate(sx(state.x, state.z), sy(state.x, state.z)); if (rotate) g.rotate(-rotate);
+    const fwd = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading)); ang = Math.atan2(fwd.dot(E_DIR), fwd.dot(N_DIR));
+    g.rotate(ang); g.scale(S * (full ? 1 : .86), S * (full ? 1 : .86)); g.fillStyle = BLUE; g.strokeStyle = '#F2F2EF'; g.lineWidth = 2; g.lineJoin = 'miter';
+    g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4.5); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke();
     g.restore();
   }
-  // car
-  const cs = toS(new THREE.Vector3(state.x, 0, state.z));
-  g.save(); g.translate(cs.x, cs.y); if (rotate) g.rotate(-rotate);
-  const fwd = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
-  const ang = Math.atan2(fwd.dot(E_DIR), fwd.dot(N_DIR));
-  g.rotate(ang);
-  g.fillStyle = '#ff6a2b'; g.strokeStyle = '#0b0d10'; g.lineWidth = 2;
-  g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.stroke(); g.fill();
-  g.restore();
   g.restore();
   if (full) mapView.toScreen = p => { const s = toS(p); const k = cv.clientWidth / W; return { x: (s.x + W / 2) * k, y: (s.y + H / 2) * k }; };
   if (full) mapView.toWorld = (mx, my) => { const k = cv.clientWidth / W; const e = (mx / k - W / 2) * metersPerPx, n = -(my / k - H / 2) * metersPerPx; const c0 = new THREE.Vector3(cx, 0, cz); return c0.addScaledVector(E_DIR, e).addScaledVector(N_DIR, n); };
   return ang;
 }
 
-// ------------------------------------------------------------ menu
+// ------------------------------------------------------------ menu (SETTINGS)
 function toggleMenu(v) {
   state.menu = v ?? !state.menu;
   $('menu').classList.toggle('on', state.menu);
@@ -6587,15 +6778,16 @@ function toggleMenu(v) {
 }
 $('mResume').onclick = () => toggleMenu(false);
 $('mReset').onclick = () => { toggleMenu(false); if (state.driving) resetCar(); };
-document.querySelectorAll('#segTime button').forEach(b => b.onclick = () => { timeIdx = +b.dataset.v; applyEnv(); });
-document.querySelectorAll('#segWx button').forEach(b => b.onclick = () => { wxIdx = +b.dataset.v; applyEnv(); });
-document.querySelectorAll('#segSnd button').forEach(b => b.onclick = () => { soundOn = b.dataset.v === '1'; document.querySelectorAll('#segSnd button').forEach(x => x.classList.toggle('on', x === b)); });
+$('mArchive').onclick = () => { toggleMenu(false); openArchive(); };
+document.querySelectorAll('[data-time]').forEach(b => b.onclick = () => { timeIdx = +b.dataset.time; applyEnv(); });
+document.querySelectorAll('[data-wx]').forEach(b => b.onclick = () => { wxIdx = +b.dataset.wx; applyEnv(); });
+document.querySelectorAll('#segSnd button').forEach(b => b.onclick = () => { soundOn = b.dataset.v === '1'; document.querySelectorAll('#segSnd button').forEach(x => x.classList.toggle('on', x === b)); $('envSnd').textContent = soundOn ? 'SOUND ON' : 'SOUND OFF'; });
 document.querySelector('#segSnd button[data-v="1"]').classList.add('on');
 
 // ------------------------------------------------------------ driving update
 const MAX_F = 16.7, MAX_BOOST = 25, MAX_R = 6;
 function updateCar(dt) {
-  const frozen = state.panel || state.map || state.menu || state.fading;
+  const frozen = state.panel || state.map || state.menu || state.fading || state.archive || state.about;
   const up = !frozen && (keys['w'] || keys['arrowup']);
   const down = !frozen && (keys['s'] || keys['arrowdown']);
   const left = !frozen && (keys['a'] || keys['arrowleft']);
@@ -6651,7 +6843,7 @@ function updateCar(dt) {
     if (h) { state.x -= sd.x * (1.05 - h.distance); state.z -= sd.z * (1.05 - h.distance); }
   }
   state.speed = v;
-  log.dist += step;
+  log.dist += step; if (step > .001) logPoint(state.x, state.z);
   // bounds
   const inside = inBounds(state.x, state.z, 0);
   const nearWater = performance.now() - (state.waterT || 0) < 2200;
@@ -6678,14 +6870,16 @@ function updateCar(dt) {
   const ll = toLatLon(car.position);
   const area = AREAS.find(a => a.test(ll.lon));
   if ($('area').dataset.a !== area.en) { $('area').dataset.a = area.en; $('area').querySelector('.en').textContent = area.en; $('area').querySelector('.ja').textContent = area.ja; }
+  if (state.areaName !== area.en) { if (state.areaName) logEvent('area', area.en); state.areaName = area.en; if (!log.areas[area.en]) log.areas[area.en] = Date.now(); } // 지나간 구역 기록
+  if (frame % 10 === 0) $('hudGeo').textContent = fmtLL(ll.lat, ll.lon);
   // POI zones
   let zone = null;
   for (const p of POIS) { const d = Math.hypot(p.pos.x - state.x, p.pos.z - state.z); p.dist = d; if (d < p.r && (!zone || d < zone.dist)) zone = p; }
   if (zone !== state.insideZone) { if (state.insideZone) state.dismissed.delete(state.insideZone.id); state.insideZone = zone; state.stopT = 0; }
   if (zone && !state.panel) {
     $('prompt').classList.add('on');
-    $('promptTxt').textContent = state.dismissed.has(zone.id) ? `${zone.ko} · 다시 보려면 구역을 나갔다 오세요` : `${zone.ko} 방문 구역 · 차를 세우면 정보가 열립니다`;
-    if (Math.abs(v) < .4 && !state.dismissed.has(zone.id)) { state.stopT += dt; if (state.stopT > .7) openPanel(zone); } else state.stopT = 0;
+    { const t = state.dismissed.has(zone.id) ? `${zone.ko} — 다시 보려면 구역을 나갔다 오세요` : `${zone.ko} — 차를 세우면 장소가 열립니다`; if ($('promptTxt').textContent !== t) { $('promptTxt').textContent = t; $('prompt').firstElementChild.textContent = state.dismissed.has(zone.id) ? 'DISCOVERED' : 'PARK TO DISCOVER'; } }
+    if (Math.abs(v) < .4 && !state.dismissed.has(zone.id) && !frozen) { state.stopT += dt; if (state.stopT > .7) startArrive(zone); } else state.stopT = 0;
   } else $('prompt').classList.remove('on');
   // nav: 핀 방향은 화면 위 나침반으로(예전 화살표 표시 대체)
   $('navarrow').classList.remove('on'); updateCompass();
@@ -6693,32 +6887,61 @@ function updateCar(dt) {
 
 // ------------------------------------------------------------ 나침반(화면 위 가운데): 보는 방향 기준 동서남북 눈금 + 핀 방향·거리
 const compass = (() => { const cv = document.createElement('canvas'); cv.id = 'compass'; cv.width = 1120; cv.height = 132;
-  cv.style.cssText = 'position:absolute;left:50%;top:14px;transform:translateX(-50%);width:560px;max-width:70vw;height:auto;pointer-events:none;opacity:0;transition:opacity .3s';
-  $('hud').appendChild(cv); $('guide').style.top = '92px'; return { cv, g: cv.getContext('2d'), dir: new THREE.Vector3() }; })();
+  cv.style.cssText = 'position:absolute;left:50%;top:14px;transform:translateX(-50%);width:560px;max-width:44vw;height:auto;pointer-events:none;opacity:0;transition:opacity .3s';
+  $('hud').appendChild(cv); return { cv, g: cv.getContext('2d'), dir: new THREE.Vector3() }; })();
 function updateCompass() {
   const t = state.target, cv = compass.cv; cv.style.opacity = t && !state.map ? 1 : 0; if (!t || frame % 2) return;
   const g = compass.g, W = cv.width, H = cv.height, SPAN = 180, pxd = W / SPAN; // 화면 폭 = 180도
   camera.getWorldDirection(compass.dir); const hd = (Math.atan2(compass.dir.dot(E_DIR), compass.dir.dot(N_DIR)) * 180 / Math.PI + 360) % 360; // 보는 방향(북 0, 시계방향)
   const dx = t.pos.x - state.x, dz = t.pos.z - state.z, dv = compass.dir.set(dx, 0, dz), tb = (Math.atan2(dv.dot(E_DIR), dv.dot(N_DIR)) * 180 / Math.PI + 360) % 360, dist = Math.hypot(dx, dz);
   g.clearRect(0, 0, W, H);
-  const bg = g.createLinearGradient(0, 0, W, 0); bg.addColorStop(0, 'rgba(11,13,16,0)'); bg.addColorStop(.12, 'rgba(11,13,16,.62)'); bg.addColorStop(.88, 'rgba(11,13,16,.62)'); bg.addColorStop(1, 'rgba(11,13,16,0)');
-  g.fillStyle = bg; g.fillRect(0, 0, W, 64);
+  g.fillStyle = 'rgba(17,19,21,.62)'; g.fillRect(0, 0, W, 66); g.fillStyle = 'rgba(242,242,239,.6)'; g.fillRect(0, 64, W, 2);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
-  for (let a = Math.ceil((hd - SPAN / 2) / 5) * 5; a <= hd + SPAN / 2; a += 5) { const x = W / 2 + (a - hd) * pxd, m = ((a % 360) + 360) % 360, edge = Math.min(1, Math.min(x, W - x) / (W * .12));
-    g.globalAlpha = Math.max(0, edge);
-    if (NAMES[m]) { const main = m % 90 === 0; g.fillStyle = m === 0 ? '#ff6a2b' : '#f3f1ec'; g.font = main ? '800 30px Archivo, sans-serif' : '600 20px Archivo, sans-serif'; g.fillText(NAMES[m], x, 38); g.fillRect(x - 1.5, 46, 3, 14); }
-    else if (m % 15 === 0) { g.fillStyle = 'rgba(243,241,236,.75)'; g.font = '500 16px Archivo, sans-serif'; g.fillText(m, x, 36); g.fillRect(x - 1, 50, 2, 10); }
-    else { g.fillStyle = 'rgba(243,241,236,.45)'; g.fillRect(x - 1, 54, 2, 6); } }
-  g.globalAlpha = 1;
-  g.fillStyle = '#f3f1ec'; g.beginPath(); g.moveTo(W / 2, 62); g.lineTo(W / 2 - 9, 76); g.lineTo(W / 2 + 9, 76); g.closePath(); g.fill(); // 가운데 = 지금 보는 방향
-  // 핀: 눈금 위 해당 방위에(보이는 범위 밖이면 가장자리에 붙여 화살표로)
+  for (let a = Math.ceil((hd - SPAN / 2) / 5) * 5; a <= hd + SPAN / 2; a += 5) { const x = W / 2 + (a - hd) * pxd, m = ((a % 360) + 360) % 360; if (x < 22 || x > W - 22) continue;
+    if (NAMES[m]) { const main = m % 90 === 0; g.fillStyle = '#F2F2EF'; g.font = main ? '600 28px "Inter Tight", sans-serif' : '500 16px "IBM Plex Mono", monospace'; g.fillText(NAMES[m], x, 36); g.fillRect(x - 1, 47, 2, 17); }
+    else if (m % 15 === 0) { g.fillStyle = 'rgba(242,242,239,.72)'; g.font = '400 15px "IBM Plex Mono", monospace'; g.fillText(String(m).padStart(3, '0'), x, 35); g.fillRect(x - 1, 53, 2, 11); }
+    else { g.fillStyle = 'rgba(242,242,239,.45)'; g.fillRect(x - 1, 58, 2, 6); } }
+  g.fillStyle = '#F2F2EF'; g.fillRect(W / 2 - 1.5, 44, 3, 32); // 가운데 = 지금 보는 방향
+  // 핀: 눈금 위 해당 방위에 파란 사각형(보이는 범위 밖이면 가장자리에 붙여 화살표로)
   let rel = ((tb - hd + 540) % 360) - 180; const out = Math.abs(rel) > SPAN / 2 - 8, px = W / 2 + THREE.MathUtils.clamp(rel, -SPAN / 2 + 8, SPAN / 2 - 8) * pxd;
-  g.fillStyle = '#ff6a2b'; g.strokeStyle = '#0b0d10'; g.lineWidth = 3;
-  if (out) { const sgn = Math.sign(rel); g.beginPath(); g.moveTo(px + sgn * 14, 30); g.lineTo(px - sgn * 8, 14); g.lineTo(px - sgn * 8, 46); g.closePath(); g.stroke(); g.fill(); }
-  else { g.beginPath(); g.moveTo(px, 62); g.bezierCurveTo(px - 22, 36, px - 16, 8, px, 8); g.bezierCurveTo(px + 16, 8, px + 22, 36, px, 62); g.closePath(); g.stroke(); g.fill(); g.fillStyle = '#0b0d10'; g.beginPath(); g.arc(px, 27, 6.5, 0, 7); g.fill(); }
-  const label = t.ko + '  ·  ' + (dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : Math.round(dist / 5) * 5 + ' m'); g.font = '700 24px Pretendard, sans-serif'; const lw = g.measureText(label).width + 36, lx = THREE.MathUtils.clamp(px, lw / 2 + 4, W - lw / 2 - 4);
-  g.fillStyle = 'rgba(11,13,16,.82)'; g.beginPath(); g.roundRect ? g.roundRect(lx - lw / 2, 86, lw, 40, 20) : g.rect(lx - lw / 2, 86, lw, 40); g.fill(); g.fillStyle = '#ff6a2b'; g.fillText(label, lx, 115);
+  g.fillStyle = '#0068B2'; g.strokeStyle = '#F2F2EF'; g.lineWidth = 2.5; g.lineJoin = 'miter';
+  if (out) { const sgn = Math.sign(rel); g.beginPath(); g.moveTo(px + sgn * 16, 65); g.lineTo(px - sgn * 8, 49); g.lineTo(px - sgn * 8, 81); g.closePath(); g.fill(); g.stroke(); }
+  else { g.fillRect(px - 12, 53, 24, 24); g.strokeRect(px - 12, 53, 24, 24); }
+  const label = t.en.toUpperCase() + '  —  ' + fmtM(dist); g.font = '500 20px "IBM Plex Mono", monospace'; try { g.letterSpacing = '1.5px'; } catch (e) {} const lw = g.measureText(label).width + 36, lx = THREE.MathUtils.clamp(px, lw / 2 + 2, W - lw / 2 - 2);
+  g.fillStyle = '#111315'; g.fillRect(lx - lw / 2, 90, lw, 40); g.strokeStyle = 'rgba(242,242,239,.75)'; g.lineWidth = 1.5; g.strokeRect(lx - lw / 2 + .75, 90.75, lw - 1.5, 38.5); g.fillStyle = '#F2F2EF'; g.fillText(label, lx, 117); try { g.letterSpacing = '0px'; } catch (e) {}
+}
+// ------------------------------------------------------------ 공간 라벨: 장소의 3D 위치에 붙는 이름표. 거리 단계별로 정보량이 달라진다
+//  멀리 = 이름 + 점 / 중간 = 영문명·일본어명·분류·가는 지시선 / 가까이 = 방문 여부·주차 안내·거리
+const spatial = (() => { const root = $('spatial'); const items = POIS.map(p => { const el = document.createElement('div'); el.className = 'sl';
+    el.innerHTML = `<i class="ln"></i><i class="dot"></i><div class="tx"><div class="nm">${esc(p.en)}</div><div class="ja">${p.ja === p.en ? '' : esc(p.ja)}</div><div class="ct"></div><span class="ds"></span><span class="pk"></span></div>`;
+    root.appendChild(el); return { p, el, ct: el.querySelector('.ct'), ds: el.querySelector('.ds'), pk: el.querySelector('.pk'), tier: '', d: 0, txt: '' }; });
+  return { items, v: new THREE.Vector3(), on: [] }; })();
+function updateSpatial() {
+  const W = innerWidth, H = innerHeight, air = fly.on, v = spatial.v;
+  const anchor = d => air ? 34 : THREE.MathUtils.clamp(12 + d * .065, 14, 80);
+  const proj = it => { v.set(it.p.pos.x, groundY + anchor(it.d), it.p.pos.z).project(camera); if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.02 || Math.abs(v.y) > 1.02) return false; it.sx = (v.x * .5 + .5) * W; it.sy = (-v.y * .5 + .5) * H; return true; };
+  if (frame % 6 === 0) { // 어떤 라벨을 어떤 단계로 보일지: 가까운 것부터, 서로 겹치지 않게, 너무 많지 않게
+    const cx = air ? fly.tx : state.x, cz = air ? fly.tz : state.z; let nMid = 0, nFar = 0;
+    const placed = [[0, 0, 380, 112], [W - 270, 0, W, 104], [0, H - 250, 260, H], air ? [W / 2 - 330, H - 80, W / 2 + 330, H] : [W - 280, H - 210, W, H], [W / 2 - 300, 0, W / 2 + 300, state.target ? 84 : 0]]; // 화면 정보(구역 이름·시간·미니맵·속도·나침반) 자리는 비워 둠
+    const list = spatial.items; for (const it of list) it.d = Math.hypot(it.p.pos.x - cx, it.p.pos.z - cz);
+    for (const it of [...list].sort((a, b) => a.d - b.d)) { const p = it.p, pin = state.target === p;
+      let tier = air ? (it.d < Math.max(140, fly.dist * .4) ? 'mid' : 'far') : it.d < p.r + 70 ? 'near' : it.d < 340 ? 'mid' : it.d < 950 || pin ? 'far' : '';
+      if (tier === 'mid' && ++nMid > (air ? 4 : 3)) tier = 'far';
+      if (tier === 'far' && !pin && ++nFar > (air ? 28 : 6)) tier = '';
+      if (tier && !proj(it)) tier = '';
+      if (tier) { const n = p.en.length, w = tier === 'far' ? 8.4 * n + 22 : tier === 'mid' ? Math.max(10 * n, 150) + 16 : Math.max(12.5 * n, 230) + 16, h = tier === 'far' ? 40 : tier === 'mid' ? 108 : 166;
+        const r = [it.sx - 8, it.sy - h, it.sx + w, it.sy + 8];
+        if (!pin && tier !== 'near' && placed.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) tier = ''; else placed.push(r); }
+      if (tier !== it.tier) { it.tier = tier; it.el.className = 'sl' + (tier ? ' v ' + tier : '') + (pin ? ' pin' : ''); }
+      else if (tier) it.el.classList.toggle('pin', pin);
+      if (tier === 'mid' || tier === 'near') { const vis = log.visited[p.id], inside = state.insideZone === p;
+        const t = `${p.cat}${vis ? ' — VISITED' : ''}|${fmtM(it.d)}|${inside ? (state.dismissed.has(p.id) ? 'LEAVE THE ZONE TO REOPEN' : 'STOP TO OPEN') : vis ? 'PARK TO REOPEN' : 'PARK TO DISCOVER'}`;
+        if (t !== it.txt) { it.txt = t; const [a, b, c] = t.split('|'); it.ct.textContent = a; it.ds.textContent = b; it.pk.textContent = c; } }
+    }
+    spatial.on = list.filter(it => it.tier);
+  }
+  for (const it of spatial.on) { if (proj(it)) it.el.style.transform = `translate3d(${it.sx.toFixed(1)}px,${it.sy.toFixed(1)}px,0)`; else if (it.tier) { it.tier = ''; it.el.className = 'sl'; } }
 }
 // ------------------------------------------------------------ camera
 let shake = 0;
@@ -6765,8 +6988,10 @@ function loop() {
   const dt = Math.min(clock.getDelta(), .05);
   frame++;
   if (fly.on) { updateFly(dt); }
+  else if (state.entering) { updateEntry(dt); }
   else if (!state.driving) { titleCamera(dt); checkReady(); calibrateGround(); }
-  else { updateCar(dt); updateCamera(dt); if (!state.menu) log.time += dt; if (frame % 120 === 0) saveLog(); }
+  else if (state.arriving) { updateArrive(dt); }
+  else { updateCar(dt); updateCamera(dt); if (!state.menu && !state.archive) log.time += dt; if (frame % 120 === 0) { log.last = [Math.round(state.x), Math.round(state.z)]; saveLog(); } }
   // sun follows
   const focus = state.driving ? car.position : camera.position;
   const sd = sun.userData.dir || new THREE.Vector3(0, 1, 0);
@@ -6777,14 +7002,8 @@ function loop() {
     _shF.copy(_shX).multiplyScalar(fx).addScaledVector(_shY, fy).addScaledVector(_shZ, fz); }
   sun.position.copy(_shF).addScaledVector(sd, 400); sun.target.position.copy(_shF); sun.target.updateMatrixWorld();
   sky.position.copy(camera.position);
+  { const fh = Math.max(0, camera.position.y - groundY - 12); scene.fog.near = cur.fogN + fh * 1.8; scene.fog.far = cur.fogF + fh * 3.2; } // 주행 높이에서는 그대로, 높이 올라갈수록 멀리까지
   if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 20, camera.position.z); rain.material.opacity = .25 + Math.random() * .1; rain.position.y -= (performance.now() / 20) % 1.1; }
-  // label scaling & visibility
-  for (const p of POIS) {
-    const d = camera.position.distanceTo(p.pos);
-    p.label.visible = d < 700; p.label.position.y = state.driving ? Math.min(128, 22 + d * .09) : 128;
-    const s = THREE.MathUtils.clamp(d * .022, 5, 30); p.label.scale.set(s * 4, s, 1);
-    p.marker.children[1].scale.setScalar(p.r / 6.4);
-  }
   { // 높이 올라간 시점(항공뷰·지도 이동)일수록 near를 키워 깊이 정밀도 확보 → 먼 거리 겹친 면의 깜빡임(z-fighting) 감소
     const nr = THREE.MathUtils.clamp((camera.position.y - groundY) * .04, .8, 25);
     if (Math.abs(nr - camera.near) > camera.near * .08) { camera.near = nr; camera.updateProjectionMatrix(); } }
@@ -6800,13 +7019,15 @@ function loop() {
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
   // 그림자 갱신: 그림자 영역이 옮겨간 프레임엔 즉시(옛 영역 그림자가 한두 프레임 남아 깜빡이던 문제), 그 외엔 움직이는 차·교통 반영용으로 3프레임마다
   if (_shPrev.distanceToSquared(_shF) > 1e-6 || frame % 3 === 0) { renderer.shadowMap.needsUpdate = true; _shPrev.copy(_shF); }
-  renderer.render(scene, camera);
-  if (state.driving && frame % 3 === 0) {
+  if (!state.cover) renderer.render(scene, camera); // 장소 페이지·아카이브가 화면을 다 덮고 있을 때는 3D를 그리지 않음
+  if (state.wantShot) { state.wantShot = false; finishArrive(); }
+  if ((state.driving || fly.on) && !state.cover && !state.arriving) updateSpatial();
+  if (state.driving && frame % 3 === 0 && !state.cover) {
     const a = drawMap($('miniC'), state.x, state.z, 1.6, 0, false);
   }
   if (state.map && frame % 3 === 0) {
-    const cv = $('mapC'); const r = cv.getBoundingClientRect();
-    if (cv.width !== Math.round(r.width)) { cv.width = Math.round(r.width); cv.height = Math.round(r.height); }
+    const cv = $('mapC'); const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
     const c = geo((BOUNDS.n + BOUNDS.s) / 2, (BOUNDS.e + BOUNDS.w) / 2);
     const mpp = 3400 / cv.width * 1.05;
     drawMap(cv, c.x, c.z, Math.max(mpp, 2000 / cv.height), 0, true);
@@ -6818,4 +7039,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
-window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle, CUT, mergeHeroGroups, cwD, cwClear };
+window.__cc = { state, tilesets, colliders, geo, get groundY() { return groundY; }, camera, isWater, WM, toLatLon, world, scene, renderer, propHit, lmAt, settleTiles, peds, traffic, car, signRecs, google, googleCut, facadeUniforms, setGoogle, CUT, mergeHeroGroups, cwD, cwClear, ui: { POIS, log, fly, spatial, openPanel, closePanel, openArchive, closeArchive, startArrive, entryCurve, entryBlocked, drawPoster, titleLook, castHit, startFly, flyToDrive } };
