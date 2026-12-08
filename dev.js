@@ -1581,7 +1581,6 @@ function initTraffic() {
     const lane = two ? Math.max(1.5, (r.hw - .4) / Math.max(1, Math.floor(L / 2)) * .5) : 0;
     return { r, p, v, total: v[v.length - 1], lane };
   });
-  if (CC_LITE) return; // 깨끗한 맵: 차도 정보(출발 위치 맞춤용)만 만들고 차는 두지 않음
   const TYPES = ['taxi', 'crown', 'kei', 'prius', 'van', 'bus'], WEIGHT = [.15, .1, .27, .3, .11, .07];
   const PROC = { taxi: 'taxi', crown: 'taxi', kei: 'kei', prius: 'hatch', van: 'van', bus: 'bus' };
   const R = rng(4242); const C = new THREE.Color();
@@ -1719,6 +1718,7 @@ function wayPos(W, s, dir) {
   return [a[0] + (b[0] - a[0]) * t + lx * off, a[1] + (b[1] - a[1]) * t + lz * off, Math.atan2(fx, fz)];
 }
 function spawnCar(car, cx, cz, near) {
+  if (CC_LITE) return false; // 깨끗한 맵: 다른 차를 길에 내보내지 않음(내 차 모델·차도 정보는 그대로 불러옴)
   const ways = traffic.ways; const R = Math.random;
   for (let tries = 0; tries < 40; tries++) {
     const wi = (R() * ways.length) | 0; const W = ways[wi]; if (!W || W.total < 30) continue;
@@ -7276,7 +7276,7 @@ function loop() {
   if (frame % 2 === 0) settleTiles(10);
   if (frame % 15 === 0) adjustSigns(camera.position.x, camera.position.z);
   signGroup.position.y = 0;
-  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.canalFx) world.canalFx(timeU.value); if (world.ready && !CC_LITE) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
+  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.canalFx) world.canalFx(timeU.value); if (world.ready) { updateTraffic(dt); if (!CC_LITE) updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; const d = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z); im.visible = !im.userData.hide && d - bs.radius < im.userData.cull && (!im.userData.cullMin || d - bs.radius >= im.userData.cullMin); } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
