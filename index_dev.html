@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border
 #title,#hud,#arrive,.overlay,#flybar{user-select:none;-webkit-user-select:none}
 button:focus-visible,a:focus-visible{outline:1px solid var(--white);outline-offset:3px}
 .hidden{display:none!important}
+.nb{white-space:nowrap}
 .g12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g)}
 .mask{display:block;overflow:hidden}
 .mask>span{display:block}
@@ -78,10 +79,10 @@ background:linear-gradient(180deg,rgba(17,19,21,.68) 0,rgba(17,19,21,.14) 22%,rg
 #loadbar i{position:absolute;left:0;top:-1px;height:3px;background:var(--blue);width:0;transition:width .4s linear,opacity .6s .5s}
 body.ready #loadbar i{opacity:0}
 #title .foot{padding:clamp(14px,2vh,24px) 0 clamp(14px,2vh,22px);align-items:start}
-#title .say{grid-column:1/5}
-#title .say em{display:block;font:500 clamp(17px,1.5vw,25px)/1.16 var(--ft);font-style:normal;letter-spacing:-.015em;max-width:15em}
+#title .say{grid-column:1/4}
+#title .say em{display:block;font:500 clamp(17px,1.5vw,25px)/1.16 var(--ft);font-style:normal;letter-spacing:-.015em;white-space:nowrap}
 #title .say p{margin-top:10px;font:400 12.5px/1.65 var(--fk);color:var(--dim);max-width:34em;word-break:keep-all}
-#optTime{grid-column:5/7}#optWx{grid-column:7/8}
+#optTime{grid-column:4/6}#optWx{grid-column:6/8}
 #optCar{grid-column:8/10;position:relative}
 #carpick .cc{display:flex;align-items:center;gap:9px;font:500 11px var(--fm);letter-spacing:.09em;color:var(--dim);padding:3.5px 0;cursor:pointer;transition:color .18s}
 #carpick .cc::before{content:"";width:7px;height:7px;border:1px solid rgba(242,242,239,.45);flex:none}
@@ -450,8 +451,8 @@ body.arriving #hud{opacity:0}
   <div id="loadbar"><i></i></div>
   <div class="foot g12">
     <div class="say">
-      <em>Don't just explore the map. Drive the city.</em>
-      <p>실제 후쿠오카의 3D 도시 데이터 위를 직접 운전해 텐진·나카스·하카타를 지납니다. 가고 싶은 건물 앞까지 달려가 차를 세우면, 그 장소의 이야기가 열립니다.</p>
+      <em>Don't just explore the map.<br>Drive the city.</em>
+      <p>실제 후쿠오카의 3D 도시 데이터 위를 직접 운전해 <span class="nb">텐진·나카스·하카타를</span> 지납니다. 가고 싶은 건물 앞까지 달려가 차를 세우면, 그 장소의 이야기가 열립니다.</p>
     </div>
     <div class="opt" id="optTime"><h6>Time</h6>
       <button data-time="0">Morning</button><button data-time="1">Daylight</button><button data-time="2">Golden Hour</button><button data-time="3">After Dark</button>
@@ -548,7 +549,7 @@ body.arriving #hud{opacity:0}
   <button class="tlink ov-x" data-close="about">Close</button>
   <div class="hd"><h4>About</h4><p>CITY CRUISE — FUKUOKA<br>UX Media Studio, 2026</p></div>
   <div class="txt">
-    <p>지도를 보는 대신, 도시를 달립니다. CITY CRUISE는 국토교통성 PLATEAU의 후쿠오카 3D 도시 모델과 OpenStreetMap 도로망 위에서 텐진·나카스·하카타를 직접 운전해 둘러보는 인터랙티브 도시 경험입니다.</p>
+    <p>지도를 보는 대신, 도시를 달립니다. CITY CRUISE는 국토교통성 PLATEAU의 후쿠오카 3D 도시 모델과 OpenStreetMap 도로망 위에서 <span class="nb">텐진·나카스·하카타를</span> 직접 운전해 둘러보는 인터랙티브 도시 경험입니다.</p>
     <p>주요 건축물 스물여덟 곳은 현지 사진과 실측 외곽선을 바탕으로 다시 모델링했습니다. 건물 앞 파란 구역에 차를 세우면 그 장소의 기록이 열리고, 달린 길은 개인 아카이브에 남습니다.</p>
     <p class="s">3D 도시 모델: 国土交通省 Project PLATEAU 福岡市 2024 (CC BY 4.0) — 도로·수면: OpenStreetMap contributors — 항공사진: 国土地理院 — 장소 사진: Wikimedia Commons 각 저작자.</p>
   </div>
