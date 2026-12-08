@@ -6,6 +6,7 @@ import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometr
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 
+const CC_LITE = !!window.CC_LITE; // 깨끗한 맵
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -723,8 +724,12 @@ float fGlass = 0.0, fSign = 0.0, fWall = 0.0, fLit = 0.0, fShop = 0.0; vec3 fNrm
   totalEmissiveRadiance += uNight * glow + (1.0 - uNight) * fGlass * fShop * vec3(.05, .05, .045);
   totalEmissiveRadiance += fIntC * mix(.85, 1.25, uNight);
   }`);
+    if (CC_LITE) { // 외벽 그림(창문·가게·랜드마크 색) 대신 민무늬 덩어리 색만. 도로 통과 구멍(discard)은 그대로 둠
+      const f = sh.fragmentShader, a = f.indexOf('  {\n  float wall = 1.0 - smoothstep(.45,.7,abs(vWNrm.y)); fWall = wall;'), END = '  diffuseColor.rgb = alb;\n  }', b = f.indexOf(END, a);
+      if (a > 0 && b > a) sh.fragmentShader = f.slice(0, a) + '  {\n  float wall = 1.0 - smoothstep(.45,.7,abs(vWNrm.y));\n  vec3 alb = mix(vec3(.60,.61,.62), vec3(.74,.74,.73), wall) * (0.95 + 0.08 * h11(vBid + 1.0));\n  alb *= mix(.7, 1.0, smoothstep(0.0, 1.6, vWPos.y));\n  diffuseColor.rgb = alb;\n  }' + f.slice(b + END.length);
+      else console.warn('CC_LITE: facade block not found'); }
   };
-  m.customProgramCacheKey = () => 'facade6';
+  m.customProgramCacheKey = () => CC_LITE ? 'facade6lite' : 'facade6';
   return m;
 }
 
@@ -1440,7 +1445,7 @@ async function buildWorld(waterRings) {
   try { buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone); } catch (e) { console.warn('signs', e); }
   world.props = { lampItems, treeItems, poleItems };
   world.roads = roads; world.arms = arms; world.jR = jR; world.X = X; world.Z = Z;
-  initTraffic(); initPeds();
+  initTraffic(); if (!CC_LITE) initPeds();
   world.ready = true;
   console.log('world', { roads: roads.length, lamps: lampItems.length, trees: treeItems.length, poles: poleItems.length, signals: sigItems.length, cross: crossDone.length });
 }
@@ -1576,6 +1581,7 @@ function initTraffic() {
     const lane = two ? Math.max(1.5, (r.hw - .4) / Math.max(1, Math.floor(L / 2)) * .5) : 0;
     return { r, p, v, total: v[v.length - 1], lane };
   });
+  if (CC_LITE) return; // 깨끗한 맵: 차도 정보(출발 위치 맞춤용)만 만들고 차는 두지 않음
   const TYPES = ['taxi', 'crown', 'kei', 'prius', 'van', 'bus'], WEIGHT = [.15, .1, .27, .3, .11, .07];
   const PROC = { taxi: 'taxi', crown: 'taxi', kei: 'kei', prius: 'hatch', van: 'van', bus: 'bus' };
   const R = rng(4242); const C = new THREE.Color();
@@ -7270,7 +7276,7 @@ function loop() {
   if (frame % 2 === 0) settleTiles(10);
   if (frame % 15 === 0) adjustSigns(camera.position.x, camera.position.z);
   signGroup.position.y = 0;
-  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.canalFx) world.canalFx(timeU.value); if (world.ready) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
+  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.canalFx) world.canalFx(timeU.value); if (world.ready && !CC_LITE) { updateTraffic(dt); updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; const d = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z); im.visible = !im.userData.hide && d - bs.radius < im.userData.cull && (!im.userData.cullMin || d - bs.radius >= im.userData.cullMin); } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
