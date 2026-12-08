@@ -2844,6 +2844,74 @@ function buildTenjinTaiju() {
   for (let u = 32; u < 48; u += 2.2) { const p = W(u, 48.6); shr.push([p[0], G + YR + .7, p[1], .7, .9]); }
   plant.mesh(new THREE.MeshStandardMaterial({ color: 0x4a6f37, roughness: 1 })); tbShrubs(shr, leaf);
 }
+// ------------------------------------------------------------ 岩田屋 新館 — 사진 기준으로 다시 만듦
+//  동쪽 끝(탑·흰 벽·물결 모서리)의 평면과 높이: PLATEAU LOD2 bldg_b7db7a16 지붕 꼭짓점 실측값
+//   · 탑 42.7m: (u -0.9~5, v 4.2~13.6) / 물결 지붕 36.2m, 외곽 (3.1,21)→(9.3,25.6)→(11.4,28.7)→(14.3,30.4)→(17.6,30.7): 볼록-오목-볼록 한 번 굽는 S자 / 본체 지붕 37m
+//  본체 외곽과 남쪽 면 위치: OSM '岩田屋新館' (본관과 잇는 다리가 이 선에 닿아 있어 그대로 둠 — PLATEAU보다 1.2~1.5m 남쪽)
+//  사진: 사용자 제공 스트리트뷰(동쪽 교차로에서) + Commons 'Iwataya - Tenjin Head Store'(2007-10-24) · 'Iwataya Main Building and Kirameki-dori Central Crossroads'(2015-06-04)
+//   · 물결 모서리: 유리 띠 12줄(맨 아래 짧은 불투명 띠 + 10줄 + 맨 위 안으로 물러난 짧은 띠), 띠 사이는 얇은 어두운 회색 턱, 불투명 띠와 투명 띠가 번갈아, 유리 뒤 흰 기둥 세로줄, 위로 더 내민 물결 지붕판
+//   · 그 북쪽: 2층 높이 위에 뜬 흰 판벽(위쪽 파란 IWATAYA) → 더 북쪽에 길 쪽으로 튀어나온 유리 탑(꼭대기 파란 네모판 2개)
+//   · 남쪽 면(본관과 마주 보는 길): 세로 골 패널 벽, 그 위 두 층은 물러난 유리 + 흰 가는 기둥 + 얇은 처마
+//  물결 아래 띠 높이(9.6m)와 흰 벽 꼭대기(39.8m)는 사진 비율로 잡은 값. 북·서쪽 면은 이웃 건물에 가려 사진이 없어 민벽.
+function tj3IwatayaAnnex(grp) {
+  const G = groundY, O = [787.6, -204.3], A = [.959, -.283], B = [-.283, -.959]; // u = 서쪽(북면을 따라), v = 남쪽
+  const L = (u, v) => [O[0] + A[0] * u + B[0] * v, O[1] + A[1] * u + B[1] * v], P3 = (u, v, y) => { const p = L(u, v); return [p[0], G + y, p[1]]; }, poly = a => a.map(p => L(p[0], p[1]));
+  const YP = 9.6, YR = 35.6 /* 물결 지붕판 밑(윗면 36.2) */, YB = 36.8 /* 본체 지붕 */, YS = 25.9 /* 남면 패널 벽 꼭대기 */, YW = 39.8, YT = 42.7;
+  const cream = 0xdbdad3, white = 0xecebe6;
+  const MB = [[90.7, 2.1], [59.2, 2.1], [59.1, 0], [2, 0], [2, 13.8], [4, 13.8], [4, 19.5], [7, 19.5], [16.5, 27.5], [27, 27.5], [27, 31.9], [63.5, 31.3], [67.6, 31.2], [77.1, 30.9], [77.2, 28.5], [92.2, 28.1]];
+  const MU = [[90.7, 2.1], [59.2, 2.1], [59.1, 0], [2, 0], [2, 13.8], [4, 13.8], [4, 19.5], [7, 19.5], [16.5, 27.5], [27, 27.5], [27, 29.4], [77.1, 28.4], [92.2, 28.1]];
+  const TW = [[-.9, 4.2], [5, 4.2], [5, 13.6], [-.9, 13.6]];
+  const solid = (h, n = 1) => Array.from({ length: n }, () => ({ h: h / n, kind: 'solid' }));
+  buildFacadeBldg({ name: 'IwatayaAnnex', vols: [
+    { poly: poly(MB), y0: 0, y1: YS, parapet: 0, floors: solid(YS), skin: { glass: 0x333333, wall: cream, mull: cream }, seed: 201 },
+    { poly: poly(MU), y0: YS, y1: YB, parapet: .5, blank: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12], floors: [{ h: (YB - YS) / 2 }, { h: (YB - YS) / 2 }], skin: { glass: 0x7f9a9c, wall: cream, mull: 0xe9ebe8, spand: .7, pitch: 1.75, mullW: .08, mullD: .06, recess: .1, lit: .5 }, seed: 202 },
+    // 유리 탑(길 쪽으로 3m쯤 튀어나옴)
+    { poly: poly(TW), y0: 0, y1: YT - 3.1, parapet: 0, floors: Array.from({ length: 13 }, () => ({ h: (YT - 3.1) / 13 })), skin: { glass: 0x7fa0aa, wall: 0xdfe3e2, mull: 0x98a3a6, spand: .2, pitch: 3.1, mullW: .1, mullD: .06, recess: .08, lit: .5 }, seed: 203 },
+    { poly: poly(TW), y0: YT - 3.1, y1: YT, parapet: 0, floors: solid(3.1), skin: { glass: 0x333333, wall: 0xe6eaea, mull: 0xe6eaea }, seed: 204 } ] });
+  const add = (g, mat) => { const m = g.mesh(mat); if (m) grp.add(m); return m; }, std = (c, r = .7, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...o });
+  const decal = (c, r, o = {}) => std(c, r, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, ...o });
+  const night = m => { (world.heroNight = world.heroNight || []).push(m); return m; };
+  // ── 물결 모서리: 지붕판 외곽선(PLATEAU 꼭짓점을 지나는 매끈한 선) 하나를 모든 층이 공유. 유리는 외곽선에서 1.3m 안쪽.
+  //    흰 벽 남쪽 끝 뒤에서 시작 → 동쪽 면의 볼록 → 오목 → 남동 모서리의 볼록 → 남쪽 면 패널 벽의 꺾인 자리(u=27)에서 끝.
+  const ctrl = [[3.3, 19.9], [3.0, 21.4], [3.4, 23.6], [5.3, 25.4], [8.1, 25.4], [9.9, 26.0], [10.9, 27.7], [11.3, 29.9], [12.7, 31.7], [14.9, 32.7], [17.8, 33.2], [21.5, 33.3], [24.5, 33.0], [27, 32.6]];
+  const curve = new THREE.CatmullRomCurve3(ctrl.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'), N = 72, sp = curve.getSpacedPoints(N);
+  const cen = [45, 16], W = [];
+  for (let i = 0; i <= N; i++) { const a = sp[Math.max(0, i - 1)], b = sp[Math.min(N, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z); let n = [(b.z - a.z) / l, -(b.x - a.x) / l]; if ((sp[i].x - cen[0]) * n[0] + (sp[i].z - cen[1]) * n[1] < 0) n = [-n[0], -n[1]]; W.push({ u: sp[i].x, v: sp[i].z, n }); }
+  const at = (i, off, y) => P3(W[i].u + W[i].n[0] * (off - 1.3), W[i].v + W[i].n[1] * (off - 1.3), y); // off = 유리면 기준 바깥쪽 거리
+  const NBAND = 12, PB = (YR - .05 - YP) / 11.45, yb = [YP]; for (let k = 1; k < NBAND; k++) yb.push(YP + .75 * PB + (k - 1) * PB); yb.push(YR - .05);
+  const gF = tbGeo(), gC = tbGeo(), led = tbGeo(), slab = tbGeo(), strip = tbGeo(), LT = .13, IN = -6.2;
+  const stripAt = [.19, .34, .5].map(f => Math.round(f * N));
+  for (let k = 0; k < NBAND; k++) { const y0 = yb[k] + (k ? LT : 0), y1 = yb[k + 1] - (k < NBAND - 1 ? LT : 0), rec = k === NBAND - 1 ? -1.3 : 0, g = k % 2 ? gC : gF; // 맨 위 띠는 안으로 물러남
+    for (let i = 0; i < N; i++) g.quad(at(i, rec, y0), at(i + 1, rec, y0), at(i + 1, rec, y1), at(i, rec, y1));
+    if (k < 9) for (const i0 of stripAt) for (let i = i0; i < i0 + 2; i++) strip.quad(at(i, .07, y0), at(i + 1, .07, y0), at(i + 1, .07, y1), at(i, .07, y1));
+    if (k) for (let i = 0; i < N; i++) { const ya = yb[k] - LT, yc = yb[k] + LT; led.quad(at(i, .34, ya), at(i + 1, .34, ya), at(i + 1, .34, yc), at(i, .34, yc)); led.quad(at(i, .34, yc), at(i + 1, .34, yc), at(i + 1, -1.7, yc), at(i, -1.7, yc)); led.quad(at(i, .34, ya), at(i + 1, .34, ya), at(i + 1, -1.7, ya), at(i, -1.7, ya)); } }
+  // 물결 지붕판(유리보다 1.5m 더 내밈) + 맨 아래 테두리와 입구 천장
+  for (let i = 0; i < N; i++) { for (const y of [YR - .05, YR + .6]) slab.quad(at(i, 1.5, y), at(i + 1, 1.5, y), at(i + 1, IN, y), at(i, IN, y)); slab.quad(at(i, 1.5, YR - .05), at(i + 1, 1.5, YR - .05), at(i + 1, 1.5, YR + .6), at(i, 1.5, YR + .6));
+    slab.quad(at(i, .34, YP - .25), at(i + 1, .34, YP - .25), at(i + 1, IN, YP - .25), at(i, IN, YP - .25)); led.quad(at(i, .34, YP - .25), at(i + 1, .34, YP - .25), at(i + 1, .34, YP), at(i, .34, YP)); }
+  add(gF, night(std(0xaebbb2, .4, { metalness: .15, emissive: 0xa3957e, emissiveIntensity: 0 }))); add(gC, night(std(0x8a9d9c, .12, { metalness: .45, emissive: 0xffe2b8, emissiveIntensity: 0 })));
+  add(led, std(0x8b918c, .6)); add(slab, std(0xc9cbc5, .6)); add(strip, decal(0xe4e7e3, .55));
+  // 입구: 굵은 둥근 기둥 + 안쪽 유리(본체 벽 앞)와 2층 바닥 띠
+  const colM = std(0xd6d6d0, .6); for (const f of [.3, .56, .8]) { const i = Math.round(f * N), p = L(W[i].u - W[i].n[0] * 2.6, W[i].v - W[i].n[1] * 2.6); const c = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, YP - .25, 16), colM); c.position.set(p[0], G + (YP - .25) / 2, p[1]); c.castShadow = true; grp.add(c); addCollider(p[0], p[1], .65); }
+  const sh = tbGeo(), fl = tbGeo(), shm = night(decal(0x3a474b, .2, { metalness: .3, emissive: 0xffe2b8, emissiveIntensity: 0 }));
+  const edge = (p, q, o, y0, y1, g, out) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], rf = out || [m[0] - cen[0], m[1] - cen[1]], s = rf[0] * n[0] + rf[1] * n[1] < 0 ? -1 : 1; g.quad(P3(p[0] + n[0] * s * o, p[1] + n[1] * s * o, y0), P3(q[0] + n[0] * s * o, q[1] + n[1] * s * o, y0), P3(q[0] + n[0] * s * o, q[1] + n[1] * s * o, y1), P3(p[0] + n[0] * s * o, p[1] + n[1] * s * o, y1)); return [n[0] * s, n[1] * s]; };
+  for (const [p, q, out] of [[[4, 14.2], [4, 19.2]], [[4.3, 19.5], [6.8, 19.5], [0, 1]], [[7.3, 19.75], [16.2, 27.25]], [[16.8, 27.5], [26.6, 27.5], [0, 1]]]) { edge(p, q, .1, .4, YP - .6, sh, out); edge(p, q, .18, 4.6, 5.3, fl, out); }
+  add(sh, shm); add(fl, decal(0xd4d6d1, .6));
+  // ── 흰 판벽(2층 높이 위에 떠 있고 아래는 네모 기둥 2개) — 물결과 탑 사이, 동쪽을 봄
+  const wl = tbGeo(); { const c = L(3.55, 17.3); wl.box(c[0], c[1], G + YP - .33, G + YW, B, 4, .95); for (const v of [14.4, 20.6]) { const p = L(3.5, v); wl.box(p[0], p[1], G, G + YP - .25, B, .45, .45); addCollider(p[0], p[1], .6); } }
+  add(wl, std(white, .6));
+  // ── 남쪽 면: 세로 골 패널(1.75m 간격) + 7m마다 굵은 기둥과 그 위 흰 가는 기둥, 패널 벽 머리띠, 물러난 유리층 위 지붕 처마
+  const rib = tbGeo(), mast = tbGeo(), S0 = [27, 31.9], S1 = [77.1, 30.9], SL = Math.hypot(S1[0] - S0[0], S1[1] - S0[1]), st = [(S1[0] - S0[0]) / SL, (S1[1] - S0[1]) / SL], sn = [-st[1], st[0]], wt = [A[0] * st[0] + B[0] * st[1], A[1] * st[0] + B[1] * st[1]]; // sn = 남쪽(바깥)
+  const sp2 = (d, o) => L(S0[0] + st[0] * d + sn[0] * o, S0[1] + st[1] * d + sn[1] * o);
+  for (let d = .9; d < SL; d += 1.75) { const p = sp2(d, .2); rib.box(p[0], p[1], G + 1, G + YS, wt, .11, .2); }
+  for (let d = .5; d < SL + .1; d += (SL - 1) / 7) { const p = sp2(d, .3), q = sp2(d, .25); rib.box(p[0], p[1], G, G + YS, wt, .42, .3); mast.box(q[0], q[1], G + YS, G + YB, wt, .16, .16); }
+  { const c = sp2(SL / 2, .25); rib.box(c[0], c[1], G + YS - .5, G + YS + .12, wt, SL / 2 + .2, .5); const e = sp2(SL / 2, -.6); mast.box(e[0], e[1], G + YB - .05, G + YB + .45, wt, SL / 2 + .6, 2.6); }
+  // 물결 끝과 물러난 유리층 사이를 막는 벽(u=27)
+  rib.quad(P3(27, 29.4, YS), P3(27, 32, YS), P3(27, 32, YB), P3(27, 29.4, YB));
+  add(rib, std(0xe0dfd9, .75)); add(mast, std(white, .5));
+  // 탑 꼭대기 파란 네모판(동·남면), 흰 벽 위 IWATAYA 글자(공식 로고 이미지)
+  const bl = tbGeo(); edge([-.9, 6.3], [-.9, 8.6], .06, YT - 2.75, YT - .45, bl); edge([-.5, 13.6], [1.8, 13.6], .06, YT - 2.75, YT - .45, bl, [0, 1]); add(bl, decal(0x1f4fa8, .5));
+  { const nn = [-A[0], -A[1]], c = L(2.6, 17.3); const t = () => { const Lg = world.logoImgs && world.logoImgs.deptImg && world.logoImgs.deptImg.iwataya; if (!Lg) return setTimeout(t, 800); const m = logo3D(Lg, { h: 1.7, dayEI: .25 }); if (m) { const w = m.userData.w || 6; m.scale.setScalar(5.6 / w); mountLogo(m, c[0] + nn[0] * .12, G + YW - 2.0, c[1] + nn[1] * .12, nn[0], nn[1]); } }; t(); }
+}
 function buildTBC2() {
   const Q = [[571.1, -44.4], [554.1, -96.2], [485.6, -76.2], [499.8, -30.3]]; // OSM 1194240667 (작은 홈 1곳 생략)
   const sk = { glass: 0x8fb0cf, wall: 0x9aa5ad, mull: 0xb9c2c9, spand: .32, pitch: 1.5, mullW: .07, mullD: .06, recess: .05, lit: .3, glow: 0xfff1d8 };
@@ -4894,14 +4962,7 @@ function tj3Remodel(grp, collide, M) {
     // 1층 위 얇은 흰 띠(사진: 상점가 위 수평 라인)
     tj3Line(grp, W, sg, 8.6, 9.1, mSlab, 4, .5, .3); tj3Line(grp, N, sg, 8.6, 9.1, mSlab, 4, .5, .3); }
   // (岩田屋 본관 옛 석재 모델 삭제 — buildTenjinWest의 새 모델과 같은 자리에 겹쳐 외벽이 번갈아 보이며 깜빡였음)
-  // ── 岩田屋 신관 (OSM 岩田屋新館 / PLATEAU bldg_b7db7a16, 42.7m)
-  { const P = [[874.0, -232.0], [843.8, -223.1], [844.3, -221.0], [787.6, -204.3], [786.4, -208.4], [784.1, -207.7], [781.5, -216.6], [783.9, -217.6], [781.8, -225.1], [783.2, -225.6], [782.6, -228.6], [783.9, -230.4], [787.7, -233.2], [788.5, -236.5], [790.7, -238.8], [800.7, -241.4], [839.6, -252.3], [843.6, -253.3], [852.8, -255.8], [853.6, -253.5], [868.1, -257.4]], H = 42.7, sg = sgOf(P);
-    cceWallBand(grp, kgOffsetPoly(P, .15), 0, 6.0, mShopG, 4, 6); cceWallBand(grp, P, 6.0, H, mCurt, 3, 4.3); kgFlat(grp, P, M.roof, H, 6); collide(P, 0, H);
-    // 동쪽 면 흰 판(IWATAYA 로고 자리)
-    { const nn = [-0.96, 0.28], cx = 782.8 + nn[0] * .7, cz = -212.15 + nn[1] * .7; const b = new THREE.Mesh(new THREE.BoxGeometry(1.4, H - 4, 8.5), mSlab); b.position.set(cx, G + 4 + (H - 4) / 2, cz); b.rotation.y = Math.atan2(-0.28, -0.96); b.castShadow = true; grp.add(b);
-      const t = () => { const L = world.logoImgs && world.logoImgs.deptImg && world.logoImgs.deptImg.iwataya; if (!L) return setTimeout(t, 800); const m = logo3D(L, { h: 1.7, dayEI: .25 }); if (m) { const w = m.userData.w || 6; if (w > 7.6) m.scale.setScalar(7.6 / w); mountLogo(m, cx + nn[0] * .75, G + H - 3.2, cz + nn[1] * .75, nn[0], nn[1]); } }; t(); }
-    // (남동 모서리 물결 슬래브·물결 유리는 뺌 — 평평한 유리벽 위에 겹쳐 보였음)
-  }
+  tj3IwatayaAnnex(grp); // 岩田屋 新館
 }
 function buildTenjinCore() {
   const G = groundY, grp = new THREE.Group(); grp.name = 'TenjinCore'; scene.add(grp);
