@@ -974,10 +974,17 @@ waterMat.onBeforeCompile = sh => {
     gW = g; vec3 nw = normalize(vec3(-g.x * .16, 1.0, -g.y * .16));
     normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); }`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  { vec2 q = vWW.xz * vec2(.11, .03); vec2 ci = floor(q); float n1 = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5453), n2 = fract(n1 * 17.13);
-    vec3 lc = n2 < .6 ? vec3(1.0, .72, .42) : n2 < .8 ? vec3(.35, .8, 1.0) : vec3(1.0, .35, .6);
-    float streak = step(.62, n1) * (1.0 - smoothstep(.15, .5, abs(fract(q.x) - .5))) * (.55 + .45 * cos(gW.x * 9.0 + gW.y * 7.0 + uTime * 2.0));
-    totalEmissiveRadiance += uNight * (lc * streak * .55 + vec3(.012, .02, .03)); }`);
+  { // 밤 수면에 비친 불빛: 보는 사람 쪽으로 길게 뻗는 반사(비스듬히 볼 때만 보이고, 위에서 내려다보면 사라짐). 노을 시간대에는 없음
+    vec3 vd = normalize(vWW - cameraPosition); vec2 dv = vWW.xz - cameraPosition.xz; float dist = length(dv);
+    float graze = pow(1.0 - clamp(-vd.y, 0.0, 1.0), 6.0);
+    float a = atan(dv.y, dv.x) * 70.0; float ci = floor(a); float f = fract(a);
+    float n1 = fract(ci * .1031); n1 *= n1 + 33.33; n1 *= n1 + n1; n1 = fract(n1);
+    float n2 = fract(n1 * 17.13); float n3 = fract(n1 * 91.7);
+    vec3 lc = n2 < .74 ? vec3(1.0, .74, .46) : n2 < .88 ? vec3(.92, .95, 1.0) : vec3(1.0, .42, .5);
+    float r0 = 30.0 + n3 * 260.0;
+    float band = smoothstep(r0, r0 + 12.0, dist) * (1.0 - smoothstep(r0 + 70.0, r0 + 160.0, dist));
+    float streak = step(.7, n1) * (1.0 - smoothstep(.1, .46, abs(f - .5))) * band * (.5 + .5 * cos(gW.x * 9.0 + gW.y * 7.0 + uTime * 2.0));
+    totalEmissiveRadiance += smoothstep(.5, 1.0, uNight) * lc * streak * graze * .5 + uNight * vec3(.012, .02, .03); }`);
 };
 // 수면 구멍용 스텐실 마스크
 const stencilMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp });
