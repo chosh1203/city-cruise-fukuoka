@@ -5830,7 +5830,7 @@ function buildAcros() {
   //   · 정원 단 12개 + 옥상: 높이 LV, 각 단이 시작되는 v는 서쪽 끝 SW·동쪽 끝 SE (단이 정면과 약 1° 어긋나 있음)
   //   · 석재 문: 정면 폭 21m → 뒤로 갈수록 좁아지는 사다리꼴(깊이 21.6m), 앞 21m → 7.5m 뒤 16.6m로 기울어진 윗면
   //   · 유리 아트리움: 반원통. 잘린 평면이 동쪽을 보고 거의 정남북으로 놓임(측량 메시의 D자 외곽에서 중심·방향을 읽음)
-  //     크기는 공원 잔디밭 정면 사진 2장에서 석재 문(폭 21m)·옥상부(60.8m)와 비교해 잼: 반지름 약 14.5m, 꼭대기 약 56.5m (측량 메시는 반지름 17.2m·50.9m — 유리 지붕이라 사진 쪽을 따름)
+  //     크기는 공원 잔디밭 정면 사진 2장에서 잼 — 석재 문(폭 21m)과 옥상부 벽(폭 84m)의 겉보기 비로 촬영 거리를 구한 뒤 환산: 반지름 약 16m, 꼭대기 52~54m → 16m·53m (측량 메시는 17.2m·50.9m)
   //  외관: 사용자 제공 사진 12장 + Wikimedia Commons 'Acros Fukuoka' 사진(북서·북동 모서리, 강 쪽 동면, 계단, 석재 문 안쪽) + Ambasz 설명문(Archello)
   //   · 북면: 줄무늬 유리 + 위로 내민 처마, 3개 층 높이 흰 석재 저층부(양 끝), 가운데 4개 층 높이 사각 홈
   //   · 동·서면: 층마다 기울어진 유리 띠 + 차양처럼 내민 루버, 남쪽 끝마다 흰 콘크리트 날개벽이 계단처럼 올라감
@@ -5847,7 +5847,7 @@ function buildAcros() {
   const Wv = v => .015 * v, VF = 100.6, VT = 101.8, IN = .8;
   // 석재 문 · 유리 반원통의 자리
   const GC = 58, GF = -.6, GB = 21, ghw = v => 10.6 - 4.5 * (v - GF) / (GB - GF), gtop = v => v <= 7.5 ? 21 - 4.4 * (v - GF) / (7.5 - GF) : 16.6;
-  const DC = [62, 54.8], DR = 14.5, Dd = [-.232, .973], Dn = [-.973, -.232], DY0 = 30.5, DY1 = 56.5;
+  const DC = [62, 54.8], DR = 16, Dd = [-.232, .973], Dn = [-.973, -.232], DY0 = 30.5, DY1 = 53;
   const inDrum = (u, v, m = 0) => { const a = (u - DC[0]) * Dn[0] + (v - DC[1]) * Dn[1]; return a >= -m && Math.hypot(u - DC[0], v - DC[1]) <= DR + m; };
   const drumSpan = v => { let a = null, b = null; for (let u = 38; u <= 72; u += .1) if (inDrum(u, v)) { if (a === null) a = u; b = u; } return a === null ? null : [a, b]; };
   const std = (c, r, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...o });
@@ -5862,7 +5862,7 @@ function buildAcros() {
     rg: std(0x3d4f58, .1, { metalness: .6 }), rgL: night(std(0x4a5a5e, .12, { metalness: .5, emissive: 0xb88a50, emissiveIntensity: 0 })),
     lv: std(0xc6cbce, .38, { metalness: .6 }), fr: std(0xe4e8ea, .45, { metalness: .4 }), conc: std(0xcdcbc3, .88), cor: std(0x8b8d8e, .55, { metalness: .35 }),
     win: std(0x26323a, .12, { metalness: .6 }), winL: night(std(0x2c3940, .15, { metalness: .5, emissive: 0xcfa870, emissiveIntensity: 0 })), dk: std(0x33383b, .7),
-    pil: std(0xa7a6a0, .8), tun: night(std(0x6a4a36, .8, { emissive: 0x3a2412, emissiveIntensity: 0 })), roof: std(0x8f9193, .9), soil: std(0x33502a, 1), path: std(0xb3b0a8, .95),
+    pil: std(0xa7a6a0, .8), tun: night(std(0x3a2a22, .85, { emissive: 0x2a1a0c, emissiveIntensity: 0 })), tunE: night(std(0x1b1f22, .6, { emissive: 0xb88a50, emissiveIntensity: 0 })), roof: std(0x8f9193, .9), soil: std(0x33502a, 1), path: std(0xb3b0a8, .95),
     dg: std(0x9cc0c8, .07, { metalness: .6, envMapIntensity: 1.25 }), dgL: night(std(0x9cc0c8, .08, { metalness: .5, emissive: 0xc9bd98, emissiveIntensity: 0 })), water: std(0x4f7482, .08, { metalness: .5 }) };
   const Gm = {}; for (const k in M) Gm[k] = tbGeo();
   // UV가 있는 면(석재 패널용)
@@ -5954,11 +5954,11 @@ function buildAcros() {
     for (const s of [-1, 1]) { const d1 = Math.hypot(hF - hM, 7.5 - GF), d2 = d1 + Math.hypot(hM - hB, GB - 7.5);
       gtG.quad(P3(GC + s * hF, GF, 0), P3(GC + s * hM, 7.5, 0), P3(GC + s * hM, 7.5, 16.6), P3(GC + s * hF, GF, 21), [0, 0], [d1 / PS, 0], [d1 / PS, 16.6 / PS], [0, 21 / PS]);
       gtG.quad(P3(GC + s * hM, 7.5, 0), P3(GC + s * hB, GB, 0), P3(GC + s * hB, GB, 16.6), P3(GC + s * hM, 7.5, 16.6), [d1 / PS, 0], [d2 / PS, 0], [d2 / PS, 16.6 / PS], [d1 / PS, 16.6 / PS]);
-      gtG.quad(P3(GC + s * BH, GF, 0), P3(GC + s * BH, GF + 3, 0), P3(GC, GF + 3, AP), P3(GC, GF, AP), [0, 0], [2, 0], [2, 10], [0, 10]); quad4(Gm.tun, [GC + s * BH, GF + 3, 0], [GC + s * BH, TD, 0], [GC, TD, AP], [GC, GF + 3, AP]); }
+      gtG.quad(P3(GC + s * BH, GF, 0), P3(GC + s * BH, GF + .9, 0), P3(GC, GF + .9, AP), P3(GC, GF, AP), [0, 0], [.6, 0], [.6, 10], [0, 10]); quad4(Gm.tun, [GC + s * BH, GF + .9, 0], [GC + s * BH, TD, 0], [GC, TD, AP], [GC, GF + .9, AP]); }
     gtG.quad(P3(GC - hF, GF, 21), P3(GC + hF, GF, 21), P3(GC + hM, 7.5, 16.6), P3(GC - hM, 7.5, 16.6), ft(-hF, 0), ft(hF, 0), ft(hM, 9.2), ft(-hM, 9.2));
     gtG.quad(P3(GC - hM, 7.5, 16.6), P3(GC + hM, 7.5, 16.6), P3(GC + hB, GB, 16.6), P3(GC - hB, GB, 16.6), ft(-hM, 9.2), ft(hM, 9.2), ft(hB, 22.7), ft(-hB, 22.7));
     gtG.quad(P3(GC - hB, GB, 0), P3(GC + hB, GB, 0), P3(GC + hB, GB, 16.6), P3(GC - hB, GB, 16.6), ft(-hB, 0), ft(hB, 0), ft(hB, 16.6), ft(-hB, 16.6));
-    Gm.rgL.quad(P3(GC - BH, TD, 0), P3(GC + BH, TD, 0), P3(GC, TD, AP), P3(GC, TD, AP));
+    Gm.tunE.quad(P3(GC - BH, TD, 0), P3(GC + BH, TD, 0), P3(GC, TD, AP), P3(GC, TD, AP));
     // 문 앞 화강석 기둥(사진: 개구부 양옆 2개씩) + 정면 좌우
     for (const [u, v] of [[GC - 7.6, -6.5], [GC - 3.3, -6.5], [GC + 3.3, -6.5], [GC + 7.6, -6.5], [22, -5], [36, -5], [80, -5], [94, -5]]) { const w = w2(u, v); Gm.pil.box(w[0], w[1], G, G + 6.1, U, .45, .45); Gm.pil.box(w[0], w[1], G + 6.1, G + 6.5, U, .6, .6); } }
 
