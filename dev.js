@@ -3353,12 +3353,12 @@ function buildFJ() {
   const LI = [[49.2, 1], [49.9, 1.9], [50.6, 2.9], [51.4, 3.9], [52, 4.9], [52.45, 6], [52.7, 7], [52.7, 10.7], [52.7, 13.1], [52.7, 16.2], [52.7, 19.3], [52.7, 22], [52.7, 23.1]];
   const UO = [[49.2, 4.4], [50.6, 4.9], [52, 5.95], [53.5, 7.4], [54.8, 8.7], [55.4, 10.3], [55.7, 11.8], [55.7, 13.5], [55.5, 15.2], [55.1, 17], [54.5, 18.6], [53.7, 19.9], [52.7, 20.8]];
   const UI = [[49.2, 4.6], [49.9, 5.5], [50.6, 6.5], [51.4, 7.5], [52, 8.5], [52.45, 9.6], [52.7, 10.6], [52.7, 13.5], [52.7, 15.2], [52.7, 17], [52.7, 18.6], [52.7, 19.9], [52.7, 20.8]];
-  const balcony = (BO, BI, k0, k1, sid) => { const IN = inset(BO, BI, .55), RL = inset(BO, BI, .64);
+  const balcony = (BO, BI, k0, k1, sid) => { const IN = inset(BO, BI, .7), RL = inset(BO, BI, .1);
     for (let k = k0; k <= k1 + 1; k++) { const y = FL(k), base = k === 3, roofK = k === k1 + 1;
-      if (!(sid && k === k0)) { strip(Gm.deck, BO, BI, y + .02, y + .02); if (!base) strip(Gm.sof, BO, BI, y - .36, y - .36); vwall(Gm.slab, BO, base ? SOF - .04 : y - .36, y + (k === 24 ? .14 : .5)); }
+      if (!(sid && k === k0)) { strip(Gm.deck, BO, BI, y + .02, y + .02); if (!base) strip(Gm.sof, BO, BI, y - .36, y - .36); vwall(Gm.slab, BO, base ? SOF - .04 : y - .36, y + .14); }
       if (k === 24) { vwall(Gm.scr, RL, y + .14, TOP); continue; }
-      if (!(sid && k === k0)) { strip(Gm.grn, BO, IN, y + .5, y + .5); vwall(Gm.slab, IN, y + .02, y + .5); vwall(Gm.rail, RL, y + .5, y + 1.25);
-      let c = 0; walk(BO, 2.3, 1.1, p => { c++; if (hash(c, k, sid) < .6) { const w = w2(p[0], p[1]); lf.push([w[0], G + y + .72, w[1], .34 + hash(c, k, 3) * .2, .7]); } }); }
+      if (!(sid && k === k0)) { strip(Gm.grn, RL, IN, y + .4, y + .4); vwall(Gm.grn, RL, y + .14, y + .42); vwall(Gm.slab, IN, y + .02, y + .4); vwall(Gm.rail, RL, y + .42, y + 1.22);
+      let c = 0; walk(BO, 2.3, 1.1, p => { c++; if (hash(c, k, sid) < .6) { const w = w2(p[0], p[1]); lf.push([w[0], G + y + .5, w[1], .32 + hash(c, k, 3) * .2, .7]); } }); }
       if (roofK) continue;
       for (let i = 0; i < BI.length - 1; i++) { if (Math.hypot(BI[i + 1][0] - BI[i][0], BI[i + 1][1] - BI[i][1]) < .05) continue; quad(hash(i, k, sid + 5) < .3 ? Gm.bgL : Gm.bg, BI[i], BI[i + 1], y + .02, FL(k + 1) - .36); } }
     walk(BO, 1.8, .9, (p, t) => post(Gm.fin, p, t, FL(k0) - (k0 === 3 ? .5 : 0), k1 === 23 ? TOP + .35 : FL(k1 + 1) + 1.3, .09, .14)); };
@@ -3382,11 +3382,11 @@ function buildFJ() {
   // 필로티 뒷벽(1층): 오피스 로비 유리 / 통로 안쪽
   quad(Gm.lobby, [0, 9], [17.3, 9], .1, 6.42); quad(Gm.dk, [17.3, 9], [27, 9], 0, 5.46); quad(Gm.dk, [17.3, 4.6], [17.3, 9], 5.46, 6.42); quad(Gm.dk, [27, 2.2], [27, 9], 0, 5.46); bar(Gm.col, seg([0, 9], [17.3, 9], [0, -1]), 0, 17.3, .06, 6.3, 6.6, .08);
   // 2층 테라스: 바닥·밑면·흰 띠·화단·유리 난간
-  { const poly = [[17.3, .2], ...DO, ...G2.slice(2).reverse()]; cap(poly, 6.42, M.deck); cap(poly, 5.46, M.sof);
+  { const poly = [[17.3, .2], ...DO, ...G2.slice(2).reverse()]; cap(poly, 6.42, M.deck); cap(poly, 5.46, M.wood);
     quad(Gm.wh, [17.3, 4.6], [17.3, .2], 5.46, 6.42); quad4(Gm.dk, [17.3, 4.6, 5.46], [27, 4.6, 5.46], [27, 9, 5.46], [17.3, 9, 5.46]);
     const edge = [[17.3, .2], ...DO], inn = [[17.3, .8], [49.2, .8], [50.8, 1.1], [52.4, 2.05], [54, 3.35], [55.3, 4.75], [56.05, 6.4], [56.3, 8.05], [56.3, 10.7], [56.1, 13.1], [55.6, 16.2], [54.85, 19.3], [53.8, 22], [52.9, 23.2]];
     vwall(Gm.wh, edge, 5.46, 6.8); strip(Gm.grn, edge, inn, 6.8, 6.8); vwall(Gm.wh, inn, 6.42, 6.8);
-    const rl = inn.map((p, i) => [p[0] + (p[0] - edge[i][0]) * .15, p[1] + (p[1] - edge[i][1]) * .15]); vwall(Gm.rail, rl, 6.8, 7.6);
+    const rl = inn.map((p, i) => [p[0] + (p[0] - edge[i][0]) * .15, p[1] + (p[1] - edge[i][1]) * .15]); walk(rl, .45, .2, (p, t) => post(Gm.col, p, t, 6.8, 7.85, .02, .02)); vwall(Gm.col, rl, 7.8, 7.88);
     let c = 0; walk(edge.map((p, i) => [(p[0] + inn[i][0]) / 2, (p[1] + inn[i][1]) / 2]), 2.1, 1.6, p => { c++; if (hash(c, 2, 9) < .7) { const q = w2(p[0], p[1]); lf.push([q[0], G + 7.05, q[1], .4 + hash(c, 5, 1) * .25, .7]); } }); }
   // 1층 점포: 둥근 모서리 유리 + 가는 흰 창살, 남쪽은 벽
   vwall(Gm.shop, S1, .12, 5.46); walk(S1, 1.5, .75, (p, t) => post(Gm.mul, p, t, .12, 5.46, .03, .09)); vwall(Gm.col, S1, 0, .12); bar(Gm.col, seg([27, 2.2], [49.2, 2.2], [0, -1]), 0, 22.2, .05, 4.3, 4.55, .07);
