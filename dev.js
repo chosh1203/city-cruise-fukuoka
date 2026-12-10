@@ -3300,7 +3300,7 @@ function buildFJ() {
   const frac = x => x - Math.floor(x), hash = (a, b, c = 0) => frac(Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453);
   const M = { gl: std(0x4d7aa6, .07, { metalness: .8, envMapIntensity: 1.2 }), glB: std(0x5e88b1, .1, { metalness: .72, envMapIntensity: 1.15 }), glL: night(std(0x4d7aa6, .1, { metalness: .6, emissive: 0xdcc394, emissiveIntensity: 0 })),
     sp: std(0x6586a4, .12, { metalness: .7, envMapIntensity: 1.1 }), scr: std(0x8fb0c9, .08, { metalness: .6, envMapIntensity: 1.25 }), mul: std(0xcfd6da, .4, { metalness: .5 }),
-    fin: std(0xf0f1f0, .5, { metalness: .1 }), slab: std(0xe9eae7, .6), sof: std(0x8f9397, .75), deck: std(0x9c9a94, .9),
+    fin: std(0xf0f1f0, .5, { metalness: .1 }), slab: std(0xe9eae7, .6), sof: std(0x565a5f, .8), deck: std(0x9c9a94, .9),
     bg: std(0x263847, .1, { metalness: .75, envMapIntensity: 1.0 }), bgL: night(std(0x2b3f50, .12, { metalness: .5, emissive: 0xcfb284, emissiveIntensity: 0 })),
     rail: std(0x93b9d4, .06, { metalness: .6, envMapIntensity: 1.3 }), grn: std(0x4b7436, 1),
     wood: std(0xab7a4c, .8, { emissive: 0x5c3b1d, emissiveIntensity: .28 }), wh: std(0xf1f1ee, .55), col: std(0x2c2e31, .6, { metalness: .2 }), dk: std(0x1b1d20, .8),
