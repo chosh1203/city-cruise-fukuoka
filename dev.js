@@ -840,8 +840,9 @@ for (const url of TILESETS) {
     s.traverse(o => { if (o.isMesh) { if (o.userData.cutMesh) { scene.remove(o.userData.cutMesh); o.userData.cutMesh.geometry.dispose(); } LOD1_MESHES.delete(o); const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); try { o.geometry.disposeBoundsTree(); } catch (e) {} } });
   });
   // 타일(또는 구 전체 tileset.json) 내려받기가 한 번 실패하면 TilesRenderer는 다시 시도하지 않는다 → 博多区 파일 하나가 실패하면 中洲·博多 건물이 통째로 빠짐. 실패분을 주기적으로 되살려 다시 받게 함(최대 40회, 간격 점점 늘림)
+  t.addEventListener('load-tileset', ({ tileset }) => { const w = x => { for (const c of (x.children || [])) { if (x.geometricError > 0 && c.geometricError >= x.geometricError) c.geometricError = x.geometricError * .999; w(c); } }; try { if (tileset && tileset.root) w(tileset.root); } catch (e) {} });
   t.addEventListener('load-error', ({ url, error }) => console.warn('tile load-error', url, error && error.message));
-  { let tries = 0; const retry = () => { const failed = (t.stats && t.stats.failed) || 0, rootFail = !t.root && !t.isLoading; if ((failed > 0 || rootFail) && tries < 40) { tries++; try { t.resetFailedTiles(); if (rootFail) t.rootLoadingState = 0; } catch (e) {} console.warn('tiles retry', tries, url.split('/').slice(-2, -1)[0], failed); } setTimeout(retry, Math.min(30000, 3000 + tries * 1500)); }; setTimeout(retry, 3000); }
+  { let tries = 0; const retry = () => { const failed = (t.stats && t.stats.failed) || 0, rootFail = t.rootLoadingState === -1; if ((failed > 0 || rootFail) && tries < 40) { tries++; try { t.resetFailedTiles(); } catch (e) {} console.warn('tiles retry', tries, url.split('/').slice(-2, -1)[0], failed); } setTimeout(retry, Math.min(30000, 3000 + tries * 1500)); }; setTimeout(retry, 3000); }
   scene.add(t.group);
   tilesets.push(t);
 }
@@ -7272,6 +7273,7 @@ function loop() {
     if (Math.abs(nr - camera.near) > camera.near * .08) { camera.near = nr; camera.updateProjectionMatrix(); } }
   camera.updateMatrixWorld();
   for (const t of tilesets) t.update();
+  if (frame % 30 === 0 && innerWidth > 0 && innerHeight > 0 && (innerWidth !== _vw || innerHeight !== _vh)) dispatchEvent(new Event('resize'));
   if (google.tiles) { google.tiles.update(); if (frame % 120 === 0) updateGoogleAttr(); }
   if (frame % 2 === 0) settleTiles(10);
   if (frame % 15 === 0) adjustSigns(camera.position.x, camera.position.z);
@@ -7297,8 +7299,10 @@ function loop() {
   }
 }
 // initGoogle(); // 실사(포토그래메트리) 데이터는 근접 시 녹아내린 형태라 사용하지 않음 — 건물은 실측 창호 모델링으로 대체
+let _vw = innerWidth, _vh = innerHeight;
 loop();
 addEventListener('resize', () => {
+  if (!innerWidth || !innerHeight) return; _vw = innerWidth; _vh = innerHeight;
   renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   tilesets.forEach(t => t.setResolutionFromRenderer(camera, renderer)); if (google.tiles) google.tiles.setResolutionFromRenderer(camera, renderer);
 });
