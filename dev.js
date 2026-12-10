@@ -2314,7 +2314,7 @@ async function buildShopSigns() {
   try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
-  for (const [f, n] of [[buildTenjinTwin, 'tenjintwin'], [buildTenjinTaiju, 'tenjintaiju'], [buildTenjinAigan, 'tenjinaigan'], [buildTBC2, 'tbc2'], [buildTBC1, 'tbc1'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina'], [buildTenjinCore, 'tenjincore'], [buildGionBridge, 'gionbridge'], [buildTenjinSouth, 'tenjinsouth'], [buildTenjinWest, 'tenjinwest'], [buildTenjinDaimaru, 'tenjindaimaru'], [buildFukuokaCityHall, 'cityhall'], [buildCanalNorth, 'canalnorth'], [buildCanalBizHotel, 'canalbizhotel']]) { try { f(); } catch (e) { console.warn(n, e); } }
+  for (const [f, n] of [[buildTenjinTwin, 'tenjintwin'], [buildTenjinTaiju, 'tenjintaiju'], [buildTenjinAigan, 'tenjinaigan'], [buildTBC2, 'tbc2'], [buildTBC1, 'tbc1'], [buildOneFk, 'onefk'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina'], [buildTenjinCore, 'tenjincore'], [buildGionBridge, 'gionbridge'], [buildTenjinSouth, 'tenjinsouth'], [buildTenjinWest, 'tenjinwest'], [buildTenjinDaimaru, 'tenjindaimaru'], [buildFukuokaCityHall, 'cityhall'], [buildCanalNorth, 'canalnorth'], [buildCanalBizHotel, 'canalbizhotel']]) { try { f(); } catch (e) { console.warn(n, e); } }
   setTimeout(() => { mergeHeroGroups().catch(e => console.warn('merge', e)); setTimeout(() => mergeHeroGroups().catch(e => console.warn('merge2', e)).then(precompileAll), 12000); }, 6000); // 조각 합치기(형상 불변)
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
@@ -3092,6 +3092,136 @@ function buildTBC1() {
     const lm = tbShrubs(lf, std(0x4c7436, 1)); if (lm) grp.add(lm); }
   for (const k in Gm) { const m = Gm[k].mesh(M[k]); if (m) grp.add(m); }
   { const P = polys[10].map(p => w2(p[0], p[1])), c = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 6, bevelEnabled: false }).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); c.position.y = G; grp.add(c); try { c.geometry.computeBoundsTree(); } catch (e) {} colliders.push(c); }
+}
+
+// ONE FUKUOKA BLDG. — 2026-12 다시 제작 (이전: 지도 외곽선을 밀어 올린 기둥 + 유리 사진 한 장, tenjin.glb 안의 one_* 조각)
+function buildOneFk() {
+  // ONE FUKUOKA BLDG. — 天神1-11-1, 2024-12 준공·2025-04 개업, 지상 19층·지하 4층, 軒高 90.56m·最高 96.34m. 외장 디자인 KPF, 기본설계 日建設計, 실시설계 鹿島
+  //  치수: 日建設計 공식 도면(Archinect 게재)에서 직접 읽음
+  //   · 남북 단면도 층고(mm): 1층 6,200 / 2·3층 4,500 / 4층 4,850 / 5층 7,550 / 6층 5,700 / 7층 4,300 / 8~16층 4,250 / 17층 4,950 / 18층 4,000 / 19층 4,250 / 軒高 +920 / 塔屋 5,780
+  //   · 14층 평면도 기둥 간격: 남북 X1a–1.2–X1–6.0–(7.2×11)–6.0–X14–1.2–X14b = 93.6m, 동서 1.2+6.0+(7.2×7)+6.0+1.2 = 64.8m → 타워는 93.6×64.8m 직사각형(긴 변 13칸·짧은 변 9칸)
+  //   · 1층·6층 평면도: 저층부(1~5층)는 도로 경계를 따라 기둥 줄보다 약 4.5° 틀어진 평행사변형 — 서쪽(渡辺通り)은 북으로 갈수록, 동쪽(因幡町通り)은 남으로 갈수록 타워보다 넓음. 북서 모서리(天神交差点)가 広場A
+  //   · 위치: OSM 건물 외곽(95.2×65.3m 직사각형)의 중심·방향에 도면의 기둥 줄을 맞춤
+  //  외관: KPF 공식 사진(서면 정면·입구·야간 모서리) + 사용자 제공 사진 5장
+  //   · 검은 틀: 한 칸 7.2m × 2개 층. 칸 안은 층마다 창 2조, 위아래 층의 가는 창살이 어긋남. 일부 칸은 반 칸이 루버(設備バルコニー)
+  //   · 18~19층(호텔): 틀 뒤로 물러난 2개 층 높이 로지아, 구리색 천장·기둥 안쪽
+  //   · 서면 북쪽 절반: 1~2층 점포(입구 오른쪽 흰 석재 2층 문틀), 3~4층 유리, 5층 높은 유리, 6~7층은 틀 뒤 식재 테라스 + 양 끝 유리 상자. 2칸 폭 입구는 5층 바닥 높이까지 뚫리고 구리색 벽·천장
+  //   · 북서 모서리: 땅에서 뚫린 광장, 북쪽을 보는 벽에 매화 장식 벽면 녹화, 서쪽을 보는 면에 건물명 보, 6~7층은 밝은 틀의 유리 상자가 모서리를 감쌈
+  //  추정: 동면·남면(사진 없음 — 서·북면과 같은 틀로 봄), 광장·입구가 뚫린 높이와 깊이, 저층부 층별 유리 구성의 세부, 루버 칸의 위치, 塔屋 크기, 테라스 식재 배치
+  const G = groundY, grp = new THREE.Group(); grp.name = 'FK_ONEFK'; scene.add(grp);
+  const C = [622.5, -61.5], S = [.2524, .9676], T = [.9676, -.2524];
+  const w2 = (s, t) => [C[0] + S[0] * (s - 45.6) + T[0] * (t - 31.2), C[1] + S[1] * (s - 45.6) + T[1] * (t - 31.2)], P3 = (s, t, y) => { const p = w2(s, t); return [p[0], G + y, p[1]]; };
+  const FL = [0, 0, 6.2, 10.7, 15.2, 20.05, 27.6, 33.3, 37.6, 41.85, 46.1, 50.35, 54.6, 58.85, 63.1, 67.35, 71.6, 75.85, 80.8, 84.8, 89.05];   // FL[n] = n층 바닥
+  const tw = s => 64.4 + .072 * s, te = s => -10.8 + .087 * s, PN = 94.4, PA = 84, PB = 50.4, YA = FL[4], TOP = 88.9;
+  const BS = [-1.2, 6, 13.2, 20.4, 27.6, 34.8, 42, 49.2, 56.4, 63.6, 70.8, 78, 85.2, 92.4], BT = [-1.2, 6, 13.2, 20.4, 27.6, 34.8, 42, 49.2, 56.4, 63.6];
+  const std = (c, r, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...o });
+  const night = m => { (world.heroNight = world.heroNight || []).push(m); return m; };
+  const frac = x => x - Math.floor(x), hash = (a, b, c = 0) => frac(Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453);
+  const M = { fr: std(0x2b2d2f, .5, { metalness: .55 }), gl: std(0x4e6578, .08, { metalness: .8, envMapIntensity: 1.15 }), glB: std(0x98a4ab, .4, { metalness: .25 }), glL: night(std(0x4e6578, .1, { metalness: .6, emissive: 0xffe2b0, emissiveIntensity: 0 })),
+    pg: std(0x5d7384, .07, { metalness: .72, envMapIntensity: 1.2 }), pgL: night(std(0x586a75, .1, { metalness: .5, emissive: 0xe2b577, emissiveIntensity: 0 })),
+    bx: std(0x6f8fa3, .06, { metalness: .68, envMapIntensity: 1.2 }), bxL: night(std(0x6f8fa3, .08, { metalness: .5, emissive: 0xffe4bd, emissiveIntensity: 0 })), bf: std(0xd5d9db, .4, { metalness: .5 }),
+    lv: std(0x3b3e41, .7, { metalness: .4 }), cu: night(std(0x86502e, .65, { metalness: .2, emissive: 0x4a2410, emissiveIntensity: 0 })), st: std(0xe5e1d7, .75), dk: std(0x1d1f21, .7), deck: std(0x8b8b87, .9), roof: std(0x38393b, .9),
+    grn: std(0x3f6a30, 1), wh: std(0xf2f1ec, .55) };
+  const Gm = {}; for (const k in M) Gm[k] = tbGeo(); let signW = null, signA = null; const ter = [];
+  const seg = (a, b, out) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n = [t[1], -t[0]]; if (n[0] * out[0] + n[1] * out[1] < 0) n = [-n[0], -n[1]];
+    return { a, b, L, t, n, at: (d, o = 0) => [a[0] + t[0] * d + n[0] * o, a[1] + t[1] * d + n[1] * o], ax: [S[0] * t[0] + T[0] * t[1], S[1] * t[0] + T[1] * t[1]] }; };
+  const quad = (g, p, q, y0, y1) => g.quad(P3(p[0], p[1], y0), P3(q[0], q[1], y0), P3(q[0], q[1], y1), P3(p[0], p[1], y1));
+  const quad4 = (g, a, b, c, d) => g.quad(P3(...a), P3(...b), P3(...c), P3(...d));
+  const bar = (g, e, d0, d1, o, y0, y1, hp) => { const m = e.at((d0 + d1) / 2, o), w = w2(m[0], m[1]); g.box(w[0], w[1], G + y0, G + y1, e.ax, (d1 - d0) / 2, hp); };
+  const cap = (poly, y, mat) => { const sh = new THREE.Shape(poly.map(p => { const w = w2(p[0], p[1]); return new THREE.Vector2(w[0], -w[1]); })), g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); mat.side = THREE.DoubleSide; const m = new THREE.Mesh(g, mat); m.position.y = G + y; m.receiveShadow = true; grp.add(m); };
+  const pier = (e, d, y0, y1, ha = .32, hp = .34, o = .04) => bar(Gm.fr, e, d - ha, d + ha, o, y0, y1, hp);
+  const beam = (e, d0, d1, y, o = .04, hp = .34) => bar(Gm.fr, e, d0, d1, o, y - .3, y + .25, hp);
+
+  // ── 타워(6층 바닥~옥상): 7.2m × 2개 층 틀, 칸 안은 층마다 창 2조 ──
+  const cell = (e, d0, d1, y0, y1, k, b, louv, frameTop) => { const m = (d0 + d1) / 2, stg = k % 2 ? .45 : -.45;
+    for (const [a, c, h] of [[d0, m, 0], [m, d1, 1]]) { const lvr = louv && h === 0, r = hash(k, b * 2 + h, e.a[0] * 1.7 + e.a[1]); quad(lvr ? Gm.lv : r < .15 ? Gm.glB : r < .36 ? Gm.glL : Gm.gl, e.at(a, -.35), e.at(c, -.35), y0, y1);
+      if (lvr) { for (let yy = y0 + .45; yy < y1 - .3; yy += .5) bar(Gm.fr, e, a + .25, c - .25, -.3, yy - .05, yy + .05, .04); } else { const q = (a + c) / 2 + stg; bar(Gm.fr, e, q - .04, q + .04, -.3, y0, y1, .05); } }
+    bar(Gm.fr, e, m - .16, m + .16, -.12, y0, y1, .22); if (!frameTop) bar(Gm.fr, e, d0, d1, -.18, y1 - .12, y1 + .12, .17); };
+  const tower = (a, b, out, marks, isLong) => { const e = seg(a, b, out), n = marks.length - 1, dOf = i => marks[i] - marks[0];
+    for (let i = 0; i <= n; i++) pier(e, dOf(i) + (i === 0 ? .32 : i === n ? -.32 : 0), FL[6], TOP);
+    for (const k of [6, 8, 10, 12, 14, 16, 18]) beam(e, 0, e.L, FL[k]);
+    for (let i = 0; i < n; i++) { const d0 = dOf(i) + (i === 0 ? .64 : .32), d1 = dOf(i + 1) - (i === n - 1 ? .64 : .32), mid = (d0 + d1) / 2, louv = isLong ? (i === 3 || i === 9) : (i === 2 || i === 6);
+      quad(hash(i, 6, a[0] + a[1]) < .5 ? Gm.pgL : Gm.pg, e.at(d0, -.35), e.at(d1, -.35), FL[6], FL[8]); bar(Gm.fr, e, d0, d1, -.2, FL[7] - .1, FL[7] + .1, .15); bar(Gm.fr, e, mid - .07, mid + .07, -.22, FL[6], FL[8], .13);   // 6~7층 스카이로비
+      for (let k = 8; k <= 17; k++) cell(e, d0, d1, FL[k], FL[k + 1], k, i, louv, k % 2 === 1);
+      // 18~19층 로지아: 물러난 유리, 구리색 천장·기둥 안쪽
+      quad(hash(i, 18, a[0] - a[1]) < .5 ? Gm.glL : Gm.gl, e.at(d0 - .32, -2.6), e.at(d1 + .32, -2.6), FL[18], TOP);
+      quad4(Gm.cu, [...e.at(d0, .3), TOP - .06], [...e.at(d1, .3), TOP - .06], [...e.at(d1, -2.6), TOP - .06], [...e.at(d0, -2.6), TOP - .06]);
+      for (const d of [d0 + .07, d1 - .07]) quad(Gm.cu, e.at(d, .36), e.at(d, -2.6), FL[18] + .3, TOP - .06);
+      quad4(Gm.dk, [...e.at(d0, .3), FL[18] + .27], [...e.at(d1, .3), FL[18] + .27], [...e.at(d1, -2.6), FL[18] + .27], [...e.at(d0, -2.6), FL[18] + .27]);
+      bar(Gm.fr, e, d0, d1, -2.5, FL[19] - .15, FL[19] + .15, .08); }
+    bar(Gm.fr, e, -.1, e.L + .1, -.08, TOP, 90.0, .5); };
+  tower([BS[0], BT[9]], [BS[13], BT[9]], [0, 1], BS, true); tower([BS[0], BT[0]], [BS[13], BT[0]], [0, -1], BS, true);
+  tower([BS[13], BT[0]], [BS[13], BT[9]], [1, 0], BT, false); tower([BS[0], BT[0]], [BS[0], BT[9]], [-1, 0], BT, false);
+  cap([[BS[0], BT[0]], [BS[13], BT[0]], [BS[13], BT[9]], [BS[0], BT[9]]], 90.0, M.roof);
+  { const w = w2(45.6, 31.2); Gm.lv.box(w[0], w[1], G + 90, G + 95.75, S, 36, 21); Gm.fr.box(w[0], w[1], G + 95.75, G + 95.95, S, 36.3, 21.3); }   // 塔屋
+
+  // ── 저층부(1~5층): 도로를 따르는 평행사변형, 층 묶음마다 검은 틀 ──
+  const pod = (a, b, out, marks, o = {}) => { const e = seg(a, b, out), y0 = o.y0 || 0;
+    marks.forEach((d, i) => pier(e, d + (i === 0 ? .3 : i === marks.length - 1 ? -.3 : 0), o.pierY ? o.pierY(i) : y0, FL[6], .3, .3));
+    for (const k of [3, 5, 6]) if (FL[k] > y0 + .5) beam(e, 0, e.L, FL[k], .04, .3);
+    for (let i = 0; i < marks.length - 1; i++) { const d0 = marks[i] + (i === 0 ? .6 : .3), d1 = marks[i + 1] - (i === marks.length - 2 ? .6 : .3), mid = (d0 + d1) / 2, h = x => hash(i, x, a[0] * 3.1 + a[1]), vd = o.voidBay && o.voidBay(i), kind = o.kind ? o.kind(i) : ''; if (d1 - d0 < .8) continue;
+      if (!vd && y0 < 1) { if (kind === 'car') { quad(Gm.dk, e.at(d0, -1.2), e.at(d1, -1.2), 0, 4.4); quad(Gm.fr, e.at(d0, -.3), e.at(d1, -.3), 4.4, FL[2]); }
+        else { quad(h(1) < .78 ? Gm.pgL : Gm.pg, e.at(d0, -.3), e.at(d1, -.3), .12, FL[2] - .15); bar(Gm.fr, e, d0, d1, .3, 4.45, 4.68, .6); bar(Gm.fr, e, mid - .05, mid + .05, -.24, 4.68, FL[2], .08); }
+        quad(h(2) < .6 ? Gm.pgL : Gm.pg, e.at(d0, -.3), e.at(d1, -.3), FL[2] + .15, FL[3]); bar(Gm.fr, e, d0, d1, -.15, FL[2] - .15, FL[2] + .15, .2);
+        if (kind === 'stone') { for (const [p, q] of [[d0 - .3, d0 + .75], [d1 - .75, d1 + .3]]) bar(Gm.st, e, p, q, .1, 0, FL[3] - .5, .42); bar(Gm.st, e, d0 - .3, d1 + .3, .1, FL[3] - 1.5, FL[3] - .5, .42); } }
+      if (!vd && y0 < FL[3] + 1) { const r = h(3); quad(r < .3 ? Gm.glB : r < .6 ? Gm.pgL : Gm.pg, e.at(d0, -.3), e.at(d1, -.3), Math.max(y0, FL[3]), FL[5]); if (y0 < FL[3] + .1) bar(Gm.fr, e, d0, d1, -.18, FL[4] - .12, FL[4] + .12, .17); for (const f of [1 / 3, 2 / 3]) bar(Gm.fr, e, d0 + (d1 - d0) * f - .04, d0 + (d1 - d0) * f + .04, -.24, Math.max(y0, FL[3]), FL[5], .07); }
+      if (o.ter5 && o.ter5(i)) { quad(Gm.pgL, e.at(d0 - .3, -3.2), e.at(d1 + .3, -3.2), FL[5], FL[6]); quad4(Gm.deck, [...e.at(d0 - .3, .2), FL[5] + .28], [...e.at(d1 + .3, .2), FL[5] + .28], [...e.at(d1 + .3, -3.2), FL[5] + .28], [...e.at(d0 - .3, -3.2), FL[5] + .28]); bar(Gm.bx, e, d0, d1, -.2, FL[5] + .28, FL[5] + 1.4, .03); for (let d = d0 + .9; d < d1 - .5; d += 1.7) { const w = w2(...e.at(d, -1.5)); ter.push([w[0], G + FL[5] + .95, w[1], .7 + hash(i, d) * .35, .9]); } continue; }
+      quad(h(5) < .55 ? Gm.pgL : Gm.pg, e.at(d0, -.3), e.at(d1, -.3), FL[5], FL[6]); bar(Gm.fr, e, mid - .04, mid + .04, -.24, FL[5], FL[6], .07); }
+    return e; };
+  const K = Math.hypot(1, .072), KE = Math.hypot(1, .087), s0 = BS[0];
+  // 서면(渡辺通り): 광장 A 앞까지. 34.8~49.2는 5층 바닥까지 뚫린 입구
+  const mW = BS.filter(s => s < PA - 2).map(s => (s - s0) * K).concat([(PA - s0) * K]);
+  const eW = pod([s0, tw(s0)], [PA, tw(PA)], [0, 1], mW, { voidBay: i => i === 5 || i === 6, pierY: i => i === 6 ? FL[5] : 0, kind: i => i === 4 ? 'stone' : '', ter5: i => i >= 7 && i <= 9 });
+  pod([PA, tw(PA)], [PN, tw(PN)], [0, 1], [0, (PN - PA) * K], { y0: YA });                                             // 광장 A 위(서면)
+  const tN0 = te(PN); pod([PN, tN0], [PN, PB], [1, 0], [0].concat(BT.filter(t => t > 3 && t < PB - 3).map(t => t - tN0), [PB - tN0]));   // 북면(明治通り)
+  pod([PN, PB], [PN, tw(PN)], [1, 0], [0, tw(PN) - PB], { y0: YA });                                                   // 광장 A 위(북면)
+  pod([s0, te(s0)], [PN, te(PN)], [0, -1], BS.filter(s => s < PN - 3).map(s => (s - s0) * KE).concat([(PN - s0) * KE]));                        // 동면(因幡町通り)
+  { const tS0 = te(s0), mS = [0].concat(BT.filter(t => t > tS0 + 4 && t < tw(s0) - 3).map(t => t - tS0), [tw(s0) - tS0]); pod([s0, tS0], [s0, tw(s0)], [-1, 0], mS, { kind: i => i === 4 || i === 5 ? 'car' : '' }); }   // 남면: 가운데 2칸 車寄せ
+  cap([[s0, te(s0)], [PN, te(PN)], [PN, tw(PN)], [s0, tw(s0)]], FL[6], M.deck);
+  // 서면 입구(2칸): 구리색 벽·천장, 안쪽 유리, 건물명 보
+  { const dA = (34.8 - s0) * K + .3, dB = (49.2 - s0) * K - .3, D = 6.5, H = FL[5] - .32; quad(Gm.cu, eW.at(dA, .3), eW.at(dA, -D), 0, H); quad(Gm.cu, eW.at(dB, -D), eW.at(dB, .3), 0, H);
+    quad4(Gm.cu, [...eW.at(dA, .3), H], [...eW.at(dB, .3), H], [...eW.at(dB, -D), H], [...eW.at(dA, -D), H]);
+    quad(Gm.pgL, eW.at(dA, -D), eW.at(dB, -D), 0, 6.0); quad(Gm.st, eW.at(dA, -D), eW.at(dB, -D), 6.0, H); for (const y of [3.2, 6.0, 10.7, 15.2]) bar(Gm.fr, eW, dA, dB, -D + .12, y - .08, y + .08, .06); for (let f = 1; f < 5; f++) bar(Gm.fr, eW, dA + (dB - dA) * f / 5 - .04, dA + (dB - dA) * f / 5 + .04, -D + .12, 0, 6.0, .06);
+    bar(Gm.fr, eW, dA, dB, -.6, 4.5, 5.7, .35); signW = [eW, dA, dB]; }
+  // 북서 모서리 広場A: 뚫린 광장(4층 바닥 높이까지), 구리색 천장, 벽면 녹화(북쪽을 보는 벽)·건물명 보(서쪽을 보는 면)
+  { const eA = seg([PA, PB], [PA, tw(PA)], [1, 0]), eB = seg([PA, PB], [PN, PB], [0, 1]);
+    cap([[PA, PB], [PN, PB], [PN, tw(PN)], [PA, tw(PA)]], YA - .3, M.cu);
+    quad(Gm.dk, eA.at(0), eA.at(eA.L), 0, 4.4); quad(Gm.fr, eA.at(0), eA.at(eA.L), 4.4, YA - .3);
+    for (const [y0, y1] of [[4.9, 9.3], [9.9, 14.3]]) bar(Gm.grn, eA, 1.2, eA.L - 1.6, .12, y0, y1, .14);
+    quad(Gm.pgL, eB.at(0), eB.at(eB.L), 0, YA - .3); for (const y of [3.2, 10.7]) bar(Gm.fr, eB, 0, eB.L, .08, y - .08, y + .08, .06); bar(Gm.fr, eB, eB.L / 2 - .06, eB.L / 2 + .06, .08, 0, YA - .3, .08);
+    bar(Gm.fr, eB, 0, eB.L, .9, 5.7, 6.8, .3); signA = [eB, .6, eB.L - .6];
+    for (const [s, t] of [[PN - .55, tw(PN) - .6], [PN - .55, 57.2], [89.2, tw(89.2) - .6]]) { const w = w2(s, t); Gm.fr.box(w[0], w[1], G, G + YA, S, .5, .5); }
+    // 매화 장식(흰 원판 5개)
+    const om = new THREE.MeshStandardMaterial({ color: 0xf3f2ee, roughness: .5, metalness: .2 }); for (const [d, y, r] of [[5.5, 12.6, .62], [9.6, 11.2, .5], [13.2, 7.6, .66], [6.8, 6.3, .5], [15.4, 12.9, .45]]) { if (d > eA.L - 2) continue; const p = P3(...eA.at(d, .34), y), c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .12, 10), om); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(S[0], 0, S[1])); c.position.set(p[0], p[1], p[2]); c.castShadow = true; grp.add(c); } }
+  // ── 6~7층 서면 북쪽: 틀 뒤 테라스 + 양 끝 유리 상자, 모서리는 밝은 틀의 유리 상자가 감쌈 ──
+  { const box = (poly, faces, y0, y1) => { for (const [i, out] of faces) { const e = seg(poly[i], poly[(i + 1) % poly.length], out), n = Math.max(1, Math.round(e.L / 1.8)), w = e.L / n; for (let j = 0; j < n; j++) quad(hash(i, j, poly[0][0]) < .5 ? Gm.bxL : Gm.bx, e.at(w * j), e.at(w * (j + 1)), y0, y1);
+        for (let j = 0; j <= n; j++) bar(Gm.bf, e, w * j - .035, w * j + .035, .04, y0, y1, .05); for (const y of y1 - y0 > 7 ? [y0 + .1, FL[7], y1 - .1] : [y0 + .1, y1 - .1]) bar(Gm.bf, e, 0, e.L, .04, y - .07, y + .07, .05); } cap(poly, y1, M.roof); };
+    box([[6, 63.6], [6, tw(6)], [13.2, tw(13.2)], [13.2, 63.6]], [[0, [-1, 0]], [1, [0, 1]], [2, [1, 0]]], FL[6], FL[8]);
+    box([[49.2, 63.6], [49.2, tw(49.2)], [56.4, tw(56.4)], [56.4, 63.6]], [[0, [-1, 0]], [1, [0, 1]], [2, [1, 0]]], FL[6], FL[8]);
+    box([[56.4, 63.6], [56.4, tw(56.4)], [78, tw(78)], [78, 63.6]], [[1, [0, 1]]], FL[6], FL[7]);
+    box([[78, 63.6], [78, tw(78)], [PN, tw(PN)], [PN, 56.4], [92.4, 56.4], [92.4, 63.6]], [[0, [-1, 0]], [1, [0, 1]], [2, [1, 0]], [3, [0, -1]]], FL[6], FL[8]);
+    // 틀은 6~7층에서도 서면 저층부 선을 따라 이어짐(뒤는 테라스)
+    const e = seg([s0, tw(s0)], [78, tw(78)], [0, 1]); for (const sv of BS) { if (sv > 78.1 || (sv > 6.1 && sv < 13.1)) continue; pier(e, (sv - s0) * K + (sv === s0 ? .3 : 0), FL[6], FL[8], .3, .3); }
+    beam(e, 0, e.L, FL[8], .04, .3); bar(Gm.bx, seg([56.4, tw(56.4)], [78, tw(78)], [0, 1]), 0, 21.6 * K, -.45, FL[7], FL[7] + 1.15, .03);
+    for (let sv = 58; sv < 77; sv += 2.3) { const w = w2(sv, 63.6 + 1.3 + hash(sv, 3) * Math.max(.3, tw(sv) - 63.6 - 2.8)), big = hash(sv, 9) < .35; ter.push([w[0], G + FL[7] + (big ? 2.0 : .65), w[1], big ? 1.2 + hash(sv, 1) * .5 : .8 + hash(sv, 2) * .4, big ? 1.15 : .75]); } }
+  // 저층부 옥상(6층) 테라스: 유리 난간 + 식재
+  { const lf = [], R = (() => { let s = 77; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+    const eE = seg([s0, te(s0)], [PN, te(PN)], [0, -1]); bar(Gm.bx, eE, 0, eE.L, -.35, FL[6], FL[6] + 1.15, .03); const eW2 = seg([s0, tw(s0)], [49.2, tw(49.2)], [0, 1]); bar(Gm.bx, eW2, 0, eW2.L, -.3, FL[6], FL[6] + 1.15, .03);
+    const eN = seg([PN, te(PN)], [PN, 56.4], [1, 0]); bar(Gm.bx, eN, 0, eN.L, -.3, FL[6], FL[6] + 1.15, .03);
+    for (let s = 1; s < 91; s += 2.6 + R() * 1.6) { const dep = -1.2 - te(s); if (dep < 2.2) continue; const big = R() < .3, p = w2(s, te(s) + 1.5 + R() * Math.max(.2, dep - 3.4)); lf.push([p[0], G + FL[6] + (big ? 2.4 : .7), p[1], big ? 1.5 + R() * .6 : .9 + R() * .5, big ? 1.1 : .75]); }
+    for (let s = 15; s < 48; s += 2.6 + R()) { if (tw(s) - 63.6 < 1.6) continue; const w = w2(s, 63.6 + (tw(s) - 63.6) / 2); lf.push([w[0], G + FL[6] + .6, w[1], .75 + R() * .3, .75]); }
+    for (let t = 2; t < 54; t += 3.2 + R()) { const w = w2(93.4, t); lf.push([w[0], G + FL[6] + .55, w[1], .65 + R() * .25, .75]); }
+    const lm = tbShrubs(lf.concat(ter), std(0x4b7436, 1)); if (lm) grp.add(lm); }
+  for (const k in Gm) { const m = Gm[k].mesh(M[k]); if (m) grp.add(m); }
+  // 건물명 글자(서면 입구 보 · 광장 A 보)
+  { const c = document.createElement('canvas'); c.width = 1024; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#2b2d2f'; g.fillRect(0, 0, 1024, 96); g.fillStyle = '#f4f2ec'; g.font = '600 54px "Helvetica Neue", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; try { g.letterSpacing = '14px'; } catch (e) {} g.fillText('ONE FUKUOKA BLDG.', 512, 50);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const sm = night(new THREE.MeshStandardMaterial({ map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0, roughness: .6, side: THREE.DoubleSide }));
+    for (const [sg, o, y] of [[signW, -.18, 5.1], [signA, 1.27, 6.25]]) { const [e, dA, dB] = sg, m = (dA + dB) / 2, w = Math.min(9.6, dB - dA - .6), a = P3(...e.at(m + w / 2, o), y - .45), b = P3(...e.at(m - w / 2, o), y - .45), cc = P3(...e.at(m - w / 2, o), y + .45), d = P3(...e.at(m + w / 2, o), y + .45);   // 밖에서 볼 때 왼쪽(북)에서 오른쪽(남)으로 읽히게
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...cc, ...a, ...cc, ...d], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); geo.computeVertexNormals(); grp.add(new THREE.Mesh(geo, sm)); }
+  }
+  // 충돌: 저층부 외곽(광장 A는 비움)
+  { const P = [[s0, te(s0)], [PN, te(PN)], [PN, PB], [PA, PB], [PA, tw(PA)], [s0, tw(s0)]].map(p => w2(p[0], p[1]));
+    const c = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 6, bevelEnabled: false }).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); c.position.y = G; grp.add(c); try { c.geometry.computeBoundsTree(); } catch (e) {} colliders.push(c); }
 }
 // 天神ブリッククロス — 2025-04-09 준공. 天神1-14-18, 北棟 지상 18층·南棟 13층 (日本生命·積水ハウス 보도자료)
 //  외벽: 赤煉瓦文化館·天神地下街를 잇는 "レンガ調の化粧壁" — 사진(Commons 'TENJIN BRICK CROSS', 보도자료 외관): 짙은 갈색 굵은 격자(칸마다 가는 창살 1개, 아래쪽 작은 유리 가로대), 저층 2개층은 벽돌 기둥 열주
@@ -5202,7 +5332,7 @@ function tj3Remodel(grp, collide, M) {
 function buildTenjinCore() {
   const G = groundY, grp = new THREE.Group(); grp.name = 'TenjinCore'; scene.add(grp);
   // 예전 GLB의 잘못된 조각 숨기기(충돌체에서도 빼기)
-  { let n = 0; const t = () => { const r = world.tenjinHero; if (!r) { if (++n < 7200) setTimeout(t, 500); return; } const kill = []; r.traverse(o => { if (o.isMesh && /^(parco[NSA]|iwaMain|iwaNew)_/.test(o.name)) kill.push(o); }); for (const o of kill) { o.parent.remove(o); const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); } world.tenjinFixed = true; }; t(); }
+  { let n = 0; const t = () => { const r = world.tenjinHero; if (!r) { if (++n < 7200) setTimeout(t, 500); return; } const kill = []; r.traverse(o => { if (o.isMesh && /^(parco[NSA]|iwaMain|iwaNew|one)_/.test(o.name)) kill.push(o); }); for (const o of kill) { o.parent.remove(o); const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); } world.tenjinFixed = true; }; t(); }
   const M = (c, r = .7, m = 0, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, o));
   const tex = (k, w, h, draw, rx = 1, ry = 1) => { const t = kgTex(k, draw, w, h); return t; };
   // 베이지 석재 + 가로 띠창(층고 4.2m, 가로 3m 한 칸)
@@ -5796,7 +5926,7 @@ function buildTenjinHero() {
       if (mt.emissiveMap) { mt.emissive = new THREE.Color(1, 1, 1); mt.emissiveIntensity = 0; night.push(mt); }
       try { o.geometry.computeBoundsTree(); } catch (e) {} colliders.push(o); });
     // 새 모델로 바꾼 옛 조각(파르코·이와타야 본관/신관·다이마루)은 화면에 넣기 전에 바로 뺀다. 예전에는 0.5초 간격 확인이 2분에서 끝나서, 이 파일이 그보다 늦게 오면 옛 조각이 새 모델 위에 그대로 겹쳐 남았음.
-    { const kill = []; root.traverse(o => { if (o.isMesh && /^(parco[NSA]|iwaMain|iwaNew)_/.test(o.name)) kill.push(o); }); for (const o of kill) { o.parent.remove(o); const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); }
+    { const kill = []; root.traverse(o => { if (o.isMesh && /^(parco[NSA]|iwaMain|iwaNew|one)_/.test(o.name)) kill.push(o); }); for (const o of kill) { o.parent.remove(o); const i = colliders.indexOf(o); if (i >= 0) colliders.splice(i, 1); }
       for (const o of root.children) if (/^dai/.test(o.name)) { o.visible = false; o.traverse(m => { const i = colliders.indexOf(m); if (i >= 0) colliders.splice(i, 1); }); } world.tenjinFixed = true; world.tenjinKilled = kill.length; }
     scene.add(root); world.tenjinHero = root; world.heroNight = (world.heroNight || []).concat(night); applyEnv();
   }, undefined, e => console.warn('tenjin.glb', e));
