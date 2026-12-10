@@ -3120,8 +3120,8 @@ function buildOneFk() {
   const M = { fr: std(0x2b2d2f, .5, { metalness: .55 }), gl: std(0x4e6578, .08, { metalness: .8, envMapIntensity: 1.15 }), glB: std(0x98a4ab, .4, { metalness: .25 }), glL: night(std(0x4e6578, .1, { metalness: .6, emissive: 0xffe2b0, emissiveIntensity: 0 })),
     pg: std(0x5d7384, .07, { metalness: .72, envMapIntensity: 1.2 }), pgL: night(std(0x586a75, .1, { metalness: .5, emissive: 0xe2b577, emissiveIntensity: 0 })),
     bx: std(0x6f8fa3, .06, { metalness: .68, envMapIntensity: 1.2 }), bxL: night(std(0x6f8fa3, .08, { metalness: .5, emissive: 0xffe4bd, emissiveIntensity: 0 })), bf: std(0xd5d9db, .4, { metalness: .5 }),
-    lv: std(0x3b3e41, .7, { metalness: .4 }), cu: night(std(0x86502e, .65, { metalness: .2, emissive: 0x4a2410, emissiveIntensity: 0 })), st: std(0xe5e1d7, .75), dk: std(0x1d1f21, .7), deck: std(0x8b8b87, .9), roof: std(0x38393b, .9),
-    grn: std(0x3f6a30, 1), wh: std(0xf2f1ec, .55) };
+    lv: std(0x3b3e41, .7, { metalness: .4 }), cu: night(std(0x6b4127, .7, { metalness: .15, emissive: 0x5a3015, emissiveIntensity: 0 })), st: std(0xe5e1d7, .75), dk: std(0x1d1f21, .7), deck: std(0x8b8b87, .9), roof: std(0x38393b, .9),
+    grn: std(0x33552a, 1), wh: std(0xf2f1ec, .55) };
   const Gm = {}; for (const k in M) Gm[k] = tbGeo(); let signW = null, signA = null; const ter = [];
   const seg = (a, b, out) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n = [t[1], -t[0]]; if (n[0] * out[0] + n[1] * out[1] < 0) n = [-n[0], -n[1]];
     return { a, b, L, t, n, at: (d, o = 0) => [a[0] + t[0] * d + n[0] * o, a[1] + t[1] * d + n[1] * o], ax: [S[0] * t[0] + T[0] * t[1], S[1] * t[0] + T[1] * t[1]] }; };
@@ -3146,7 +3146,7 @@ function buildOneFk() {
       // 18~19층 로지아: 물러난 유리, 구리색 천장·기둥 안쪽
       quad(hash(i, 18, a[0] - a[1]) < .5 ? Gm.glL : Gm.gl, e.at(d0 - .32, -2.6), e.at(d1 + .32, -2.6), FL[18], TOP);
       quad4(Gm.cu, [...e.at(d0, .3), TOP - .06], [...e.at(d1, .3), TOP - .06], [...e.at(d1, -2.6), TOP - .06], [...e.at(d0, -2.6), TOP - .06]);
-      for (const d of [d0 + .07, d1 - .07]) quad(Gm.cu, e.at(d, .36), e.at(d, -2.6), FL[18] + .3, TOP - .06);
+      for (const [d, sg] of [[d0, 1], [d1, -1]]) { bar(Gm.fr, e, Math.min(d, d + sg * .2), Math.max(d, d + sg * .2), .04, FL[18], TOP, .34); quad(Gm.cu, e.at(d + sg * .27, .2), e.at(d + sg * .27, -2.6), FL[18] + .3, TOP - .06); }
       quad4(Gm.dk, [...e.at(d0, .3), FL[18] + .27], [...e.at(d1, .3), FL[18] + .27], [...e.at(d1, -2.6), FL[18] + .27], [...e.at(d0, -2.6), FL[18] + .27]);
       bar(Gm.fr, e, d0, d1, -2.5, FL[19] - .15, FL[19] + .15, .08); }
     bar(Gm.fr, e, -.1, e.L + .1, -.08, TOP, 90.0, .5); };
