@@ -3274,31 +3274,142 @@ function buildHulicSquare() {
     const nn = (() => { const cx = P.reduce((s, q) => s + q[0], 0) / 4, cz = P.reduce((s, q) => s + q[1], 0) / 4; const d = Math.sign((mx - cx) * nx + (mz - cz) * nz) || 1; return [nx * d, nz * d]; })();
     ntText('HULIC', '#127a8c', 1.3, mx + nn[0] * 1.0, 88.6, mz + nn[1] * 1.0, nn[0], nn[1], { w: 800 }); }
 }
-// 天神住友生命FJビジネスセンター — 2025-06 준공. 天神2-8-35, 지상 24층·높이 약 113m, 건축면적 약 1,885㎡ (福岡市 인정 빌딩 페이지·보도자료)
-//  계획 설명(data-max 2022): 각 층 오피스에서 바로 나가는 발코니, 敷地 북서 코너 광장 / 사진(Commons '天神住友生命FJビジネスセンター'): 세로 핀 유리 커튼월 + 둥근 모서리에 층마다 둥근 발코니와 흰 세로 핀
-//  게임에는 철거 전 건물 4동(38~46m)이 남아 있어 숨김 처리. 둥근 모서리 = OSM 외곽의 북서 모따기(979.3,−109.1)~(965,−96.1)
+// 天神住友生命FJビジネスセンター — 2026-12 다시 제작 (이전: 지도 외곽선 전체(광장 포함)를 밀어 올린 기둥 + 유리 사진 한 장, 모서리에 같은 폭의 발코니 띠)
 function buildFJ() {
-  const lx = (p1, p2, p3, p4) => { const d = (p1[0] - p2[0]) * (p3[1] - p4[1]) - (p1[1] - p2[1]) * (p3[0] - p4[0]); const t = ((p1[0] - p3[0]) * (p3[1] - p4[1]) - (p1[1] - p3[1]) * (p3[0] - p4[0])) / d; return [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]; };
-  const NWc = lx([917.7, -83.2], [965.0, -96.1], [984.3, -121.8], [984.9, -119.5]);
-  const Q = [[917.7, -83.2], [906.6, -123.4], [957.8, -137.4], [963.6, -116.2], [984.3, -121.8], NWc];
-  // 북서 모서리만 둥글게(R 16m) — 나머지는 그대로
-  const R = ncbRoundPoly(Q, 16, 12); const P = []; let arc = [];
-  R.forEach((p, i) => { const vi = Math.floor(i / 13); if (vi === 5) { P.push([p[0], p[1]]); arc.push([p[0], p[1]]); } else if (i % 13 === 6) P.push(Q[vi]); });
-  const fl = [7, 5]; for (let i = 0; i < 22; i++) fl.push(4.4); // 108.8m + 크라운
-  const sk = { glass: 0x9db3c7, wall: 0x8e9aa3, mull: 0xc8cfd4, spand: .4, pitch: 1.5, mullW: .1, mullD: .45, recess: .1, lit: .35 };
-  buildFacadeBldg({ name: 'FJ', vols: [{ poly: P, y0: 0, y1: 108.8, parapet: 4.2, parapetCol: 0xc8cfd4, floors: fl.map((h, i) => ({ h, kind: i < 2 ? 'shop' : 'glass' })), skin: sk, seed: 61 }] });
-  // 둥근 모서리: 층마다 1.8m 내민 발코니 슬래브 + 유리 난간 + 흰 세로 핀(전 높이)
-  const cx = arc.reduce((s, p) => s + p[0], 0) / arc.length, cz = arc.reduce((s, p) => s + p[1], 0) / arc.length;
-  const ctr = (() => { const a = arc[0], b = arc[arc.length - 1], m = arc[Math.floor(arc.length / 2)]; const ax = (a[0] + b[0]) / 2, az = (a[1] + b[1]) / 2; return [ax - (m[0] - ax) * 1.6, az - (m[1] - az) * 1.6]; })();
-  const outP = arc.map(p => { const dx = p[0] - ctr[0], dz = p[1] - ctr[1], l = Math.hypot(dx, dz); return [p[0] + dx / l * 1.8, p[1] + dz / l * 1.8]; });
-  const slabM = new THREE.MeshStandardMaterial({ color: 0xd9dcdf, roughness: .6 }), finM = new THREE.MeshStandardMaterial({ color: 0xf0f1f2, roughness: .45 }), railM = new THREE.MeshStandardMaterial({ color: 0xbfd0dc, roughness: .05, metalness: .3, transparent: true, opacity: .45, side: THREE.DoubleSide, depthWrite: false });
-  const ring = arc.concat(outP.slice().reverse()); const shp = new THREE.Shape(ring.map(([x, z]) => new THREE.Vector2(x, -z)));
-  let y = 12; for (let i = 2; i < 24; i++) { const g = new THREE.ExtrudeGeometry(shp, { depth: .3, bevelEnabled: false }); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, slabM); m.position.y = groundY + y; m.castShadow = true; scene.add(m);
-    const rp = []; for (let k = 0; k < outP.length - 1; k++) { const a = outP[k], b = outP[k + 1]; rp.push(a[0], groundY + y + .3, a[1], b[0], groundY + y + .3, b[1], b[0], groundY + y + 1.4, b[1], a[0], groundY + y + .3, a[1], b[0], groundY + y + 1.4, b[1], a[0], groundY + y + 1.4, a[1]); }
-    const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rg.computeVertexNormals(); scene.add(new THREE.Mesh(rg, railM)); y += 4.4; }
-  for (let k = 0; k < outP.length; k++) { const p = outP[k], dx = p[0] - ctr[0], dz = p[1] - ctr[1], l = Math.hypot(dx, dz); for (const off of [0, .5]) { if (off && k === outP.length - 1) continue;
-      const q = off ? [(p[0] + outP[k + 1][0]) / 2, (p[1] + outP[k + 1][1]) / 2] : p; const f = new THREE.Mesh(new THREE.BoxGeometry(.12, 109 - 12, .7), finM); f.position.set(q[0] + dx / l * .2, groundY + 12 + 48.5, q[1] + dz / l * .2); f.rotation.y = Math.atan2(dx, dz); f.castShadow = true; scene.add(f); } }
+  // 天神住友生命FJビジネスセンター — 天神2-8-35, 2025-06-30 준공·2025-09-03 개업. 설계 日建設計·竹中工務店, 시공 竹中工務店
+  //  수치: 敷地 2,820.15㎡ / 建築面積 1,884.86㎡ / 지상 24층·지하 2층·塔屋 2층 / 높이 112.96m(軒高 105.66m) / 基準階 貸室 5~17층 약 1,268㎡, 18~23층 약 1,114㎡ (skyskysky.net 건물 자료·준공 보도자료)
+  //  평면: 준공 보도자료의 中層階平面図에서 직접 읽음(기둥 한 칸을 7.2m로 두고 축척)
+  //   · 북쪽 벽 직선부 49.2m, 서쪽 유리선까지 52.7m. 기둥은 동서 7.2m × 7줄, 남북 6.0m 간격. 창살은 기둥 한 칸의 1/4 = 1.8m
+  //   · 북서 발코니: 북쪽 벽 끝에서 시작해 모서리를 돌아 서쪽 벽을 따라 약 22m — 가운데가 3m쯤 부푼 초승달 모양
+  //   · 코어는 남동쪽(u 0~39.4, v 18~31.8), 사무실은 북쪽 띠 + 남서쪽 블록(u 36.1~52.7, v ~37.6)
+  //  위치: OSM 건물 외곽(way 1348627645)의 북동 모서리·변 방향에 평면도를 맞춤. OSM 외곽에서 북서로 튀어나온 삼각형은 건물이 아니라 광장(明治通り가 꺾여 대각선으로 지나는 자리 — 현장 안내판의 1F 平面図와 일치)
+  //  입면: skyskysky.net 2026-05-14 사방 사진(북·북동·북서·서·남서·남·남동) + 사용자 제공 사진 11장
+  //   · 18층부터 북면 전체가 약 3.6m 물러남(貸室 1,268→1,114㎡ = 154㎡ ÷ 북면 49m ≈ 3.1m와 맞음). 발코니도 18~23층은 북쪽에서 3.6m 들어가고 남쪽 끝이 짧음
+  //   · 발코니는 3층부터 층마다: 흰 슬래브 띠 + 화단 + 유리 난간, 1.8m 간격의 가는 흰 기둥이 전 층을 관통
+  //   · 유리 커튼월 + 1.8m 간격 흰 세로 핀(비스듬히 보면 면이 하얗게 보일 만큼 깊음), 핀은 옥상 위로 빗처럼 솟음
+  //   · 저층: 3층 슬래브 밑 목재 천장, 2층 테라스(흰 띠·식재·유리 난간), 1층 유리 점포(북서 모서리가 둥근 Shop·Cafe), 북동쪽은 2층으로 오르는 큰 계단·통로·필로티, 짙은 회색 사각 기둥
+  //   · 남면은 코어 앞 회색 루버 격자, 동면은 북쪽 유리 조금 + 회색 패널 벽, 남서 블록 남면은 아래 회색 벽 + 위 유리
+  //  추정: 층고(1·2층 6.4m, 3층 이상 4.28m — 軒高 105.66m에 맞춰 배분), 핀 깊이 .55m, 18층 이상 발코니 남쪽 끝, 저층부 치수(테라스 폭·계단 폭·점포 유리선), 塔屋 크기, 광장 시설물 위치, 동면 유리 폭
+  const G = groundY, grp = new THREE.Group(); grp.name = 'FK_FJ'; scene.add(grp);
+  const O = [917.7, -83.2], U = [.9648, -.2631], V = [-.2631, -.9648];                       // u = 서쪽(북면을 따라), v = 남쪽
+  const w2 = (u, v) => [O[0] + U[0] * u + V[0] * v, O[1] + U[1] * u + V[1] * v], P3 = (u, v, y) => { const p = w2(u, v); return [p[0], G + y, p[1]]; };
+  const wd = t => [U[0] * t[0] + V[0] * t[1], U[1] * t[0] + V[1] * t[1]];
+  const FL = n => n <= 1 ? 0 : n === 2 ? 6.4 : 12.8 + (n - 3) * 4.28, TOP = 105.66, Y18 = FL(18), Y24 = FL(24), SOF = 12.24;
+  const std = (c, r, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...o });
+  const night = m => { (world.heroNight = world.heroNight || []).push(m); return m; };
+  const frac = x => x - Math.floor(x), hash = (a, b, c = 0) => frac(Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453);
+  const M = { gl: std(0x4d7aa6, .07, { metalness: .8, envMapIntensity: 1.2 }), glB: std(0x5e88b1, .1, { metalness: .72, envMapIntensity: 1.15 }), glL: night(std(0x4d7aa6, .1, { metalness: .6, emissive: 0xdcc394, emissiveIntensity: 0 })),
+    sp: std(0x6586a4, .12, { metalness: .7, envMapIntensity: 1.1 }), scr: std(0x8fb0c9, .08, { metalness: .6, envMapIntensity: 1.25 }), mul: std(0xcfd6da, .4, { metalness: .5 }),
+    fin: std(0xf0f1f0, .5, { metalness: .1 }), slab: std(0xe9eae7, .6), sof: std(0xc9cbc9, .7), deck: std(0x9c9a94, .9),
+    bg: std(0x263847, .1, { metalness: .75, envMapIntensity: 1.0 }), bgL: night(std(0x2b3f50, .12, { metalness: .5, emissive: 0xcfb284, emissiveIntensity: 0 })),
+    rail: std(0x93b9d4, .06, { metalness: .6, envMapIntensity: 1.3 }), grn: std(0x4b7436, 1),
+    wood: std(0xbd8a58, .8, { emissive: 0x6b4420, emissiveIntensity: .3 }), wh: std(0xf1f1ee, .55), col: std(0x2c2e31, .6, { metalness: .2 }), dk: std(0x1b1d20, .8),
+    gp: std(0x6f7276, .7, { metalness: .2 }), lv: std(0xa3a7ab, .55, { metalness: .4 }), lvD: std(0x34373b, .8),
+    lobby: night(std(0x4f6676, .1, { metalness: .55, emissive: 0x8f7046, emissiveIntensity: 0 })), shop: night(std(0x7d929b, .08, { metalness: .45, emissive: 0xa08558, emissiveIntensity: 0 })),
+    pave: std(0xb9b6ae, .95), roof: std(0x4a4c4f, .9), ivy: std(0x3f6630, 1), brk: std(0x6a4a32, .85) };
+  const Gm = {}; for (const k in M) Gm[k] = tbGeo();
+  const seg = (a, b, out) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; let n = [t[1], -t[0]]; if (n[0] * out[0] + n[1] * out[1] < 0) n = [-n[0], -n[1]];
+    return { a, b, L, t, n, at: (d, o = 0) => [a[0] + t[0] * d + n[0] * o, a[1] + t[1] * d + n[1] * o], ax: wd(t) }; };
+  const quad = (g, p, q, y0, y1) => g.quad(P3(p[0], p[1], y0), P3(q[0], q[1], y0), P3(q[0], q[1], y1), P3(p[0], p[1], y1));
+  const quad4 = (g, a, b, c, d) => g.quad(P3(...a), P3(...b), P3(...c), P3(...d));
+  const bar = (g, e, d0, d1, o, y0, y1, hp) => { const m = e.at((d0 + d1) / 2, o), w = w2(m[0], m[1]); g.box(w[0], w[1], G + y0, G + y1, e.ax, (d1 - d0) / 2, hp); };
+  const cap = (poly, y, mat) => { const sh = new THREE.Shape(poly.map(p => { const w = w2(p[0], p[1]); return new THREE.Vector2(w[0], -w[1]); })), g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); mat.side = THREE.DoubleSide; const m = new THREE.Mesh(g, mat); m.position.y = G + y; m.receiveShadow = true; grp.add(m); };
+  const strip = (g, A, B, yA, yB) => { for (let i = 0; i < A.length - 1; i++) quad4(g, [...A[i], yA], [...A[i + 1], yA], [...B[i + 1], yB], [...B[i], yB]); };
+  const vwall = (g, A, y0, y1) => strip(g, A, A, y0, y1);
+  const inset = (A, B, d) => A.map((p, i) => { const q = B[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]), f = L < .01 ? 0 : Math.min(1, d / L); return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; });
+  const walk = (P, step, s0, fn) => { let acc = s0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .01) continue; while (acc <= L) { const f = acc / L; fn([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], [(b[0] - a[0]) / L, (b[1] - a[1]) / L]); acc += step; } acc -= L; } };
+  const post = (g, p, t, y0, y1, ha, hp) => { const w = w2(p[0], p[1]); g.box(w[0], w[1], G + y0, G + y1, wd(t), ha, hp); };
+  const lf = [];
+
+  // ── 유리 커튼월 + 흰 세로 핀: 층마다 위쪽은 투명 유리(7.2m 단위로 밝기 변화), 아래쪽 .9m는 스팬드럴 ──
+  const wall = (a, b, out, k0, k1, o = {}) => { const e = seg(a, b, out), n = o.n || Math.max(1, Math.round(e.L / 1.8)), w = e.L / n;
+    for (let k = k0; k <= k1; k++) { const y0 = FL(k), y1 = k === 24 ? TOP : FL(k + 1);
+      if (k === 24) { quad(Gm.scr, e.at(0), e.at(e.L), y0, y1); continue; }
+      quad(Gm.sp, e.at(0), e.at(e.L), y0, y0 + .9); bar(Gm.mul, e, 0, e.L, .03, y0 + .86, y0 + .94, .035);
+      for (let j = 0; j < n; j += 4) { const r = hash(j, k, a[0] * 1.3 + a[1] * .7); quad(r < .1 ? Gm.glB : r < .34 ? Gm.glL : Gm.gl, e.at(w * j), e.at(Math.min(e.L, w * (j + 4))), y0 + .9, y1); } }
+    if (!o.noFin) for (let j = o.f0 ? 1 : 0; j <= n - (o.f1 ? 1 : 0); j++) bar(Gm.fin, e, w * j - .08, w * j + .08, .3, FL(k0) - (o.drop || 0), k1 === 24 ? TOP + .35 : FL(k1 + 1) + (o.comb || 0), .275);
+    return e; };
+  // 북면(明治通り): 3~17층은 v=1.0, 18층부터 3.6m 물러남
+  { const e = wall([0, 1], [49.2, 1], [0, -1], 3, 17, { drop: .4, comb: 1.3 }); quad(Gm.sp, e.at(0), e.at(e.L), Y18, Y18 + 1.1);
+    wall([0, 4.6], [49.2, 4.6], [0, -1], 18, 24);
+    cap([[0, 1], [49.2, 1], [49.2, 4.6], [0, 4.6]], Y18 + .03, M.roof);
+    bar(Gm.wh, seg([0, .6], [49.2, .6], [0, -1]), 0, 49.2, 0, SOF - .04, 13.0, .16); bar(Gm.wh, seg([-.1, .44], [-.1, 9], [-1, 0]), 0, 8.56, 0, SOF - .04, 13.0, .16); }
+  // 서면 남쪽(발코니 남쪽 끝 ~ 남서 모서리)·남서 블록 남면·동면 북쪽 유리
+  wall([52.7, 23.1], [52.7, 38.6], [1, 0], 3, 17, { f0: 1 }); wall([52.7, 23.1], [52.7, 38.6], [1, 0], 18, 24, { f0: 1 }); wall([52.7, 20.8], [52.7, 23.1], [1, 0], 18, 24, { n: 1, f0: 1 });
+  wall([52.7, 38.6], [36.1, 38.6], [0, 1], 6, 24);
+  wall([0, 1], [0, 8.2], [-1, 0], 3, 17, { f1: 1 }); wall([0, 4.6], [0, 8.2], [-1, 0], 18, 24, { f1: 1 }); quad(Gm.sp, [0, 1], [0, 4.6], Y18, Y18 + 1.1);
+  // 회색 패널 벽: 동면(코어), 남서 블록 동쪽 옆면·남면 아래, 서면 아래
+  quad(Gm.gp, [0, 8.2], [0, 9], 12.8, TOP); quad(Gm.gp, [0, 9], [0, 34.7], 0, TOP + .3);
+  quad(Gm.gp, [36.1, 34.7], [36.1, 38.6], 0, TOP); quad(Gm.gp, [52.7, 38.6], [36.1, 38.6], 0, FL(6)); quad(Gm.gp, [52.7, 23.8], [52.7, 38.6], 0, 12.8);
+  for (const [y0, y1] of [[2.2, 4.6], [14.5, 16.4]]) bar(Gm.lvD, seg([52.7, 38.6], [36.1, 38.6], [0, 1]), 3, 9, .06, y0, y1, .05);
+  // 남면: 코어 벽 + 앞에 뜬 루버 격자(가로 살 + 1.8m 간격 세로 살)
+  { const e = seg([36.1, 34.7], [0, 34.7], [0, 1]); quad(Gm.gp, e.at(0, -.9), e.at(e.L, -.9), 0, TOP); quad(Gm.gp, e.at(0), e.at(e.L), 0, 7.6);
+    for (let y = 8.2; y < TOP - .3; y += 1.07) bar(Gm.lv, e, 0, e.L, -.1, y - .13, y + .13, .09);
+    for (let d = .9; d < e.L; d += 1.8) bar(Gm.lv, e, d - .07, d + .07, .05, 7.6, TOP, .1);
+    bar(Gm.gp, e, 0, e.L, -.4, TOP - .5, TOP + .3, .5); }
+
+  // ── 북서 발코니 ──
+  const LO = [[49.2, .8], [50.6, 1.3], [52, 2.35], [53.5, 3.8], [54.8, 5.1], [55.4, 6.7], [55.7, 8.2], [55.7, 10.7], [55.5, 13.1], [55.1, 16.2], [54.5, 19.3], [53.7, 22], [52.7, 23.1]];
+  const LI = [[49.2, 1], [49.9, 1.9], [50.6, 2.9], [51.4, 3.9], [52, 4.9], [52.45, 6], [52.7, 7], [52.7, 10.7], [52.7, 13.1], [52.7, 16.2], [52.7, 19.3], [52.7, 22], [52.7, 23.1]];
+  const UO = [[49.2, 4.4], [50.6, 4.9], [52, 5.95], [53.5, 7.4], [54.8, 8.7], [55.4, 10.3], [55.7, 11.8], [55.7, 13.5], [55.5, 15.2], [55.1, 17], [54.5, 18.6], [53.7, 19.9], [52.7, 20.8]];
+  const UI = [[49.2, 4.6], [49.9, 5.5], [50.6, 6.5], [51.4, 7.5], [52, 8.5], [52.45, 9.6], [52.7, 10.6], [52.7, 13.5], [52.7, 15.2], [52.7, 17], [52.7, 18.6], [52.7, 19.9], [52.7, 20.8]];
+  const balcony = (BO, BI, k0, k1, sid) => { const IN = inset(BO, BI, .55), RL = inset(BO, BI, .64);
+    for (let k = k0; k <= k1 + 1; k++) { const y = FL(k), base = k === 3, roofK = k === k1 + 1;
+      if (!(sid && k === k0)) { strip(Gm.deck, BO, BI, y + .02, y + .02); if (!base) strip(Gm.sof, BO, BI, y - .36, y - .36); vwall(Gm.slab, BO, base ? SOF - .04 : y - .36, y + (k === 24 ? .14 : .5)); }
+      if (k === 24) { vwall(Gm.scr, RL, y + .14, TOP); continue; }
+      if (!(sid && k === k0)) { strip(Gm.grn, BO, IN, y + .5, y + .5); vwall(Gm.slab, IN, y + .02, y + .5); vwall(Gm.rail, RL, y + .5, y + 1.25);
+      let c = 0; walk(BO, 2.3, 1.1, p => { c++; if (hash(c, k, sid) < .6) { const w = w2(p[0], p[1]); lf.push([w[0], G + y + .72, w[1], .34 + hash(c, k, 3) * .2, .7]); } }); }
+      if (roofK) continue;
+      for (let i = 0; i < BI.length - 1; i++) { if (Math.hypot(BI[i + 1][0] - BI[i][0], BI[i + 1][1] - BI[i][1]) < .05) continue; quad(hash(i, k, sid + 5) < .3 ? Gm.bgL : Gm.bg, BI[i], BI[i + 1], y + .02, FL(k + 1) - .36); } }
+    walk(BO, 1.8, .9, (p, t) => post(Gm.fin, p, t, FL(k0) - (k0 === 3 ? .5 : 0), k1 === 23 ? TOP + .35 : FL(k1 + 1) + 1.3, .09, .14)); };
+  balcony(LO, LI, 3, 17, 0); balcony(UO, UI, 18, 23, 1);
+
+  // ── 옥상(24층 = 스카이테라스): 난간벽 안쪽 바닥 + 塔屋 ──
+  cap([[0, 4.6], ...UO, [52.7, 38.6], [36.1, 38.6], [36.1, 34.7], [0, 34.7]], Y24 + .05, M.roof);
+  { const w = w2(21, 21.5); Gm.lv.box(w[0], w[1], G + Y24, G + 112.7, U, 15, 9.5); Gm.gp.box(w[0], w[1], G + 112.7, G + 112.96, U, 15.3, 9.8); }
+
+  // ── 저층부 ──
+  const DO = [[49.2, .2], [51, .5], [52.7, 1.5], [54.4, 2.9], [55.8, 4.4], [56.6, 6.2], [56.9, 8], [56.9, 10.7], [56.7, 13.2], [56.2, 16.4], [55.4, 19.6], [54.3, 22.4], [52.9, 23.8]];     // 2층 테라스 가장자리
+  const G2 = [[0, 9], [17.3, 9], [17.3, 4.6], [46, 4.6], [48, 5.6], [49.1, 7.4], [49.4, 9.6], [49.4, 23.8]];                                                                     // 2층 유리선(동쪽은 필로티 뒤로 물러남)
+  const S1 = [[27, 2.2], [49.2, 2.2], [51, 2.5], [52.3, 3.3], [53.5, 4.5], [54.4, 6], [54.8, 8], [54.8, 10.7], [54.6, 13.2], [54.2, 16.3]];                                         // 1층 점포 유리선
+  // 3층 슬래브 밑 목재 천장(필로티·테라스 위)
+  cap([[0, .6], [49.2, .6], ...LO.slice(1), [49.4, 23.1], ...G2.slice(0, 7).reverse()], SOF, M.wood);
+  // 짙은 회색 사각 기둥(7.2m 간격)
+  for (const u of [1.9, 8.43, 15.63, 22.83, 30.03, 37.23, 44.43]) { const w = w2(u, 2.9); Gm.col.box(w[0], w[1], G, G + SOF, U, .65, .65); }
+  for (const v of [14.2, 20.2]) { const w = w2(51.4, v); Gm.col.box(w[0], w[1], G + 6.4, G + SOF, U, .5, .5); }
+  // 2층: 물러난 유리(로비·라운지) + 창살
+  vwall(Gm.lobby, G2, 6.42, SOF); walk(G2, 1.8, .9, (p, t) => post(Gm.col, p, t, 6.42, SOF, .05, .09)); quad(Gm.gp, [49.4, 23.8], [52.7, 23.8], 0, 12.8);
+  // 필로티 뒷벽(1층): 오피스 로비 유리 / 통로 안쪽
+  quad(Gm.lobby, [0, 9], [17.3, 9], .1, 6.42); quad(Gm.dk, [17.3, 9], [27, 9], 0, 5.46); quad(Gm.dk, [17.3, 4.6], [17.3, 9], 5.46, 6.42); quad(Gm.dk, [27, 2.2], [27, 9], 0, 5.46); bar(Gm.col, seg([0, 9], [17.3, 9], [0, -1]), 0, 17.3, .06, 6.3, 6.6, .08);
+  // 2층 테라스: 바닥·밑면·흰 띠·화단·유리 난간
+  { const poly = [[17.3, .2], ...DO, ...G2.slice(2).reverse()]; cap(poly, 6.42, M.deck); cap(poly, 5.46, M.sof);
+    quad(Gm.wh, [17.3, 4.6], [17.3, .2], 5.46, 6.42); quad4(Gm.dk, [17.3, 4.6, 5.46], [27, 4.6, 5.46], [27, 9, 5.46], [17.3, 9, 5.46]);
+    const edge = [[17.3, .2], ...DO], inn = [[17.3, .8], [49.2, .8], [50.8, 1.1], [52.4, 2.05], [54, 3.35], [55.3, 4.75], [56.05, 6.4], [56.3, 8.05], [56.3, 10.7], [56.1, 13.1], [55.6, 16.2], [54.85, 19.3], [53.8, 22], [52.9, 23.2]];
+    vwall(Gm.wh, edge, 5.46, 6.8); strip(Gm.grn, edge, inn, 6.8, 6.8); vwall(Gm.wh, inn, 6.42, 6.8);
+    const rl = inn.map((p, i) => [p[0] + (p[0] - edge[i][0]) * .15, p[1] + (p[1] - edge[i][1]) * .15]); vwall(Gm.rail, rl, 6.8, 7.6);
+    let c = 0; walk(edge.map((p, i) => [(p[0] + inn[i][0]) / 2, (p[1] + inn[i][1]) / 2]), 2.1, 1.6, p => { c++; if (hash(c, 2, 9) < .7) { const q = w2(p[0], p[1]); lf.push([q[0], G + 7.05, q[1], .4 + hash(c, 5, 1) * .25, .7]); } }); }
+  // 1층 점포: 둥근 모서리 유리 + 가는 흰 창살, 남쪽은 벽
+  vwall(Gm.shop, S1, .12, 5.46); walk(S1, 1.5, .75, (p, t) => post(Gm.mul, p, t, .12, 5.46, .03, .09)); vwall(Gm.col, S1, 0, .12); bar(Gm.col, seg([27, 2.2], [49.2, 2.2], [0, -1]), 0, 22.2, .05, 4.3, 4.55, .07);
+  quad4(Gm.gp, [54.2, 16.3, 0], [52.9, 23.8, 0], [52.9, 23.8, 5.46], [54.2, 16.3, 5.46]);
+  // 북동쪽 큰 계단(땅 → 2층 테라스): 흰 옆판 + 유리 난간, 아래는 벽면 녹화
+  { const a = 5.5, b = 17.3, h = 6.42, yAt = u => (u - a) / (b - a) * h;
+    for (const v of [0, 2.15]) { quad4(Gm.wh, [a - 1.2, v, 0], [b, v, h - 1.15], [b, v, h + .25], [a - .4, v, .25]); quad4(Gm.rail, [a, v, .25], [b, v, h + .25], [b, v, h + 1.1], [a, v, 1.1]); }
+    quad4(Gm.deck, [a, 0, 0], [b, 0, h], [b, 2.15, h], [a, 2.15, 0]); quad4(Gm.sof, [a - 1.2, 0, .02], [b, 0, h - 1.15], [b, 2.15, h - 1.15], [a - 1.2, 2.15, .02]);
+    quad4(Gm.ivy, [9.2, .15, 0], [b, .15, 0], [b, .15, h - 1.2], [9.2, .15, yAt(9.2) - 1.25]); quad4(Gm.ivy, [9.2, 2, 0], [b, 2, 0], [b, 2, h - 1.2], [9.2, 2, yAt(9.2) - 1.25]); quad(Gm.dk, [9.2, .15], [9.2, 2], 0, yAt(9.2) - 1.25); }
+  // 광장(북서): 포장 + 상징목(山桜, 높이 약 13m) + 벤치·화단
+  cap([[0, -.6], [49, -.6], [66.2, 8.2], [74.6, 17], [74.6, 19.7], [53.2, 19.8], [53.2, 23.8], [50, 23.8], [50, 9], [0, 9]], .05, M.pave);
+  { const tp = w2(61.5, 11.5), tr = new THREE.Mesh(new THREE.CylinderGeometry(.22, .34, 6.2, 8), M.brk); tr.position.set(tp[0], G + 3.1, tp[1]); tr.castShadow = true; grp.add(tr);
+    for (const [du, dv, y, r] of [[0, 0, 9.4, 3.2], [2.2, .9, 8.3, 2.6], [-2.1, 1.1, 8.5, 2.7], [.5, -2.3, 8.4, 2.5], [-.8, 2.3, 8.9, 2.4], [1.6, -1.2, 10.6, 2.3], [-1.3, -.9, 10.9, 2.3], [.3, .8, 11.6, 2.1], [2.6, -1.6, 7.6, 1.9], [-2.6, -1.2, 7.7, 1.9]]) { const q = w2(61.5 + du, 11.5 + dv); lf.push([q[0], G + y, q[1], r, .8]); }
+    const ring = seg([59.3, 11.5], [63.7, 11.5], [0, 1]); bar(Gm.brk, ring, 0, 4.4, 0, .05, .5, 2.2); { const q = w2(61.5, 11.5); Gm.grn.box(q[0], q[1], G + .5, G + .56, U, 2.0, 2.0); }
+    for (const [u0, v0, u1, v1] of [[56.5, 3.6, 62.5, 6.7], [66.5, 10.6, 71.5, 15.6]]) { const e = seg([u0, v0], [u1, v1], [0, 1]); bar(Gm.col, e, 0, e.L, .5, .05, .5, .5); bar(Gm.grn, e, .12, e.L - .12, .5, .5, .58, .38); for (let d = .8; d < e.L; d += 1.5) { const q = w2(...e.at(d, .5)); lf.push([q[0], G + .85, q[1], .45 + hash(d, u0) * .25, .75]); } }
+    for (const [u, v] of [[58.5, 16.5], [66, 17.5]]) { const q = w2(u, v); Gm.brk.box(q[0], q[1], G + .05, G + .47, U, 1.1, .28); } }
+  for (const k in Gm) { const m = Gm[k].mesh(M[k]); if (m) grp.add(m); }
+  { const lm = tbShrubs(lf, std(0x4f7a38, 1)); if (lm) grp.add(lm); }
+  // 충돌: 타워 + 테라스 외곽(광장은 비움)
+  { const P = [[0, .2], [49.2, .2], [54.4, 2.9], [56.9, 8], [56.2, 16.4], [52.9, 23.8], [52.7, 38.6], [36.1, 38.6], [36.1, 34.7], [0, 34.7]].map(p => w2(p[0], p[1]));
+    const c = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 6, bevelEnabled: false }).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); c.position.y = G; grp.add(c); try { c.geometry.computeBoundsTree(); } catch (e) {} colliders.push(c); }
 }
+
 // ------------------------------------------------------------ 福岡市赤煉瓦文化館 (旧日本生命九州支店, 1909, 辰野金吾·片岡安, 重要文化財)
 //  외곽: OSM way 314743807 / 높이: OSM 12m(처마) · PLATEAU 최고점 18.6m(돔 꼭대기)
 //  사진(Commons 'Fukuoka City Akarenga Cultural Center the façade … 20250909', 'the low-angle shot of the NW corner …'): 붉은 벽돌 + 흰 화강석 가로띠(辰野式), 2층,
