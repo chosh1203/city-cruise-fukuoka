@@ -2954,7 +2954,7 @@ function buildTBC2() {
     {k:18,y0:76.9,y1:81.4,aW:0,aS:0,bS:0,bE:0,ch:[[68.46,45.85],[68.46,0],[0,0]]}];
   const NCAP = [[0, D], [38.1, D], [38.1, 47.7], [46.3, 47.7], [46.3, 48.3], [63.7, 48.3], [63.7, 45.85]];
   const M = { flat: std(0x6c98cf, .07, { metalness: .72, envMapIntensity: 1.25 }), flatL: night(std(0x6c98cf, .07, { metalness: .6, emissive: 0xffe2b0, emissiveIntensity: 0 })), sp: std(0x5a80b2, .14, { metalness: .65 }),
-    cv: std(0x55799f, .06, { metalness: .74 }), cvL: night(std(0x55799f, .06, { metalness: .6, emissive: 0xffe2b0, emissiveIntensity: 0 })), at: night(std(0x4f7290, .06, { metalness: .7, emissive: 0xc88a48, emissiveIntensity: 0 })),
+    cv: std(0x466d8f, .06, { metalness: .78, envMapIntensity: 1 }), cvL: night(std(0x466d8f, .06, { metalness: .65, emissive: 0xffe2b0, emissiveIntensity: 0 })), at: night(std(0x3d5d79, .06, { metalness: .78, envMapIntensity: .9, emissive: 0xc88a48, emissiveIntensity: 0 })),
     fr: std(0x23282c, .45, { metalness: .6 }), mul: std(0x8ea2b6, .35, { metalness: .7 }), sof: std(0x2b3035, .6, { metalness: .3 }), led: std(0x8d9195, .9), nw: std(0xb3b8bb, .7, { metalness: .2 }), nw2: std(0x868d92, .6, { metalness: .35 }) };
   const Gm = {}; for (const k in M) Gm[k] = tbGeo();
   const frac = x => x - Math.floor(x), hash = (a, b, c) => frac(Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453);
@@ -2984,7 +2984,7 @@ function buildTBC2() {
         rail(Gm.fr, e, 0, e.L, .03, y0 - .06, y0 + .06, .05);
       } else if (e.L >= 2.6 && face !== 'X') { // 깎인 구역의 곧은 부분: 한 칸씩 비스듬히 튀어나온 톱니(모서리에 가까울수록 깊게), 층마다 반 칸 어긋남
         const ph = k % 2 ? MOD / 2 : 0, cs = cuts(e.L, c0 - ph, dc), east = um > W / 2, toB = face === 'S' ? (east ? dc > 0 : dc < 0) : dc < 0, zone = Math.min(40, face === 'W' ? F.aW : face === 'E' ? F.bE : east ? F.bS : F.aS);
-        for (let j = 0; j < cs.length - 1; j++) { const s0 = cs[j], s1 = cs[j + 1], cm = c0 + dc * (s0 + s1) / 2, dist = face === 'S' ? (east ? W - cm : cm) : cm, wgt = Math.max(0, Math.min(1, 1 - dist / zone)), dp = k === 1 ? 0 : .1 + .4 * wgt, mi = Math.round((cm - ph) / MOD), g = k > 5 && hash(k, mi, fid + 5) < .16 ? Gm.cvL : gM;
+        for (let j = 0; j < cs.length - 1; j++) { const s0 = cs[j], s1 = cs[j + 1], cm = c0 + dc * (s0 + s1) / 2, dist = face === 'S' ? (east ? W - cm : cm) : cm, wgt = Math.max(0, Math.min(1, 1 - dist / zone)), dp = k === 1 ? 0 : .15 + .7 * wgt, mi = Math.round((cm - ph) / MOD), g = k > 5 && hash(k, mi, fid + 5) < .16 ? Gm.cvL : gM;
           const p = e.at(s0, toB ? 0 : dp), q = e.at(s1, toB ? dp : 0), r0 = e.at(toB ? s1 : s0, 0), tip = toB ? q : p;
           if (band) quad(Gm.fr, p, q, y0, y0 + band); quad(g, p, q, y0 + band, y1);
           if (dp > 0) { quad(Gm.fr, tip, r0, y0, y1); const o = toB ? p : q; for (const y of [y0 + .01, y1 - .01]) Gm.fr.quad(P3(o[0], o[1], y), P3(tip[0], tip[1], y), P3(r0[0], r0[1], y), P3(r0[0], r0[1], y)); }
