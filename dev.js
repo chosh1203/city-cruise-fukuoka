@@ -3460,8 +3460,8 @@ function buildSusakiPark() {
   const g = tbGeo(), gk = tbGeo(), P3 = (p, y) => { const w = SU_W(p[0], p[1]); return [w[0], G + y, w[1]]; };
   const band = (geo, r0, r1, t0, t1, y, c) => { const A = arc(r0, t0, t1, c), B = arc(r1, t0, t1, c); for (let i = 0; i < A.length - 1; i++) geo.quad(P3(A[i], y), P3(A[i + 1], y), P3(B[i + 1], y), P3(B[i], y)); };
   // 흰 동심원 줄: 잔디 계단 바깥 산책로, 북쪽 광장(홀~미술관), 남쪽 광장, 바깥 산책로 가장자리
-  for (const d of [2.2, 4.4, 6.6]) band(g, t => suLerp(SU_RST, t) + d, t => suLerp(SU_RST, t) + d + .18, -4, 99, .1);
-  for (const r of [58, 62, 66, 70, 74, 78]) { band(g, r, r + .18, -76, r < 72 ? -18 : -7, .1); band(g, r, r + .18, 101 + (r < 76 ? 0 : 3), th0 - 3, .1); }
+  for (const d of [2.2, 4.4, 6.6]) band(g, t => suLerp(SU_RST, t) + d, t => suLerp(SU_RST, t) + d + .18, 5, 99, .1);
+  for (const r of [58, 62, 66, 70, 74, 78]) { band(g, r, r + .18, -76, r < 72 ? -18 : -12, .1); band(g, r, r + .18, 101 + (r < 76 ? 0 : 3), th0 - 3, .1); }
   for (const r of [96.2, 99.6]) band(g, r, r + .16, -12, 90, .1);
   // 주차 칸(북서): 두 줄
   for (let t = -114; t <= -82; t += 2.4) for (const [r0, r1] of [[62, 67], [75, 80]]) g.quad(P3(pol(r0, t), .1), P3(pol(r1, t), .1), P3(pol(r1, t + .12), .1), P3(pol(r0, t + .15), .1));
