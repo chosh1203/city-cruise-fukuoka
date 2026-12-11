@@ -3881,6 +3881,7 @@ function buildRiverainMall() {
     for (let i = 0; i < PCN.length; i++) { tbox('tile', PCN[i] - HW, Math.min(PCN[i] + HW, 83.6), 0, .25, 0, DT); if (i < PCN.length - 1) BAYS.push([PCN[i] + HW, PCN[i + 1] - HW, i]); }
     tw('tile', [0, 0], [5.6, 0], 0, DT, 2.4, 2.4);
     for (const [a, b, i] of BAYS) { const ent = i === 3, mus = i === 7;
+      vq('tileS', [a, 0], [a, -.4], 0, 9.0); vq('tileS', [b, 0], [b, -.4], 0, 9.0);                                                                  // 기둥 옆 들어간 면 막음
       tw('tile', [a + .45, 0], [b - .45, 0], 9.0, DT, 2.4, 2.4);
       for (const [s0, s1] of [[a, a + .45], [b - .45, b]]) { tw('tile', [s0, 0], [s1, 0], 9.0, 10.5, 2.4, 2.4); tw('tile', [s0, 0], [s1, 0], 19.0, DT, 2.4, 2.4); vq('dk', [s0 - .9, -.4], [s1 + .9, -.4], 10.2, 19.3); vq('dk', [s0, 0], [s0, -.4], 10.5, 19.0); vq('dk', [s1, 0], [s1, -.4], 10.5, 19.0); }
       if (ent) { tw('tile', [a, 0], [b, 0], 4.3, 9.0, 2.4, 2.4); vq('gl', [a, -.4], [b, -.4], .15, 4.3);                                                // 몰 입구: 어두운 유리 경사 캐노피 + 흰 글자
