@@ -3461,7 +3461,7 @@ function buildSusakiPark() {
   const band = (geo, r0, r1, t0, t1, y, c) => { const A = arc(r0, t0, t1, c), B = arc(r1, t0, t1, c); for (let i = 0; i < A.length - 1; i++) geo.quad(P3(A[i], y), P3(A[i + 1], y), P3(B[i + 1], y), P3(B[i], y)); };
   // 흰 동심원 줄: 잔디 계단 바깥 산책로, 북쪽 광장(홀~미술관), 남쪽 광장, 바깥 산책로 가장자리
   for (const d of [2.2, 4.4, 6.6]) band(g, t => suLerp(SU_RST, t) + d, t => suLerp(SU_RST, t) + d + .18, -4, 99, .1);
-  for (const r of [58, 62, 66, 70, 74, 78]) { band(g, r, r + .18, -76, -7 - (r < 63 ? 16 : 0), .1); band(g, r, r + .18, 101 + (r < 76 ? 0 : 3), th0 - 3, .1); }
+  for (const r of [58, 62, 66, 70, 74, 78]) { band(g, r, r + .18, -76, r < 72 ? -18 : -7, .1); band(g, r, r + .18, 101 + (r < 76 ? 0 : 3), th0 - 3, .1); }
   for (const r of [96.2, 99.6]) band(g, r, r + .16, -12, 90, .1);
   // 주차 칸(북서): 두 줄
   for (let t = -114; t <= -82; t += 2.4) for (const [r0, r1] of [[62, 67], [75, 80]]) g.quad(P3(pol(r0, t), .1), P3(pol(r1, t), .1), P3(pol(r1, t + .12), .1), P3(pol(r0, t + .15), .1));
@@ -3559,7 +3559,8 @@ function buildCivicHall() {
 
   // ── 2층 테라스(공원 쪽): 원통을 감싸고 남쪽으로 넓어짐. 현관 앞마당 포함 ──
   const rap = t => suLerp(SU_RAP, t), rst = t => suLerp(SU_RST, t);
-  cap([...arcP(rap, -6, 98.2, 36), [50.6, -22.8], ...arcP(RS, TM, TP, 45), PM, QM, QL, PL, ...arcP(RS, 2, -6, 4)], AP + .02, M.apr);
+  cap([...arcP(rap, -16, 98.2, 40), [50.6, -22.8], ...arcP(RS, TM, TP, 45), PM, QM, QL, PL, ...arcP(RS, 2, -16, 6)], AP + .02, M.apr);
+  vq(Gm.conc, pol(RS, -16), pol(62.4, -16), 0, AP + 1.0);                                                                      // 테라스 북쪽 끝 벽
   cap([[47, -25.3], [51, -25.3], [50.6, -22.8], pol(RS, TM), [47, -24.05]], AP + .02, M.apr);
   vq(Gm.conc, pol(74.1, 98.2), [50.6, -22.8], 0, AP); vq(Gm.rail, pol(74.1, 98.2), [50.6, -22.8], AP, AP + 1.1); vq(Gm.conc, [50.6, -22.8], [51, -25.3], 0, AP);
   // 잔디 계단: 테라스 가장자리에서 공원 바닥까지 6단(단 높이 .75m), 단마다 흰 콘크리트 턱
@@ -3570,11 +3571,11 @@ function buildCivicHall() {
     for (let i = 0; i < 5; i++) quad4(Gm.conc, [...pol(ri(T0, i), T0), 0], [...pol(ri(T0, i + 1), T0), 0], [...pol(ri(T0, i + 1), T0), AP - (i + 1) * .75], [...pol(ri(T0, i), T0), AP - i * .75]);                                       // 북쪽 끝 마구리
     for (const t of [12, 36, 58, 78]) { const w = 1.1 / rap(t) / D2R; for (let i = 0; i < 5; i++) { const y = AP - i * .75, ra = ri(t, i) + .35, rb = ri(t, i + 1); for (let q = 0; q < 4; q++) { const r0 = ra + (rb - ra) * q / 4, r1 = ra + (rb - ra) * (q + 1) / 4, yy = y - .16 - .57 * (q + 1) / 4 + .05;
       quad4(Gm.apr, [...pol(r0, t - w), yy], [...pol(r1, t - w), yy], [...pol(r1, t + w), yy], [...pol(r0, t + w), yy]); quad4(Gm.apr, [...pol(r0, t - w), yy + .15], [...pol(r0, t + w), yy + .15], [...pol(r0, t + w), yy], [...pol(r0, t - w), yy]); } } } }
-  // 큰 계단(테라스 북쪽 끝 → 북쪽 광장): 원통에 붙어 접선 방향으로 내려감. 바깥쪽에 쐐기꼴 콘크리트 옆벽
-  { const ur = pol(1, -6), ut = [-Math.cos(-6 * D2R), Math.sin(-6 * D2R)], at = (r, d) => [ur[0] * r + ut[0] * d, ur[1] * r + ut[1] * d], r0 = 54.7, r1 = 61.6, N = 30, tr = .42, Ls = N * tr;
-    for (let j = 0; j < N; j++) { const y = AP - (j + 1) * .15, d0 = j * tr, d1 = d0 + tr; quad4(Gm.stp, [...at(r0, d0), y + .15], [...at(r1, d0), y + .15], [...at(r1, d0), y], [...at(r0, d0), y]); quad4(Gm.stp, [...at(r0, d0), y], [...at(r1, d0), y], [...at(r1, d1), y], [...at(r0, d1), y]); }
-    for (const [ra, rb] of [[r1, r1 + .5], [r0 - .3, r0]]) { quad4(Gm.conc, [...at(ra, 0), 0], [...at(ra, Ls + 1), 0], [...at(ra, Ls + 1), 1.0], [...at(ra, 0), AP + 1.0]); quad4(Gm.conc, [...at(rb, 0), 0], [...at(rb, Ls + 1), 0], [...at(rb, Ls + 1), 1.0], [...at(rb, 0), AP + 1.0]);
-      quad4(Gm.conc, [...at(ra, 0), AP + 1.0], [...at(rb, 0), AP + 1.0], [...at(rb, Ls + 1), 1.0], [...at(ra, Ls + 1), 1.0]); quad4(Gm.conc, [...at(ra, Ls + 1), 0], [...at(rb, Ls + 1), 0], [...at(rb, Ls + 1), 1.0], [...at(ra, Ls + 1), 1.0]); quad4(Gm.conc, [...at(ra, 0), 0], [...at(rb, 0), 0], [...at(rb, 0), AP + 1.0], [...at(ra, 0), AP + 1.0]); } }
+  // 큰 계단(테라스 북쪽 끝 → 북쪽 광장): 잔디 계단이 끝나는 자리(θ -16°~-6°)에서 바깥으로 곧게 내려감. 양옆은 쐐기꼴 콘크리트 벽
+  { const N = 30, r0 = 62, r1 = 71, ta = -15.6, tb = -6.4, rr = j => r0 + (r1 - r0) * j / N;
+    for (let j = 0; j < N; j++) { const y = AP - (j + 1) * .15; vwall(Gm.stp, arcP(rr(j), ta, tb, 3), y, y + .15); strip(Gm.stp, arcP(rr(j), ta, tb, 3), arcP(rr(j + 1), ta, tb, 3), y, y); }
+    for (const t of [-16, -6]) for (const dt of [-.2, .2]) quad4(Gm.conc, [...pol(r0 - .4, t + dt), 0], [...pol(r1 + .6, t + dt), 0], [...pol(r1 + .6, t + dt), .9], [...pol(r0 - .4, t + dt), AP + 1.0]);
+    for (const t of [-16, -6]) { quad4(Gm.conc, [...pol(r0 - .4, t - .2), AP + 1.0], [...pol(r0 - .4, t + .2), AP + 1.0], [...pol(r1 + .6, t + .2), .9], [...pol(r1 + .6, t - .2), .9]); quad4(Gm.conc, [...pol(r1 + .6, t - .2), 0], [...pol(r1 + .6, t + .2), 0], [...pol(r1 + .6, t + .2), .9], [...pol(r1 + .6, t - .2), .9]); } }
   // 뒷면 2층 데크(西ゲート) + 남쪽 끝으로 내려가는 긴 계단
   { cap([[12.5, -28.6], [47, -28.6], [47, -24.05], [12.5, -24.05]], AP + .02, M.apr); vq(Gm.slab, [12.5, -28.6], [47, -28.6], AP - .4, AP + .02); vq(Gm.slab, [12.5, -28.6], [12.5, -24.05], AP - .4, AP + .02); cap([[12.5, -28.6], [47, -28.6], [47, -24.05], [12.5, -24.05]], AP - .4, M.slab);
     vq(Gm.rail, [12.5, -28.55], [47, -28.55], AP + .02, AP + 1.12); vq(Gm.rail, [12.5, -28.55], [12.5, -24.05], AP + .02, AP + 1.12); for (let a = 16; a < 46; a += 7.5) boxL(Gm.conc, a - .25, a + .25, -28.3, -27.8, 0, AP - .4);
@@ -3583,7 +3584,7 @@ function buildCivicHall() {
     vq(Gm.conc, [47, b0], [47, b1], 0, AP - .15); }
   for (const k in Gm) { const m = Gm[k].mesh(M[k]); if (m) grp.add(m); }
   // 충돌: 원통 + 뒷면 데크·계단 + 테라스·잔디 계단 바깥선 + 큰 계단
-  { const P = [...arcP(R + .5, TL, -24, 20), pol(63, -20), pol(71, -8), ...arcP(t => rst(t) + .3, -6, 98, 26), [70.5, -25], [70.5, -29.8], [46, -29.8], [12, -29], [Lc(-24), -24.3], [Lc(-28.3), -28.6], [aL0, -28.6]].map(p => w2(p[0], p[1]));
+  { const P = [...arcP(R + .5, TL, -17, 22), pol(62, -16.6), pol(71.8, -16.6), pol(71.8, -6), ...arcP(t => rst(t) + .3, -6, 98, 26), [70.5, -25], [70.5, -29.8], [46, -29.8], [12, -29], [Lc(-24), -24.3], [Lc(-28.3), -28.6], [aL0, -28.6]].map(p => w2(p[0], p[1]));
     const c = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 6, bevelEnabled: false }).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); c.position.y = G; grp.add(c); try { c.geometry.computeBoundsTree(); } catch (e) {} colliders.push(c); }
 }
 
@@ -3603,7 +3604,7 @@ function buildKenbi() {
   const tileTex = (base, hi, dot) => { const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
     for (let y = 0; y < 256; y += 5) { g.fillStyle = (y / 5) % 2 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.035)'; g.fillRect(0, y, 256, 1); }
     g.fillStyle = hi; for (let i = 0; i < 10; i++) { const cx = 20 + i * 24.4; for (let d = 0; d < 7; d++) { const w = 7 - d; g.fillRect(cx - w, 128 - d * 3 - 2, w * 2, 2); g.fillRect(cx - w, 128 + d * 3, w * 2, 2); } }
-    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, 0, 256, 3); g.fillStyle = dot; for (let y = 6; y < 256; y += 10) { g.fillRect(1, y, 5, 5); } g.fillStyle = 'rgba(255,255,255,.12)'; for (let y = 6; y < 256; y += 10) g.fillRect(1, y, 5, 1);
+    g.fillStyle = 'rgba(0,0,0,.34)'; g.fillRect(0, 0, 256, 3); g.fillRect(0, 0, 2, 256); for (const x of [3, 12]) { g.fillStyle = dot; for (let y = 5; y < 256; y += 9) g.fillRect(x, y, 6, 6); g.fillStyle = 'rgba(255,255,255,.16)'; for (let y = 5; y < 256; y += 9) g.fillRect(x, y, 6, 1); }
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
   const tileM = new THREE.MeshStandardMaterial({ map: tileTex('#4b352c', 'rgba(140,82,62,.34)', '#22140f'), roughness: .62, side: THREE.DoubleSide }), tileT = new THREE.MeshStandardMaterial({ map: tileTex('#3a2924', 'rgba(110,70,58,.14)', '#1c110e'), roughness: .6, side: THREE.DoubleSide });
   const mkT = () => ({ p: [], n: [], uv: [] });
@@ -3617,7 +3618,7 @@ function buildKenbi() {
   const cap = (poly, y, mat) => { const sh = new THREE.Shape(poly.map(p => { const w = w2(p[0], p[1]); return new THREE.Vector2(w[0], -w[1]); })), g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); mat.side = THREE.DoubleSide; const m = new THREE.Mesh(g, mat); m.position.y = G + y; m.receiveShadow = true; m.castShadow = true; grp.add(m); };
   // 본관 타일 상자(필로티 위): 한 면 6칸 × 3단
   const T1 = mkT(), C4 = [[0, 0], [S, 0], [S, S], [0, S]]; for (let i = 0; i < 4; i++) tq(T1, C4[(i + 1) % 4], C4[i], PY, TOP, S / 6, (TOP - PY) / 3); tmesh(T1, tileM);
-  cap(C4, PY, M.sof); cap(C4, TOP, M.roof); vq(Gm.dk, [0, 0], [S, 0], PY - .35, PY); vq(Gm.dk, [S, 0], [S, S], PY - .35, PY); vq(Gm.dk, [S, S], [0, S], PY - .35, PY); vq(Gm.dk, [0, S], [0, 0], PY - .35, PY);
+  cap(C4, PY, M.sof); cap(C4, TOP, M.roof); for (let i = 0; i < 4; i++) { const a = C4[i], b = C4[(i + 1) % 4], o = [[0, -.04], [.04, 0], [0, .04], [-.04, 0]][i]; vq(Gm.wh, [a[0] + o[0], a[1] + o[1]], [b[0] + o[0], b[1] + o[1]], PY - .3, PY + .05); }
   // 필로티: 흰 사각 기둥(면에서 1m 안쪽, 한 면 7개) + 3.6m 물러난 짙은 유리 + 철골 가새
   const cs = (S - 2) / 6; for (let i = 0; i < 7; i++) for (const [u, v] of [[1 + cs * i, 1], [1 + cs * i, S - 1], [1, 1 + cs * i], [S - 1, 1 + cs * i]]) boxL(Gm.wh, u - .42, u + .42, v - .42, v + .42, 0, PY - .35);
   const gI = 3.6, GI = [[gI, gI], [S - gI, gI], [S - gI, S - gI], [gI, S - gI]]; for (let i = 0; i < 4; i++) { const a = GI[i], b = GI[(i + 1) % 4]; vq(Gm.glD, a, b, .1, PY - .35); for (let k = 1; k < 12; k++) { const p = [a[0] + (b[0] - a[0]) * k / 12, a[1] + (b[1] - a[1]) * k / 12], c = w2(p[0], p[1]); Gm.steel.box(c[0], c[1], G + .1, G + PY - .35, U, .06, .06); } }
@@ -3625,7 +3626,7 @@ function buildKenbi() {
     for (const i of [1, 4]) { const u0 = 1 + cs * i, u1 = u0 + cs, um = (u0 + u1) / 2; for (const v of [2.2, S - 2.2]) { br([u0 + .5, v], [um, v]); br([u1 - .5, v], [um, v]); } for (const u of [2.2, S - 2.2]) { br([u, u0 + .5], [u, um]); br([u, u1 - .5], [u, um]); } } }
   // 현관(남면 필로티): 작은 문 상자 + 붉은 바닥 포장, 모서리 근처의 작은 돌출 창(남면·동면)
   boxL(Gm.dk, 24, 30, S - gI - .1, S - 1.4, 0, 3.0); vq(Gm.glD, [24.6, S - 1.38], [29.4, S - 1.38], .1, 2.7); cap([[20, S - gI], [34, S - gI], [34, S + 2.5], [20, S + 2.5]], .07, M.pave);
-  boxL(Gm.wh, 33.4, 35.6, S, S + .5, 8.6, 11.6); vq(Gm.glD, [33.7, S + .52], [35.3, S + .52], 8.9, 11.3); boxL(Gm.wh, S, S + .5, 33.4, 35.6, 8.6, 11.6); vq(Gm.glD, [S + .52, 33.7], [S + .52, 35.3], 8.9, 11.3);
+  boxL(Gm.dk, 33.6, 35.4, S, S + .35, 8.4, 11.9); vq(Gm.glD, [33.85, S + .37], [35.15, S + .37], 8.7, 11.6); boxL(Gm.dk, S, S + .35, 33.6, 35.4, 8.4, 11.9); vq(Gm.glD, [S + .37, 33.85], [S + .37, 35.15], 8.7, 11.6);
   // 옥상 상자(흰 벽, 가운데가 뚫린 안마당)
   boxL(Gm.wh, 11, 31.7, 10.9, 31.7, TOP - .2, 19.6); boxL(Gm.dk, 14.5, 28, 15, 28, 19.6, 19.66);
   // 수장고 탑 + 연결부
