@@ -772,7 +772,7 @@ function settleTiles(maxN) {
 // HERO_HIDE: 실측 외곽선(로컬 x,z). 이 안에 중심이 있는 PLATEAU 건물(batch)은 삼각형을 제거한다.
 const HERO_HIDE = []; // (타일 로드 시점의 행렬이 최종 좌표가 아니어서 외곽선 판정은 쓰지 않고 gml_id로 숨긴다)
 // PLATEAU 2024 캐널시티: LOD1 상자 3개(그랜드하얏트 50m / 단지 전체 45m 단일 블록 / 하얏트 저층부 24m) → 개별 모델로 교체
-const HERO_GML = [/* 博多リバレイン·ホテルオークラ·博多座 → buildRiverainMall / buildOkura / buildHakataza */ 'bldg_32ca498c', 'bldg_f048da9a', 'bldg_340b36c3', 'bldg_41a58140', 'bldg_bbef13e0', 'bldg_777cb160', 'bldg_654de4c3', 'bldg_e0898439', 'bldg_57ea1606', 'bldg_ba1abbe0', 'bldg_ae2ae1ea', 'bldg_4494417e', /* 福岡県立美術館 본관·수장고 탑 → buildKenbi */ 'bldg_07f22cc3', 'bldg_3ea034ff', /* 天神ビジネスセンター(Ⅰ) → buildTBC1 */ 'bldg_ec90d85c', /* FDGC テラス·연결동·大名小学校 南校舎 → buildDaimyoGC */ 'bldg_ab641dae', 'bldg_02a798d1', 'bldg_13653bee', /* 天神ツインビル·イムズ(철거)·天神愛眼ビル → buildTenjinTwin·buildTenjinTaiju·buildTenjinAigan */ 'bldg_aadc255e', 'bldg_a407296e', 'bldg_8de67fc6', /* 大丸 本館·エルガーラ·パサージュ 지붕·パークサイド → buildTenjinDaimaru */ 'bldg_3eb58240', 'bldg_d4f099a9', 'bldg_1983d50a', 'bldg_4b0cf461', 'bldg_eab5e244', 'bldg_6b94e980', /* レソラ天神(LV)·岩田屋 本館 → buildTenjinWest */ 'bldg_63f916cc', 'bldg_c2d37565', /* 福岡市役所 본청사·서쪽 저층부·광장 시설물 → buildFukuokaCityHall */ 'bldg_b82af9aa', 'bldg_54b08612', 'bldg_1373bb9a', 'bldg_1ba79e7d', 'bldg_5690eac7', 'bldg_ed6dbe3c', 'bldg_6aa6280c', /* 캐널시티 맞은편 立体駐車場 → buildCanalNorth */ 'bldg_7a508d11', /* 솔라리아 터미널(三越)·솔라리아 플라자·파르코 신관 → buildTenjinSouth */ 'bldg_dc92cceb', 'bldg_be6f750e', 'bldg_3c27983c', 'bldg_c288ad97', 'bldg_1efeaa1a', 'bldg_59cefc1e', /* 祇園町西 보도교를 땅까지 채운 PLATEAU 상자 → buildGionBridge */ 'bldg_ecd93320', /* 캐널시티 비즈니스센터↔이스트빌 연결통로(PLATEAU 덩어리) → buildCanalEast 유리 통로 */ 'bldg_4c0be8af', /* ミーナ天神 → buildMina */ 'bldg_b9120b17', /* 福岡大名ガーデンシティ → buildDaimyoGC */ 'bldg_8d08ab26', 'bldg_5c215595', /* キャナルシティ博多イーストビル → buildCanalEast */ 'bldg_777f682f', /* 天神中央公園 소형 건물·ハレノガーデン → buildTenjinPark */ 'bldg_71d4ffc3', 'bldg_214a22d5', 'bldg_82d1a01b', 'bldg_60b81c91', 'bldg_de7b2564', 'bldg_c974b895', 'bldg_fb84a788', 'bldg_56479364', 'bldg_3ffec1ab', /* 住吉神社 → buildSumiyoshi */ 'bldg_1c44f493', 'bldg_cd844bb2', 'bldg_3c6d0806', 'bldg_df1855cf', 'bldg_ec4b5e0f', /* 警固公園·警固神社·社務所ビル → buildKego */ 'bldg_e7c4a782', 'bldg_aff83f11', 'bldg_018f2eb5', 'bldg_193d87b4', 'bldg_9e3e6a1c', 'bldg_b7b65827', 'bldg_8d8e9bf7', 'bldg_918b8653', 'bldg_9371cb64', 'bldg_9945b006', 'bldg_f5f2c76b', 'bldg_d320b0d2', /* 岩田屋 본관↔신관 연결부를 땅~29m 상자로 만든 PLATEAU → buildTenjinCore 유리 다리 2개 */ 'bldg_e8206dbe', /* 博多千年門 PLATEAU 상자 */ 'bldg_67687991', /* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
+const HERO_GML = [/* 博多リバレイン·ホテルオークラ·博多座 → buildRiverainMall / buildOkura / buildHakataza */ 'bldg_bc9ec5d5', 'bldg_a1f82bfc', 'bldg_32ca498c', 'bldg_f048da9a', 'bldg_340b36c3', 'bldg_41a58140', 'bldg_bbef13e0', 'bldg_777cb160', 'bldg_654de4c3', 'bldg_e0898439', 'bldg_57ea1606', 'bldg_ba1abbe0', 'bldg_ae2ae1ea', 'bldg_4494417e', /* 福岡県立美術館 본관·수장고 탑 → buildKenbi */ 'bldg_07f22cc3', 'bldg_3ea034ff', /* 天神ビジネスセンター(Ⅰ) → buildTBC1 */ 'bldg_ec90d85c', /* FDGC テラス·연결동·大名小学校 南校舎 → buildDaimyoGC */ 'bldg_ab641dae', 'bldg_02a798d1', 'bldg_13653bee', /* 天神ツインビル·イムズ(철거)·天神愛眼ビル → buildTenjinTwin·buildTenjinTaiju·buildTenjinAigan */ 'bldg_aadc255e', 'bldg_a407296e', 'bldg_8de67fc6', /* 大丸 本館·エルガーラ·パサージュ 지붕·パークサイド → buildTenjinDaimaru */ 'bldg_3eb58240', 'bldg_d4f099a9', 'bldg_1983d50a', 'bldg_4b0cf461', 'bldg_eab5e244', 'bldg_6b94e980', /* レソラ天神(LV)·岩田屋 本館 → buildTenjinWest */ 'bldg_63f916cc', 'bldg_c2d37565', /* 福岡市役所 본청사·서쪽 저층부·광장 시설물 → buildFukuokaCityHall */ 'bldg_b82af9aa', 'bldg_54b08612', 'bldg_1373bb9a', 'bldg_1ba79e7d', 'bldg_5690eac7', 'bldg_ed6dbe3c', 'bldg_6aa6280c', /* 캐널시티 맞은편 立体駐車場 → buildCanalNorth */ 'bldg_7a508d11', /* 솔라리아 터미널(三越)·솔라리아 플라자·파르코 신관 → buildTenjinSouth */ 'bldg_dc92cceb', 'bldg_be6f750e', 'bldg_3c27983c', 'bldg_c288ad97', 'bldg_1efeaa1a', 'bldg_59cefc1e', /* 祇園町西 보도교를 땅까지 채운 PLATEAU 상자 → buildGionBridge */ 'bldg_ecd93320', /* 캐널시티 비즈니스센터↔이스트빌 연결통로(PLATEAU 덩어리) → buildCanalEast 유리 통로 */ 'bldg_4c0be8af', /* ミーナ天神 → buildMina */ 'bldg_b9120b17', /* 福岡大名ガーデンシティ → buildDaimyoGC */ 'bldg_8d08ab26', 'bldg_5c215595', /* キャナルシティ博多イーストビル → buildCanalEast */ 'bldg_777f682f', /* 天神中央公園 소형 건물·ハレノガーデン → buildTenjinPark */ 'bldg_71d4ffc3', 'bldg_214a22d5', 'bldg_82d1a01b', 'bldg_60b81c91', 'bldg_de7b2564', 'bldg_c974b895', 'bldg_fb84a788', 'bldg_56479364', 'bldg_3ffec1ab', /* 住吉神社 → buildSumiyoshi */ 'bldg_1c44f493', 'bldg_cd844bb2', 'bldg_3c6d0806', 'bldg_df1855cf', 'bldg_ec4b5e0f', /* 警固公園·警固神社·社務所ビル → buildKego */ 'bldg_e7c4a782', 'bldg_aff83f11', 'bldg_018f2eb5', 'bldg_193d87b4', 'bldg_9e3e6a1c', 'bldg_b7b65827', 'bldg_8d8e9bf7', 'bldg_918b8653', 'bldg_9371cb64', 'bldg_9945b006', 'bldg_f5f2c76b', 'bldg_d320b0d2', /* 岩田屋 본관↔신관 연결부를 땅~29m 상자로 만든 PLATEAU → buildTenjinCore 유리 다리 2개 */ 'bldg_e8206dbe', /* 博多千年門 PLATEAU 상자 */ 'bldg_67687991', /* 赤煉瓦文化館·貴賓館 → 사진 기반 모델 */ 'bldg_f375a460', 'bldg_febd87d6', /* 天神ビジネスセンターⅡ 부지의 철거 전 건물(PLATEAU 2024) */ 'bldg_631b6a44', 'bldg_0ddea8de', 'bldg_093c8897', 'bldg_78c78694', 'bldg_c443c592', /* 天神住友生命FJ 부지의 철거 전 건물 */ 'bldg_4d214a31', 'bldg_1931c3d7', 'bldg_05727762', 'bldg_b185a00e', 'bldg_77dcd46b', /* 西日本シティビル 부지의 공사 가설물(PLATEAU 2024) */ 'bldg_b3f0e5c5', 'bldg_c858ff86', 'bldg_7aaf5144', 'bldg_f492e363', 'bldg_68d032ca', 'bldg_385dbc1c', 'bldg_3f6ee7c1', 'bldg_0f41bd4a', 'bldg_0c6dbf3a', 'bldg_19ff4d7a', 'bldg_576bfdfb', 'bldg_71eb20b5', 'bldg_f4a1152c', 'bldg_974cbd63', 'bldg_ac6f92d2', 'bldg_756c846d', 'bldg_d1b88553', 'bldg_ca23b431', 'bldg_c74fec64', /* 博多口 광장 시설물 → buildHakataPlaza */ 'bldg_6ea15d36', 'bldg_facadebf', 'bldg_5489a826', /* 아크로스 LOD2 */ 'bldg_02d292a5',
   /* ONE FUKUOKA 부지(구 건물) */ 'bldg_d0925b64', 'bldg_8416ac75', /* 다이마루·엘가라·파사주 */ 'bldg_3eb58240', 'bldg_1983d50a', 'bldg_d4f099a9', 'bldg_4b0cf461',
   /* 이와타야 본관·신관 */ 'bldg_c2d37565', 'bldg_b7db7a16', /* 후쿠오카 파르코 */ 'bldg_563b61f0', 'bldg_bdf0d9e4', 'bldg_825518a9',
   /* JR博多シティ 본체(56.2m) */ 'bldg_46d02246', /* 博多口 대지붕을 상자로 표현한 것(22.8m) */ 'bldg_b0d92def',
@@ -2314,7 +2314,7 @@ async function buildShopSigns() {
   try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
-  for (const [f, n] of [[buildTenjinTwin, 'tenjintwin'], [buildTenjinTaiju, 'tenjintaiju'], [buildTenjinAigan, 'tenjinaigan'], [buildTBC2, 'tbc2'], [buildTBC1, 'tbc1'], [buildOneFk, 'onefk'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildSusakiPark, 'susakipark'], [buildCivicHall, 'civichall'], [buildKenbi, 'kenbi'], [buildRiverainMall, 'riverainmall'], [buildOkura, 'okura'], [buildHakataza, 'hakataza'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina'], [buildTenjinCore, 'tenjincore'], [buildGionBridge, 'gionbridge'], [buildTenjinSouth, 'tenjinsouth'], [buildTenjinWest, 'tenjinwest'], [buildTenjinDaimaru, 'tenjindaimaru'], [buildFukuokaCityHall, 'cityhall'], [buildCanalNorth, 'canalnorth'], [buildCanalBizHotel, 'canalbizhotel']]) { try { f(); } catch (e) { console.warn(n, e); } }
+  for (const [f, n] of [[buildTenjinTwin, 'tenjintwin'], [buildTenjinTaiju, 'tenjintaiju'], [buildTenjinAigan, 'tenjinaigan'], [buildTBC2, 'tbc2'], [buildTBC1, 'tbc1'], [buildOneFk, 'onefk'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildSusakiPark, 'susakipark'], [buildCivicHall, 'civichall'], [buildKenbi, 'kenbi'], [buildRiverainMall, 'riverainmall'], [buildFestaSquare, 'festa'], [buildOkura, 'okura'], [buildHakataza, 'hakataza'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina'], [buildTenjinCore, 'tenjincore'], [buildGionBridge, 'gionbridge'], [buildTenjinSouth, 'tenjinsouth'], [buildTenjinWest, 'tenjinwest'], [buildTenjinDaimaru, 'tenjindaimaru'], [buildFukuokaCityHall, 'cityhall'], [buildCanalNorth, 'canalnorth'], [buildCanalBizHotel, 'canalbizhotel']]) { try { f(); } catch (e) { console.warn(n, e); } }
   setTimeout(() => { mergeHeroGroups().catch(e => console.warn('merge', e)); setTimeout(() => mergeHeroGroups().catch(e => console.warn('merge2', e)).then(precompileAll), 12000); }, 6000); // 조각 합치기(형상 불변)
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
@@ -3678,10 +3678,13 @@ function rvKit(name) {
   // 무늬 벽: p→q, y0..y1. cw·ch = 무늬 한 칸 크기(m). n 을 주면 벽 길이에 딱 n칸
   const tw = (k, p, q, y0, y1, cw, ch, n) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), u1 = n || L / cw, v1 = (y1 - y0) / ch; tq4(k, [p[0], p[1], y0], [q[0], q[1], y0], [q[0], q[1], y1], [p[0], p[1], y1], [0, 0], [u1, 0], [u1, v1], [0, v1]); };
   const prism = (k, poly, y0, y1, cw, ch, capK) => { for (let i = 0; i < poly.length; i++) tw(k, poly[i], poly[(i + 1) % poly.length], y0, y1, cw, ch); if (capK) cap(poly, y1, capK); };
-  const finish = () => { for (const k in Gm) { const m = Gm[k].mesh(M[k]); if (m) grp.add(m); }
+  const CY = {};   // 둥근 기둥·원뿔: 재질별로 모아 한 덩어리로
+  const cyl = (k, u, v, y0, y1, r0, r1 = r0, seg = 14) => { const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, seg).toNonIndexed(), w = RV_W(u, v); g.deleteAttribute('uv'); g.translate(w[0], G + (y0 + y1) / 2, w[1]); (CY[k] = CY[k] || []).push(g); };
+  const finish = () => { for (const k in CY) { const m = new THREE.Mesh(CY[k].length > 1 ? mergeGeometries(CY[k], false) : CY[k][0], M[k]); m.castShadow = m.receiveShadow = true; grp.add(m); }
+    for (const k in Gm) { const m = Gm[k].mesh(M[k]); if (m) grp.add(m); }
     for (const k in T) { const t = T[k]; if (!t.p.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(t.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(t.uv, 2)); const m = new THREE.Mesh(g, t.m); m.castShadow = m.receiveShadow = true; grp.add(m); } };
   const collide = poly => { const P = poly.map(p => RV_W(p[0], p[1])); const c = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), { depth: 6, bevelEnabled: false }).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ visible: false })); c.position.y = G; grp.add(c); try { c.geometry.computeBoundsTree(); } catch (e) {} colliders.push(c); };
-  return { G, grp, P3, std, night, M, Gm, T, mat, quad4, vq, box, cap, tex, emis, tmat, tq4, tw, prism, finish, collide };
+  return { G, grp, P3, std, night, M, Gm, T, mat, cyl, quad4, vq, box, cap, tex, emis, tmat, tq4, tw, prism, finish, collide };
 }
 
 // ------------------------------------------------------------ 博多リバレイン リバーサイト(몰 + センタービル·福岡アジア美術館) — 下川端町3-1, 1999-03 개업
@@ -3692,13 +3695,13 @@ function buildRiverainMall() {
   //   5층 테라스(18.4m)의 청록 둥근 기둥 위에 강 쪽으로 기울어 나온 초록 유리 앞면(23m → 32.2m)과 그 뒤 완만한 유리 지붕(33~34m), 서쪽 모서리 밑 무지개 기둥
   //  明治通り 입면(사용자 사진 + Commons 'Hakata Riverain Mall.jpg'): 타일 상자 끝 3칸 → 유리 승강기탑 → 가운데 석재 현관(기둥 2개) → 유리 에스컬레이터 홀. 위쪽 오피스는 끝이 둥글고 가로 줄무늬
   //  추정: 층고 4.6m(강변 사진 비례), 센터빌딩 각 단 높이(7~8F 5.3m, 9~12F 4.2m, 지붕 55m), 위층 가운데 중정 크기(위성사진), 리버레인通り·호텔 쪽 입면의 창 배열, 옥상 철골 틀 치수
-  const K = rvKit('FK_RIVERAIN'), { mat, vq, box, cap, tex, emis, tmat, tq4, tw, quad4, std, night, P3 } = K;
-  const TR = 18.4, TP = 21.1, L6 = 23.0, L7 = 27.6, L9 = 38.2, RF = 55, vE = -83, EH = 23.0, vP = -88.2, PH = 32.2, vT = -48, RU0 = 3.0, RU1 = 85.7, TWU = 5.2;   // RU0·RU1 = 유리 지붕의 남동·북서 끝, TWU = 유리 승강기탑의 북서 면
+  const K = rvKit('FK_RIVERAIN'), { mat, vq, box, cap, tex, emis, tmat, tq4, tw, quad4, std, night, P3, cyl } = K;
+  const RC = 8.0, TR = 18.4, TP = 21.1, L6 = 23.0, L7 = 27.6, L9 = 38.2, RF = 55, vE = -83, EH = 23.0, vP = -88.2, PH = 32.2, vT = -48, RU0 = 3.0, RU1 = 85.7, TWU = 5.2;   // RU0·RU1 = 유리 지붕의 남동·북서 끝, TWU = 유리 승강기탑의 북서 면
   const PROF = [[vP, PH], [-80, 33.4], [-70, 34.2], [-60, 34.0], [vT, 33.0]];                         // 지붕 단면(v, 높이): 앞면 위 모서리 → 완만하게 둥근 지붕 → 센터빌딩
   const roofH = v => { if (v <= vP) return PH; for (let i = 1; i < PROF.length; i++) if (v <= PROF[i][0]) { const a = PROF[i - 1], b = PROF[i]; return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]); } return PROF[PROF.length - 1][1]; };
   mat('tileS', std(0xb0876a, .8)); mat('cor', std(0xc4a184, .75)); mat('dk', std(0x1d2126, .5, { metalness: .3 })); mat('gl', night(std(0x25323b, .1, { metalness: .6, emissive: 0xd9b077, emissiveIntensity: 0 })));
   mat('wh', std(0xe6e6e2, .6)); mat('steel', std(0xdcdcd8, .5, { metalness: .2 })); mat('teal', std(0x2f8078, .5)); mat('red', std(0xa3382c, .6)); mat('roof', std(0x9c9d9c, .92)); mat('beige', std(0xcbb9a6, .8)); mat('awn', std(0x23262a, .8));
-  mat('memb', std(0xeceae4, .7, { side: THREE.DoubleSide })); mat('cyan', night(std(0x8fc0c4, .15, { metalness: .4, side: THREE.DoubleSide, emissive: 0x2c4240, emissiveIntensity: 0 }))); mat('c1', std(0xd23a2e, .6)); mat('c2', std(0xf0c020, .6)); mat('c3', std(0x2a6fc4, .6)); mat('c4', std(0x2e9a54, .6)); mat('bron', std(0x3a2f27, .5, { metalness: .4 })); mat('gran', std(0x2b2c2e, .35, { metalness: .2 }));
+  mat('memb', std(0xeceae4, .7, { side: THREE.DoubleSide })); mat('cyan', night(std(0x8fc0c4, .15, { metalness: .4, side: THREE.DoubleSide, emissive: 0x2c4240, emissiveIntensity: 0 }))); mat('c1', std(0xe2604c, .55)); mat('c2', std(0xeec41e, .55)); mat('c3', std(0x3431b4, .55)); mat('c4', std(0x2f9b6b, .55)); mat('brn', std(0x7c5b4d, .8)); mat('esc', std(0x868b8e, .45, { metalness: .4 })); mat('ped', std(0x9a9c9c, .6)); mat('bron', std(0x3a2f27, .5, { metalness: .4 })); mat('gran', std(0x2b2c2e, .35, { metalness: .2 }));
   // 무늬 재질
   tmat('tile', tex('#b0876a', [['jt', 8, 8, 'rgba(60,40,30,.22)']]));                                                                                             // 분홍빛 타일(줄눈)
   tmat('silver', tex('#93a8a4', [['g', .03, .03, .94, .94, '#b9cbc7', '#8ea39f'], ['jt', 1, 1, '#dfe6e4']]), { roughness: .25, metalness: .55 }, emis([[.04, .04, .92, .92]], .92, 3, ['#dfe9f0', '#cfdde6', '#eef3f6']));   // 은빛 유리판(1.6m)
@@ -3744,36 +3747,46 @@ function buildRiverainMall() {
       K.Gm.wh.prism(P3(36.6, F + 1.9, .2), P3(40.8, F + 1.9, 4.4), RV_V, .55, .25); K.Gm.wh.prism(P3(40.8, F + 3.5, 4.8), P3(36.6, F + 3.5, 9.0), RV_V, .55, .25); K.Gm.wh.prism(P3(36.6, F + 1.9, 9.4), P3(40.8, F + 1.9, 13.6), RV_V, .55, .25); } }
   box('tileS', -.9, 44.7, -88.6, -87.7, TR, TP);                                                                                                       // 타일 상자 난간벽(뒤·윗면)
   // 은빛 유리벽 + 서쪽 모서리의 2층 높이 통로(무지개 기둥)
-  tw('silver', [44.7, -88.6], [75.5, -88.6], 0, TR, 1.6, 1.6); tw('silver', [75.5, -88.6], [83.3, -88.6], 9, TR, 1.6, 1.6); vq('dk', [75.5, -82], [83.3, -82], 0, 9); vq('tileS', [75.5, -88.6], [75.5, -82], 0, 9); quad4('wh', [75.5, -88.6, 9], [83.3, -88.6, 9], [83.3, -82, 9], [75.5, -82, 9]);
-  { const cs = ['c1', 'c2', 'c3', 'c4', 'c2', 'c1', 'c4', 'c3', 'c1', 'c2']; for (let i = 0; i < 10; i++) box(cs[i], 80.5 + (i % 2) * .14, 82.0 + (i % 2) * .14, -88.4, -86.9, i * .9, i * .9 + .9); }
-  // 흰 테라스 건물(활처럼 나온 부분) — 강변 정면 사진·산책로 사진 기준. 두께 0.6m의 흰 패널 벽에 네모 구멍이 실제로 뚫려 있고, 그 뒤로 테라스(유리 난간)·계단·은빛 유리벽이 보임
-  //  단: 북서 끝 낮은 부분(6.7m) → 가운데(11.6m) → 남동 쪽 높은 부분(16.6m). 구멍 5칸(아랫줄 6.7~9.7m), 높은 부분은 윗줄(11.6~14.5m) 2칸 더. 1층은 벽기둥 사이로 들어간 가게 유리
-  { const CV = [[41.8, -89.5], [44.2, -90.7], [47.3, -91.4], [51.2, -91.9], [55.7, -92.3], [59.4, -91.9], [63.4, -91.3], [66.5, -90.5], [68.8, -89.9], [72, -89.7], [75.2, -89.3]], TH = .6;
+  tw('silver', [44.7, -88.6], [75.7, -88.6], 0, TR, 1.8, 1.53); tw('silver', [75.7, -88.6], [83.3, -88.6], RC, TR, 1.8, 1.53); tw('silver', [75.7, -82], [83.3, -82], 0, RC, 1.8, 1.53); tw('silver', [75.7, -88.6], [75.7, -82], 0, RC, 1.8, 1.53); vq('gl', [77.2, -82.06], [81.4, -82.06], 0, 2.7); quad4('dk', [75.7, -88.6, RC], [83.3, -88.6, RC], [83.3, -82, RC], [75.7, -82, RC]);
+  // 최정화 「A column is columns」(근접 사진): 서쪽 모서리 밑에 선 높이 8m의 색 기둥 묶음. 기둥 6개, 기둥마다 3토막이 서로 다른 높이에서 끊기고 토막마다 주초·주두가 있음. 4색(산호·노랑·남보라·초록)
+  { const cs = ['c1', 'c2', 'c3', 'c4'], SH = [[-.52, -.34, 0, 2.3, 5.6], [.02, -.46, 3, 3.6, 5.7], [.55, -.3, 1, 3.1, 5.5], [-.3, .34, 2, 2.6, 6.2], [.34, .36, 1, 1.9, 4.9], [.02, .02, 0, 1.6, 4.4]];
+    for (const [du, dv, c0, b1, b2] of SH) { const u = 82.4 + du, v = -87.7 + dv, brks = [0, b1, b2, RC]; for (let k = 0; k < 3; k++) { const y0 = brks[k], y1 = brks[k + 1], c = cs[(c0 + k * (c0 % 2 ? 1 : 3)) % 4];
+        cyl(c, u, v, y0, y0 + .2, .37, .35); cyl(c, u, v, y0 + .2, y1 - .5, .29, .26); cyl(c, u, v, y1 - .5, y1 - .12, .27, .4); cyl(c, u, v, y1 - .12, y1, .42, .42); } } }
+  // 흰 패널 벽(활처럼 나온 부분) — 강변 정면 사진·산책로 사진·서쪽 모서리 근접 사진 기준. 두께 0.6m의 흰 패널 벽에 네모 구멍이 실제로 뚫려 있고, 그 뒤로 테라스·에스컬레이터·은빛 유리벽이 보임
+  //  단: 북서 끝 낮은 부분(6.7m, 1층까지 막힌 벽 + 문) → 가운데(11.6m) → 남동 쪽 높은 부분(16.6m). 구멍 5칸(아랫줄 6.7~9.7m), 높은 부분은 윗줄(11.6~14.5m) 2칸 더
+  //  평면: PLATEAU 외곽의 활 모양을 따르되 북서 끝은 근접 사진대로 유리벽에서 2.5m 떨어진 채 u 73.4에서 끝남(그 사이로 에스컬레이터가 지나감)
+  { const CV = [[41.8, -89.5], [44.2, -90.7], [47.3, -91.4], [51.2, -91.9], [55.7, -92.3], [59.4, -92.2], [63.4, -91.9], [66.7, -91.6], [70, -91.2], [73.4, -91.1]], TH = .6;
     const vB = u => { for (let i = 1; i < CV.length; i++) if (u <= CV[i][0]) { const a = CV[i - 1], b = CV[i]; return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); } return CV[CV.length - 1][1]; };
     const brk = (uA, uB) => [uA, ...CV.map(q => q[0]).filter(u => u > uA + .05 && u < uB - .05), uB];
     const scr = (uA, uB, y0, y1) => { const us = brk(uA, uB); for (let i = 0; i < us.length - 1; i++) { const a = us[i], b = us[i + 1], pa = [a, vB(a)], pb = [b, vB(b)], qa = [a, vB(a) + TH], qb = [b, vB(b) + TH];
         tw('wpan', pa, pb, y0, y1, 1.5, 1.5); tw('wpan', qb, qa, y0, y1, 1.5, 1.5); quad4('wh', [...pa, y1], [...pb, y1], [...qb, y1], [...qa, y1]); quad4('wh', [...pa, y0], [...qa, y0], [...qb, y0], [...pb, y0]); }
       vq('wh', [uA, vB(uA)], [uA, vB(uA) + TH], y0, y1); vq('wh', [uB, vB(uB) + TH], [uB, vB(uB)], y0, y1); };
     const along = (uA, uB, off, fn) => { const us = brk(uA, uB); for (let i = 0; i < us.length - 1; i++) fn([us[i], Math.min(vB(us[i]) + off, -88.9)], [us[i + 1], Math.min(vB(us[i + 1]) + off, -88.9)]); };
-    const OP = [[44.7, 47.7], [49.5, 52.5], [54.35, 57.35], [59.2, 62.2], [64.0, 66.4]], G0 = 3.3, S1 = 6.7, H1 = 9.7, T1 = 11.6, H2 = 14.5, T2 = 16.6, UE = 53.4, ME = 68.1, LE = 75.2;
-    // 벽기둥(땅에서 각 단 꼭대기까지)
+    const OP = [[44.7, 47.7], [49.5, 52.5], [54.35, 57.35], [59.2, 62.2], [64.0, 66.4]], G0 = 3.3, S1 = 6.7, H1 = 9.7, T1 = 11.6, H2 = 14.5, T2 = 16.6, UE = 53.4, ME = 66.7, LE = 73.4;
     for (const [a, b] of [[41.8, 44.7], [47.7, 49.5], [52.5, UE]]) scr(a, b, G0, T2); for (const [a, b] of [[UE, 54.35], [57.35, 59.2], [62.2, 64.0], [66.4, ME]]) scr(a, b, G0, T1);
-    // 구멍 위·아래 벽 띠 + 구멍 안쪽 유리 난간 + 1층 가게 유리(안으로 들어감)
     OP.forEach(([a, b], i) => { scr(a, b, G0, S1); if (i < 2) { scr(a, b, H1, T1); scr(a, b, H2, T2); along(a, b, TH - .08, (p, q) => vq('glr', p, q, T1, T1 + 1.05)); } else scr(a, b, H1, T1);
       along(a, b, TH - .08, (p, q) => vq('glr', p, q, S1, S1 + 1.05)); });
-    along(41.8, LE, 1.5, (p, q) => vq('gl', p, q, .15, G0)); along(41.8, LE, 0, (p, q) => { const p2 = [p[0], Math.min(p[1] + 1.5, -88.9)], q2 = [q[0], Math.min(q[1] + 1.5, -88.9)]; quad4('dk', [p[0], p[1], G0], [q[0], q[1], G0], [...q2, G0], [...p2, G0]); vq('bron', [p[0], p[1] + .04], [q[0], q[1] + .04], G0 - .55, G0); });
-    for (let u = 43.2; u < LE; u += 4.85) box('bron', u - .22, u + .22, vB(u) + .5, vB(u) + .94, 0, G0 - .55);                                             // 1층 안쪽의 어두운 기둥
-    // 북서 끝 낮은 부분: 흰 벽 + 기둥 3개 + 가게 유리, 지붕
-    scr(ME, LE, G0, S1); vq('wh', [LE, vB(LE)], [LE, -88.6], G0, S1); vq('gl', [LE, vB(LE) + .4], [LE, -88.6], .15, G0); vq('wh', [41.8, vB(41.8)], [41.8, -88.6], 0, T2);
-    cap([[ME, -88.6], ...brk(ME, LE).map(u => [u, vB(u) + TH]), [LE, -88.6]], S1 - .05, 'wh');
-    // 벽 뒤 테라스 바닥 2장(6.5m, 11.4m) — 구멍으로 들여다보이는 깊이
-    for (const y of [S1 - .2, T1 - .2]) { const pl = [[41.8, -88.6], ...brk(41.8, ME).map(u => [u, vB(u) + TH]), [ME, -88.6]]; cap(pl, y, 'wh'); cap(pl, y - .3, 'wh'); }
-    // 계단 3개(1층 → 낮은 지붕 → 가운데 테라스 → 5층 테라스)와 그 위 붉은 물결 차양 4장(사진에서 잰 위치·높이)
-    for (const [ua, ya, ub, yb, v] of [[80.6, .1, 75.6, S1 - .2, -89.9], [67, S1 - .3, 57.5, T1 - .3, -89.3], [53, T1 - .3, 44, TR - .1, -89.3]]) { K.Gm.wh.prism(P3(ua, v, ya), P3(ub, v, yb), RV_V, .5, .14); for (const dv of [-.5, .5]) K.Gm.steel.prism(P3(ua, v + dv, ya + 1), P3(ub, v + dv, yb + 1), RV_V, .03, .03); }
-    for (const [ua, ya, ub, yb, v0, v1] of [[42.7, 22.1, 52.9, 18.0, -91.3, -88.9], [54, 17.4, 62, 12.9, -91.6, -89.0], [67, 8.3, 74, 7.3, -91.2, -89.2], [75.5, 6.0, 79.6, 3.6, -91.4, -89.2]]) { const n = 10, h = f => ya + (yb - ya) * f + Math.sin(f * Math.PI * 2) * .55, u = f => ua + (ub - ua) * f;
-      for (let i = 0; i < n; i++) { const f0 = i / n, f1 = (i + 1) / n; quad4('red', [u(f0), v0, h(f0) - .6], [u(f1), v0, h(f1) - .6], [u(f1), v1, h(f1) + .6], [u(f0), v1, h(f0) + .6]); }
-      for (const v of [v0, v1]) for (let i = 0; i < n; i++) { const f0 = i / n, f1 = (i + 1) / n, dy = v === v0 ? -.6 : .6; K.Gm.memb.prism(P3(u(f0), v, h(f0) + dy), P3(u(f1), v, h(f1) + dy), RV_V, .07, .07); }
-      for (const f of [.15, .85]) K.Gm.steel.prism(P3(u(f), (v0 + v1) / 2, h(f) - 3.2), P3(u(f), (v0 + v1) / 2, h(f)), RV_U, .06, .06); } }
+    // 1층: 흰 벽 아래로 들어간 가게 유리 + 어두운 기둥(가운데·남동 쪽). 북서 끝 낮은 부분은 땅까지 막힌 흰 벽에 문 2짝
+    along(41.8, ME, 1.5, (p, q) => vq('gl', p, q, .15, G0)); along(41.8, ME, 0, (p, q) => { const p2 = [p[0], Math.min(p[1] + 1.5, -88.9)], q2 = [q[0], Math.min(q[1] + 1.5, -88.9)]; quad4('dk', [p[0], p[1], G0], [q[0], q[1], G0], [...q2, G0], [...p2, G0]); vq('bron', [p[0], p[1] + .04], [q[0], q[1] + .04], G0 - .55, G0); });
+    for (let u = 43.2; u < ME - 1; u += 4.85) box('bron', u - .22, u + .22, vB(u) + .5, vB(u) + .94, 0, G0 - .55);
+    scr(ME, 69.4, 0, S1); scr(69.4, 71.6, 2.6, S1); scr(71.6, LE, 0, S1); along(69.4, 71.6, TH + .3, (p, q) => vq('dk', p, q, 0, 2.6));
+    // 벽 뒤 갈색 타일 테라스 2장(6.5m, 11.4m) + 유리 난간 — 구멍으로 들여다보이는 깊이. 유리벽 쪽 1.9m는 에스컬레이터 자리
+    for (const y of [S1 - .2, T1 - .2]) { const pl = [[41.8, -90.5], ...brk(41.8, ME).map(u => [u, Math.min(vB(u) + TH, -90.52)]), [ME, -90.5]]; cap(pl, y, 'brn'); cap(pl, y - .3, 'brn'); vq('brn', [45, -90.5], [65, -90.5], y - .3, y); vq('glr', [45, -90.52], [65, -90.52], y, y + 1.05); }
+    // 에스컬레이터(30°): 서쪽 모서리 옆 갈색 발판(3단)에서 시작해 은빛 유리벽에 붙어 5층 테라스까지. 흰 패널 벽 뒤로 지나감
+    const EU0 = 74.5, EU1 = 43.4, EY0 = .45, ev = -89.6, eh = u => EY0 + (EU0 - Math.max(EU1, Math.min(EU0, u))) * Math.tan(Math.PI / 6);
+    K.Gm.esc.prism(P3(EU0, ev, EY0 - .4), P3(EU1, ev, TR - .4), RV_V, .62, .32);
+    for (const dv of [-.66, .66]) { quad4('glr', [EU0, ev + dv, EY0 + .05], [EU1, ev + dv, TR + .05], [EU1, ev + dv, TR + .95], [EU0, ev + dv, EY0 + .95]); K.Gm.dk.prism(P3(EU0, ev + dv, EY0 + .97), P3(EU1, ev + dv, TR + .97), RV_V, .05, .04); }
+    box('esc', EU0, EU0 + 1.7, ev - .62, ev + .62, EY0 - .3, EY0 + .03); box('esc', EU1 - 1.9, EU1, ev - .62, ev + .62, TR - .3, TR + .02);
+    for (let i = 0; i < 3; i++) box('brn', 67.2 + i * .3, 77.6 - i * .3, -94.4 + i * .3, -88.75, i * .15, (i + 1) * .15);
+    cyl('ped', 74.2, -92.7, .45, 1.45, .62);
+    // 에스컬레이터 지붕 8장(근접 사진 + 정면 사진): 같은 모양의 물결 판(길이 5.2m)이 4.19m마다 계단식으로 올라감. 윗면 흰색·밑면 진홍·강 쪽 가장자리 붉은 테, 흰 V자 기둥
+    const prof = s => { const t = Math.min(1, Math.max(0, (s - .7) / 3.6)); return s > 4.3 ? -.2 * (s - 4.3) / .9 : -2.5 + 2.5 * t * t * (3 - 2 * t); };       // s = 아래쪽(북서) 끝에서 잰 거리, 값 = 마루에서 내려간 높이
+    for (let i = 0; i < 8; i++) { const uc = 72.8 - 4.19 * i, hc = Math.min(eh(uc) + 5.9, TR + 4.2), U = t => uc + 4.3 - t, v0 = i ? -91.2 : -92.9, v1 = -88.9, n = 13;
+      for (let j = 0; j < n; j++) { const s0 = 5.2 * j / n, s1 = 5.2 * (j + 1) / n, a = hc + prof(s0), b = hc + prof(s1);
+        quad4('memb', [U(s0), v0, a], [U(s1), v0, b], [U(s1), v1, b], [U(s0), v1, a]); quad4('red', [U(s0), v0, a - .14], [U(s1), v0, b - .14], [U(s1), v1, b - .14], [U(s0), v1, a - .14]);
+        quad4('red', [U(s0), v0 - .02, a - .34], [U(s1), v0 - .02, b - .34], [U(s1), v0 - .02, b + .03], [U(s0), v0 - .02, a + .03]); }
+      vq('red', [U(5.2), v0], [U(5.2), v1], hc + prof(5.2) - .34, hc + prof(5.2) + .03); vq('red', [U(0), v0], [U(0), v1], hc + prof(0) - .34, hc + prof(0) + .03);
+      const bu = i ? U(3.3) : 74.2, pv = i ? -90.95 : -92.7, by = i ? eh(bu) + .1 : 1.45; for (const t of [2.4, 4.25]) K.Gm.steel.prism(P3(bu, pv, by), P3(U(t), i ? pv : -92.3, hc + prof(t) - .2), RV_V, .09, .09); } }
   // 5층 테라스: 청록 둥근 기둥(강변 벽에서 5.6m 물러난 줄) + 그 뒤 유리 + 난간
   for (let u = 8; u < 84; u += 6.9) box('teal', u - .42, u + .42, vE - .42, vE + .42, TR, EH - .25);
   vq('gl', [RU0, vE + .9], [83.3, vE + .9], TR + .2, EH - .2); vq('steel', [44.7, -88.5], [83.3, -88.5], TR, TR + 1.1);
@@ -3806,7 +3819,7 @@ function buildRiverainMall() {
   tw('shop', [83.6, 0], [0, 0], 0, 4.6, 8.36, 4.6, 10); tw('pil', [83.6, 0], [0, 0], 4.6, L7, 8.36, 23, 10); vq('cor', [83.6, .12], [0, .12], L7 - .9, L7); tw('perf', [83.6, 0], [0, 0], L7, L9, 8.36, 5.3, 10);
   tw('curt', [43, 2.2], [36.5, 2.2], 0, 46, 3.25, 4.6, 2); tw('curt', [36.5, 2.2], [36.5, 0], 0, 46, 3, 4.6); tw('curt', [43, 0], [43, 2.2], 0, 46, 3, 4.6); cap([[36.5, 0], [43, 0], [43, 2.2], [36.5, 2.2]], 46, 'roof'); tw('curt', [36.5, -7], [43, -7], L9, 46, 3.25, 4.6, 2); tw('curt', [36.5, 0], [36.5, -7], L9, 46, 3, 4.6); tw('curt', [43, -7], [43, 0], L9, 46, 3, 4.6); cap([[36.5, -7], [43, -7], [43, 0], [36.5, 0]], 46.02, 'roof');
   // 호텔 쪽(북서) 면 + 계단실 돌출부
-  tw('tile', [83.3, -82], [83.3, -40.2], 0, TR, 2.4, 2.4); tw('tile', [83.3, -88.6], [83.3, -82], 9, TR, 2.4, 2.4); tw('tile', [83.6, -9.7], [83.6, 0], 0, L7, 2.4, 2.4); tw('stripe', [83.6, vT], [83.6, 0], L7, L9, 3.6, 4.2); tw('stripe', [83.6, vT], [83.6, -40.2], TR, L7, 3.6, 4.2);
+  tw('silver', [83.3, -82], [83.3, -67.1], 0, TR, 1.8, 1.53); tw('tile', [83.3, -67.1], [83.3, -40.2], 0, TR, 2.4, 2.4); tw('silver', [83.3, -88.6], [83.3, -82], RC, TR, 1.8, 1.53); tw('tile', [83.6, -9.7], [83.6, 0], 0, L7, 2.4, 2.4); tw('stripe', [83.6, vT], [83.6, 0], L7, L9, 3.6, 4.2); tw('stripe', [83.6, vT], [83.6, -40.2], TR, L7, 3.6, 4.2);
   tw('perf', [92.2, -40.1], [92.2, -9.7], 0, 30, 7.6, 5, 4); tw('tile', [83.3, -40.2], [92.2, -40.1], 0, 30, 2.4, 2.4); tw('tile', [92.2, -9.7], [83.6, -9.7], 0, 30, 2.4, 2.4); cap([[83.4, -40.1], [92.2, -40.1], [92.2, -9.7], [83.6, -9.7]], 30, 'roof');
   // 아트리움 쪽(남서) 면 — 유리 지붕 안쪽 벽
   tw('stripe', [TWU, vT], [83.6, vT], TR, L9, 3.6, 4.2); tw('stripe', [TWU, vT], [TWU, -63], TR, L9, 3.6, 4.2);
@@ -3822,11 +3835,8 @@ function buildRiverainMall() {
   // 남동 끝 옥상 테라스의 흰 철골 틀(위성사진에 보이는 격자)
   for (const [u0, u1, v0, v1, y0, y1] of [[6.5, 15.5, -24, -5, L9, 46], [6.5, 14.5, -42, -30, L9, 45]]) { for (const u of [u0, (u0 + u1) / 2, u1]) for (const v of [v0, (v0 + v1) / 2, v1]) box('steel', u - .18, u + .18, v - .18, v + .18, y0, y1);
     for (const y of [y1 - .35, (y0 + y1) / 2]) { for (const u of [u0, (u0 + u1) / 2, u1]) box('steel', u - .15, u + .15, v0, v1, y, y + .3); for (const v of [v0, (v0 + v1) / 2, v1]) box('steel', u0, u1, v - .15, v + .15, y, y + .3); } }
-  // 호텔과의 사이, 강 쪽 끝의 둥근 유리 캐노피(위성사진의 하늘색 지붕 — 약 11m × 10m). 높이는 사진 비례 추정
-  { const uc = 90.2, r = 5.7, n = 8; for (let i = 0; i < n; i++) { const a0 = Math.PI * i / n, a1 = Math.PI * (i + 1) / n, ua = uc - r * Math.cos(a0), ub = uc - r * Math.cos(a1), ya = 6.2 + 4 * Math.sin(a0), yb = 6.2 + 4 * Math.sin(a1); quad4('cyan', [ua, -90, ya], [ub, -90, yb], [ub, -80, yb], [ua, -80, ya]); }
-    for (const u of [uc - r, uc + r]) for (const v of [-89.8, -80.2]) box('steel', u - .2, u + .2, v - .2, v + .2, 0, 6.2); for (const v of [-90, -85, -80]) for (let i = 0; i < n; i++) { const a0 = Math.PI * i / n, a1 = Math.PI * (i + 1) / n; K.Gm.steel.prism(P3(uc - r * Math.cos(a0), v, 6.2 + 4 * Math.sin(a0)), P3(uc - r * Math.cos(a1), v, 6.2 + 4 * Math.sin(a1)), RV_V, .1, .1); } }
   // 호텔과 잇는 2층 다리(OSM way 810610973 자리) + 유리 난간
-  box('wh', 83.3, 99, -66, -60, 5.2, 5.8); for (const v of [-66, -60]) vq('gl', [83.3, v], [99, v], 5.8, 8.6); box('wh', 83.3, 99, -66.2, -59.8, 8.6, 9.0);
+  box('esc', 83.3, 99, -66, -60, 5.2, 5.8); for (const v of [-66, -60]) vq('gl', [83.3, v], [99, v], 5.8, 8.6); box('esc', 83.3, 99, -66.2, -59.8, 8.6, 9.0);
   K.finish(); K.collide(FP);
 }
 
@@ -3912,6 +3922,75 @@ function buildHakataza() {
   for (const [h, P] of TH) { prism('th', P, 9, h - 4, 2.4, 3); prism('thw', P, h - 4, h, 3.6, 4); prism('thw', P, 0, 9, 4.4, 4.5); cap(P, h, 'roof'); }
   for (let u = 26; u < 76; u += 6.2) { box('gr', u - .6, u + .6, 20.2, 21.4, 0, 8.6); } vq('cor', [23.6, 20.1], [76.8, 20.1], 8.6, 9.4); cap([[23.6, 20.1], [76.8, 20.1], [76.8, 21.4], [23.6, 21.4]], 9.4, 'gr');
   K.finish(); K.collide([[u0, v0], [u0, v1], [u1, v1], [u1, 70.3], [77.6, 69.6], [76.8, 20.9], [u1, v0]]);
+}
+
+// ------------------------------------------------------------ フェスタスクエア의 유리 지붕 + 鏡天満宮 (몰과 호텔 사이, 2026-12 재조사 후 제작)
+function RV_TREE_LIST() { return [[...RV_W(104.7, -93.1), 1.7], [...RV_W(97.6, -88.4), 2.0], [...RV_W(105.3, -86.4), 1.9]]; }
+function buildFestaSquare() {
+  // 유리 지붕: PLATEAU 조각 bldg_bc9ec5d5(用途 不明, 꼭대기 17.9m)의 L자 외곽 그대로 = 두 건물 사이를 덮는 둥근 유리 지붕. 수직 항공사진(国土地理院)에서 줄무늬 지붕으로 확인.
+  //  모양(사용자 사진 4장): 통로 방향으로 긴 낮은 아치 지붕, 강 쪽 끝에 두꺼운 흰 처마 테, 호텔 벽에서 흰 봉으로 매달려 있음. 추정: 아치 시작 높이 13.6m, 봉 개수(3)와 호텔 쪽 고정 높이
+  // 鏡天満宮: PLATEAU 조각 bldg_a1f82bfc(文教厚生施設, 1층, 5.5m) = 拝殿(6.2 × 5.4m) + 뒤쪽 本殿(4.3 × 3.1m), 강을 향함. 1999년 리버레인과 함께 재건.
+  //  구성(사용자 사진 3장 + fukuoka-times 기사): 돌 울타리, 화강석 鳥居(기둥 간격 3m·높이 4.1m — 사진 비례), 社号標, 渡唐口跡 돌기둥, 소 상, 석등 2기, 봉헌 돌기둥 2개, 拝殿(청록 구리 지붕·남색 막), 本殿, 왼쪽에 澤姫稲荷(붉은 鳥居 4기)
+  //  추정: 울타리 안 넓이와 각 요소의 정확한 자리(사진 비례), 지붕 곡선
+  const K = rvKit('FK_FESTA'), { mat, vq, box, cap, tex, emis, tmat, tq4, tw, quad4, std, night, P3, cyl } = K;
+  mat('wht', std(0xe4e4e0, .55)); mat('gran', std(0xb3ac9d, .8)); mat('granR', std(0xb8b1a2, .8)); mat('dgran', std(0x5a5752, .7)); mat('wood', std(0x6b4a34, .8)); mat('plas', std(0xe2ded4, .85)); mat('verm', std(0xd4431f, .6));
+  mat('bronze', std(0x3f3a34, .5, { metalness: .5 })); mat('straw', std(0xcdb67c, .9)); mat('floor', std(0xcbc6ba, .85)); mat('lamp', night(std(0xf1ead8, .7, { emissive: 0xffd9a0, emissiveIntensity: 0 })));
+  for (const k of ['wht', 'gran', 'dgran', 'wood', 'plas', 'verm', 'bronze', 'straw', 'floor']) K.M[k].side = THREE.DoubleSide;
+  tmat('vault', tex('#7f9f98', [['g', 0, 0, 1, 1, '#a6c1ba', '#82a39b'], ['jt', 1, 1, '#eef2ef']]), { roughness: .15, metalness: .4 }, emis([[.03, .03, .94, .94]], 1.1, 41, ['#2c3a36', '#30403b', '#283531']));
+  tmat('copper', tex('#58a79b', [['jt', 3, 1, 'rgba(30,80,72,.45)']]), { roughness: .6 });
+  const ctex = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); fn(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  tmat('sgn', ctex(128, 512, (g, w, h) => { g.fillStyle = '#b3ac9d'; g.fillRect(0, 0, w, h); g.fillStyle = '#a8842c'; g.font = '900 92px "Noto Serif JP", "Yu Mincho", "Hiragino Mincho ProN", "Noto Sans JP", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [...'鏡天満宮'].forEach((ch, i) => g.fillText(ch, w / 2, 70 + i * 122)); }));
+  tmat('curt', ctex(512, 128, (g, w, h) => { g.fillStyle = '#1f3f8a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ee'; for (const x of [128, 256, 384]) { for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; g.beginPath(); g.arc(x + Math.cos(a) * 19, 62 + Math.sin(a) * 19, 11, 0, 7); g.fill(); } g.beginPath(); g.arc(x, 62, 7, 0, 7); g.fill(); } }));
+
+  // ── 유리 지붕 ──
+  { const CU0 = 83.3, CU1 = 99.0, VA = -67.1, VB = -40.1, VC = -30.4, SP = 13.6, CR = 17.9, um = (CU0 + CU1) / 2, hw = (CU1 - CU0) / 2, hA = u => SP + (CR - SP) * (1 - ((u - um) / hw) ** 2), N = 12, ue = i => CU0 + (CU1 - CU0) * i / N;
+    for (let i = 0; i < N; i++) { const ua = ue(i), ub = ue(i + 1), ha = hA(ua), hb = hA(ub), vEnd = ua >= 92.1 ? VC : VB;
+      tq4('vault', [ua, VA, ha], [ub, VA, hb], [ub, vEnd, hb], [ua, vEnd, ha], [i * .82, 0], [(i + 1) * .82, 0], [(i + 1) * .82, (vEnd - VA) / 1.6], [i * .82, (vEnd - VA) / 1.6]);
+      quad4('wht', [ua, VA, ha + .06], [ub, VA, hb + .06], [ub, VA - 1.0, hb - .3], [ua, VA - 1.0, ha - .3]); quad4('wht', [ua, VA - 1.0, ha - .3], [ub, VA - 1.0, hb - .3], [ub, VA - 1.35, hb - 1.25], [ua, VA - 1.35, ha - 1.25]); quad4('wht', [ua, VA - 1.35, ha - 1.25], [ub, VA - 1.35, hb - 1.25], [ub, VA - .15, hb - 1.25], [ua, VA - .15, ha - 1.25]);   // 강 쪽 끝의 두꺼운 흰 처마 테
+      for (const v of [VA - .15, -60.4, -53.6, -46.9, VB, ...(ua >= 92.1 ? [-35.2, VC] : [])]) quad4('wht', [ua, v, ha - .5], [ub, v, hb - .5], [ub, v, hb - .02], [ua, v, ha - .02]); }                                     // 흰 아치 보
+    box('wht', CU0, CU0 + .3, VA, VB, SP - .55, SP + .05); box('wht', CU1 - .3, CU1, VA, VC, SP - .55, SP + .05); box('wht', 92.0, 92.3, VB, VC, hA(92.2) - .5, hA(92.2));
+    for (const v of [-63.5, -55.5, -47.5]) { K.Gm.wht.prism(P3(99.1, v, 23.5), P3(92.9, v, hA(92.9) + .1), RV_V, .13, .13); box('wht', 98.7, 99.2, v - .35, v + .35, 23.1, 23.9); } }                                                // 호텔 벽에서 내려온 흰 봉
+
+  // ── 鏡天満宮 ──
+  const FY = .3, VF = -95.0;
+  cap([[96.4, VF], [107.8, VF], [107.8, -79.7], [96.4, -79.7]], FY, 'floor'); vq('gran', [96.4, VF], [107.8, VF], 0, FY); vq('gran', [96.4, VF], [96.4, -79.7], 0, FY); vq('gran', [96.4, -79.7], [107.8, -79.7], 0, FY);
+  const bxl = (k, a, d, s0, s1, w, y0, y1) => { const c = [a[0] + d[0] * (s0 + s1) / 2, a[1] + d[1] * (s0 + s1) / 2], wq = RV_W(c[0], c[1]), ax = [RV_U[0] * d[0] + RV_V[0] * d[1], RV_U[1] * d[0] + RV_V[1] * d[1]]; K.Gm[k].box(wq[0], wq[1], K.G + y0, K.G + y1, ax, (s1 - s0) / 2, w / 2); };
+  const fence = (a, b) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = Math.max(1, Math.round(L / .52));                 // 돌 울타리: 받침 + 0.5m 간격 기둥 + 위 가로대 + 끝 기둥
+    bxl('gran', a, d, 0, L, .42, 0, .62); bxl('gran', a, d, 0, L, .26, 1.28, 1.42); for (let i = 0; i <= n; i++) { const s = L * i / n; bxl('gran', a, d, s - .1, s + .1, .2, .62, 1.28); } bxl('gran', a, d, -.17, .17, .34, .62, 1.62); bxl('gran', a, d, L - .17, L + .17, .34, .62, 1.62); };
+  fence([99.1, VF], [96.5, VF]); fence([107.7, VF], [103.3, VF]); fence([96.5, VF], [96.5, -83.0]);
+  box('floor', 99.3, 103.1, VF - .6, VF, 0, .15); box('floor', 99.3, 103.1, VF - .3, VF, .15, FY);                                                                           // 입구 2단
+  // 鳥居(화강석, 明神 형식 단순화) + 금줄
+  for (const u of [99.7, 102.7]) { cyl('granR', u, -94.2, FY, FY + .16, .3, .28, 16); cyl('granR', u, -94.2, FY + .16, 3.95, .2, .17, 16); }
+  box('gran', 99.25, 103.15, -94.31, -94.09, 3.1, 3.36); box('gran', 99.05, 103.35, -94.36, -94.04, 3.92, 4.12); box('gran', 98.85, 103.55, -94.42, -93.98, 4.12, 4.3); box('dgran', 100.95, 101.45, -94.4, -94.3, 3.38, 3.9);
+  box('straw', 99.9, 102.5, -94.34, -94.2, 2.86, 2.98); for (const u of [100.4, 101.2, 102.0]) box('straw', u - .09, u + .09, -94.36, -94.18, 2.45, 2.86);
+  // 社号標(금 글씨), 渡唐口跡 돌기둥, 소 상, 석등, 봉헌 돌기둥, 手水鉢
+  box('gran', 97.4, 98.35, -94.7, -93.75, FY, .78); box('gran', 97.55, 98.2, -94.55, -93.9, .78, 3.75); tw('sgn', [98.2, -94.57], [97.55, -94.57], .95, 3.65, .65, 2.7, 1);
+  box('gran', 104.25, 104.53, VF - .5, VF - .22, 0, 1.25);
+  box('gran', 105.3, 105.9, -94.3, -93.7, FY, 2.05); box('bronze', 105.12, 106.08, -94.2, -93.8, 2.05, 2.5); box('bronze', 104.92, 105.28, -94.15, -93.85, 2.28, 2.64);
+  for (const u of [99.4, 103.0]) { const v = -92.6; cyl('granR', u, v, FY, FY + .22, .3, .28); cyl('granR', u, v, FY + .22, 1.5, .14, .12); box('gran', u - .27, u + .27, v - .27, v + .27, 1.5, 1.62); box('lamp', u - .19, u + .19, v - .19, v + .19, 1.62, 2.02); cyl('granR', u, v, 2.02, 2.42, .46, .09, 8); cyl('granR', u, v, 2.42, 2.6, .07, .07, 8); }
+  for (const u of [99.95, 102.45]) box('dgran', u - .17, u + .17, -93.42, -93.22, FY, 3.2);
+  box('gran', 97.2, 98.4, -91.9, -91.2, FY, 1.0);
+  // 구리 지붕 한 면(처마 쪽이 완만하고 용마루 쪽이 가파른 곡선)
+  const slope = (u0, u1, vE, vR, yE, yR) => { const F = [[0, 0], [.5, .3], [1, 1]]; for (let j = 0; j < 2; j++) { const va = vE + (vR - vE) * F[j][0], vb = vE + (vR - vE) * F[j + 1][0], ya = yE + (yR - yE) * F[j][1], yb = yE + (yR - yE) * F[j + 1][1], Ls = Math.hypot(vb - va, yb - ya);
+      tq4('copper', [u0, va, ya], [u1, va, ya], [u1, vb, yb], [u0, vb, yb], [0, j], [(u1 - u0) / 1.35, j], [(u1 - u0) / 1.35, j + Ls / 1.6], [0, j + Ls / 1.6]); } };
+  // 拝殿: 돌 기단 + 흰 벽·나무 기둥 + 격자문 + 남색 막 + 구리 지붕(앞 가운데에 작은 박공)
+  { const uA = 99.55, uB = 102.85, vA = -90.1, vBk = -85.7, Y0 = .8, Y1 = 3.55;
+    box('gran', 99.0, 103.4, -90.7, -85.2, FY, Y0); box('gran', 100.0, 102.4, -91.3, -90.7, FY, .47); box('gran', 100.0, 102.4, -91.0, -90.7, .47, .64);
+    vq('plas', [uA, vA], [uA, vBk], Y0, Y1); vq('plas', [uB, vA], [uB, vBk], Y0, Y1); vq('plas', [uA, vBk], [uB, vBk], Y0, Y1); vq('plas', [uA, vA], [100.45, vA], Y0, Y1); vq('plas', [101.95, vA], [uB, vA], Y0, Y1);
+    for (const [u, v] of [[uA, vA], [uB, vA], [uA, vBk], [uB, vBk], [100.45, vA], [101.95, vA]]) box('wood', u - .1, u + .1, v - .1, v + .1, Y0, Y1);
+    vq('wood', [100.45, vA + .5], [101.95, vA + .5], Y0, 3.0); box('wood', uA, uB, vA - .09, vA + .09, 3.0, 3.2); box('wood', 100.8, 101.6, vA - .2, vA + .3, Y0, 1.25);
+    tw('curt', [uB + .35, vA - .72], [uA - .35, vA - .72], 2.75, 3.45, 4, .7, 1);
+    slope(98.1, 104.3, -90.9, -87.9, 3.5, 5.5); slope(98.1, 104.3, -84.9, -87.9, 3.5, 5.5); box('bronze', 98.0, 104.4, -88.05, -87.75, 5.45, 5.72); for (const u of [98.0, 104.4]) box('bronze', u - .16, u + .16, -88.12, -87.68, 5.4, 6.0);
+    for (const u of [uA - .25, uB + .25]) quad4('plas', [u, -90.1, Y1], [u, -85.7, Y1], [u, -87.9, 5.35], [u, -87.9, 5.35]);
+    tq4('copper', [100.0, -91.7, 3.7], [101.2, -91.7, 4.55], [101.2, -89.6, 4.55], [100.0, -89.6, 3.7], [0, 0], [1, 0], [1, 1.3], [0, 1.3]); tq4('copper', [102.4, -91.7, 3.7], [101.2, -91.7, 4.55], [101.2, -89.6, 4.55], [102.4, -89.6, 3.7], [0, 0], [1, 0], [1, 1.3], [0, 1.3]);
+    quad4('plas', [100.15, -91.62, 3.8], [102.25, -91.62, 3.8], [101.2, -91.62, 4.45], [101.2, -91.62, 4.45]); box('bronze', 100.98, 101.42, -91.72, -91.62, 4.0, 4.42); }
+  // 本殿
+  box('gran', 99.6, 102.8, -85.2, -82.0, FY, 1.0); box('plas', 100.1, 102.3, -84.7, -82.5, 1.0, 3.25); for (const [u, v] of [[100.1, -84.7], [102.3, -84.7], [100.1, -82.5], [102.3, -82.5]]) box('wood', u - .09, u + .09, v - .09, v + .09, 1.0, 3.25);
+  slope(99.2, 103.2, -85.3, -83.6, 3.25, 4.7); slope(99.2, 103.2, -81.9, -83.6, 3.25, 4.7); box('bronze', 99.1, 103.3, -83.74, -83.46, 4.66, 4.9);
+  // 澤姫稲荷神社: 붉은 鳥居 4기 + 작은 사당
+  for (const v of [-93.6, -92.7, -91.8, -90.9]) { box('verm', 105.5, 105.62, v - .06, v + .06, FY, 2.25); box('verm', 106.88, 107.0, v - .06, v + .06, FY, 2.25); box('verm', 105.35, 107.15, v - .09, v + .09, 2.25, 2.4); box('verm', 105.5, 107.0, v - .05, v + .05, 1.9, 2.0); }
+  box('gran', 105.75, 106.75, -89.95, -88.95, FY, .9); box('verm', 105.9, 106.6, -89.8, -89.1, .9, 1.7); slope(105.65, 106.85, -90.1, -89.45, 1.7, 2.15); slope(105.65, 106.85, -88.8, -89.45, 1.7, 2.15);
+  K.finish(); K.collide([[96.3, VF - .1], [107.8, VF - .1], [107.8, -79.7], [96.3, -79.7]]);
 }
 
 // ------------------------------------------------------------ 福岡市赤煉瓦文化館 (旧日本生命九州支店, 1909, 辰野金吾·片岡安, 重要文化財)
@@ -4336,7 +4415,7 @@ add(new THREE.BoxGeometry(.5, 1.25, L), granite, (a[0] + b[0]) / 2, .62, (a[1] +
     { const sh = new THREE.Shape(Pin.map(([x, z]) => new THREE.Vector2(x, -z))); const rg = new THREE.ShapeGeometry(sh); rg.rotateX(-Math.PI / 2); const r = new THREE.Mesh(rg, fasc); r.position.y = G + y + .02; grp.add(r); } }
 }
 function CUSTOM_GROUND() { return [SU_PARK, KG_PARK, SM_PW, TC_W, TC_E, [[1120.4, -247.3], [1040.3, -224.6], [1034.5, -243.9], [1046.5, -247.5], [1042.2, -264.1], [1110.1, -283.4]]]; }
-function CUSTOM_TREES() { const inner = [[589.9, -418.3], [595.4, -395.0], [631.4, -402.6], [622.8, -431.2]]; return KG_TREES.filter(([x, z]) => (kgInPoly(x, z, KG_PARK) || kgInPoly(x, z, KG_SHRINE)) && !kgInPoly(x, z, inner)).concat(SM_TREE_LIST().filter(([x, z]) => kgInPoly(x, z, SM_PW))).concat(TC_TREES, DGC_TREE_LIST(), SU_TREE_LIST()); }
+function CUSTOM_TREES() { const inner = [[589.9, -418.3], [595.4, -395.0], [631.4, -402.6], [622.8, -431.2]]; return KG_TREES.filter(([x, z]) => (kgInPoly(x, z, KG_PARK) || kgInPoly(x, z, KG_SHRINE)) && !kgInPoly(x, z, inner)).concat(SM_TREE_LIST().filter(([x, z]) => kgInPoly(x, z, SM_PW))).concat(TC_TREES, DGC_TREE_LIST(), SU_TREE_LIST(), RV_TREE_LIST()); }
 // ------------------------------------------------------------ 住吉神社 (筑前國一之宮, 博多区住吉3) — 本殿 1623년 재건(住吉造, 국가 중요문화재)
 //  배치: OSM 경내 45779271 · 拝殿 312866947 · 本殿 1162734519 · 幣殿 1162734518 · 本殿 透塀 1162734517 · 神門 826460746 · 手水舎 826460743 · 祈願受付 1162734515 · 참도 724490190/826460738/826460737 · 鳥居 '住吉宮' 노드
 //  숲: 국토지리원 항공사진(z18) 식생 마스크에서 수관 중심·반경 258그루
