@@ -1111,7 +1111,7 @@ async function buildWorld(waterRings) {
   // 실측 덮어쓰기: 항공사진에서 잰 차도 가장자리로 중심선·폭·차로 수를 바꾸고 폭이 달라지는 곳에서 길을 나눔 (渡辺通り 国体道路~天神橋口)
   const SV = RG && RG.ov && RG.ov.base === P.length / 2 ? RG.ov : null;
   if (SV) { for (const [ni, x, z] of SV.mv) { P[ni * 2] = x; P[ni * 2 + 1] = z; } for (const p of SV.np) P.push(p[0], p[1]);
-    for (const [ri, n, w, l] of SV.ed) { const r = O.roads[ri]; r.n = n; r.w = w; r.l = l; r.nr = 1; } for (const a of SV.add) O.roads.push(a); }
+    for (const [ri, n, w, l, f] of SV.ed) { const r = O.roads[ri]; r.n = n; r.w = w; r.l = l; if (f) r.nr = 1; } for (const a of SV.add) O.roads.push(a); }
   const DEF_L = { 1: 4, 2: 4, 3: 2, 4: 2, 5: 1, 6: 1, 7: 1 };
   const roads = O.roads.map(r => {
     let L = r.l || (r.o ? (r.c <= 4 ? 2 : 1) : DEF_L[r.c]);
@@ -1150,7 +1150,7 @@ async function buildWorld(waterRings) {
   const R_ = (() => { let s = 99; const f = () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917), (s ^= s >>> 16) >>> 0) / 4294967296); f.get = () => s; f.set = v => { s = v; }; return f; })();
   const RSV = rng(4099); let svOn = false, svPend = null; const R = () => (svOn ? RSV() : R_());
   const svSync = () => { if (svPend) { R_.set(svPend[0]); for (let k = 0; k < svPend[1]; k++) R_(); svPend = null; } };
-  const SVB = { 2: 80, 1103: 28, 89: 29, 1033: 97, 776: 30, 14: 0, 286: 0, 609: 0, 616: 52, 629: 2, 775: 51, 806: 2, 962: 13, 975: 0, 981: 0, 1008: 16, 1035: 34, 1036: 62, 1055: 12, 1110: 412, 1148: 11, 1156: 1, 1262: 0, 1275: 0, 1413: 0, 1927: 0 }; // 길 번호: 예전 난수 소비 개수 (2026-12-14 측정)
+  const SVB = { 2: 80, 1103: 28, 89: 29, 1033: 97, 776: 30, 14: 0, 286: 0, 609: 0, 616: 52, 629: 2, 775: 51, 806: 2, 962: 13, 975: 0, 981: 0, 1008: 16, 1035: 34, 1036: 62, 1055: 12, 1110: 412, 1148: 11, 1156: 1, 1262: 0, 1275: 0, 1413: 0, 1927: 0, 4: 15, 1600: 8, 1601: 15, 226: 1, 321: 1, 924: 62, 1397: 3, 1761: 1 }; // 길 번호: 예전 난수 소비 개수 (2026-12-14 측정)
   const crossDone = [];
   // 꺾인 점을 곡선으로: 교차점·횡단보도·신호 노드와 양 끝은 그대로 두고, 나머지 꺾임은 2차 베지어 호(5점)로 바꿈
   if (SV) for (const t of SV.trees) treeItems.push({ x: t[0], z: t[1], kind: 0 }); // 분리대 나무 한 줄
@@ -2382,7 +2382,7 @@ async function buildShopSigns() {
   try { buildHakataPlazaBldgs(); } catch (e) { console.warn('plazaBldgs', e); }
   try { buildHakataPlaza(); } catch (e) { console.warn('plaza', e); }
   try { buildNCBBldg(); } catch (e) { console.warn('ncb', e); }
-  for (const [f, n] of [[buildTenjinTwin, 'tenjintwin'], [buildTenjinTaiju, 'tenjintaiju'], [buildTenjinAigan, 'tenjinaigan'], [buildTBC2, 'tbc2'], [buildTBC1, 'tbc1'], [buildOneFk, 'onefk'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildSusakiPark, 'susakipark'], [buildCivicHall, 'civichall'], [buildKenbi, 'kenbi'], [buildBusShelters, 'busstops'], [buildRiverainMall, 'riverainmall'], [buildFestaSquare, 'festa'], [buildOkura, 'okura'], [buildHakataza, 'hakataza'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina'], [buildTenjinCore, 'tenjincore'], [buildGionBridge, 'gionbridge'], [buildTenjinSouth, 'tenjinsouth'], [buildTenjinWest, 'tenjinwest'], [buildTenjinDaimaru, 'tenjindaimaru'], [buildFukuokaCityHall, 'cityhall'], [buildCanalNorth, 'canalnorth'], [buildCanalBizHotel, 'canalbizhotel']]) { try { f(); } catch (e) { console.warn(n, e); } }
+  for (const [f, n] of [[buildTenjinTwin, 'tenjintwin'], [buildTenjinTaiju, 'tenjintaiju'], [buildTenjinAigan, 'tenjinaigan'], [buildTBC2, 'tbc2'], [buildTBC1, 'tbc1'], [buildOneFk, 'onefk'], [buildBrickCross, 'brickcross'], [buildHulicSquare, 'hulic'], [buildFJ, 'fj'], [buildSusakiPark, 'susakipark'], [buildCivicHall, 'civichall'], [buildKenbi, 'kenbi'], [buildHaruyoshi, 'haruyoshi'], [buildBusShelters, 'busstops'], [buildRiverainMall, 'riverainmall'], [buildFestaSquare, 'festa'], [buildOkura, 'okura'], [buildHakataza, 'hakataza'], [buildAkarenga, 'akarenga'], [buildKihinkan, 'kihinkan'], [buildSennenmon, 'sennenmon'], [buildKego, 'kego'], [buildSumiyoshi, 'sumiyoshi'], [buildTenjinPark, 'tenjinpark'], [buildCanalEast, 'canaleast'], [buildDaimyoGC, 'daimyogc'], [buildMina, 'mina'], [buildTenjinCore, 'tenjincore'], [buildGionBridge, 'gionbridge'], [buildTenjinSouth, 'tenjinsouth'], [buildTenjinWest, 'tenjinwest'], [buildTenjinDaimaru, 'tenjindaimaru'], [buildFukuokaCityHall, 'cityhall'], [buildCanalNorth, 'canalnorth'], [buildCanalBizHotel, 'canalbizhotel']]) { try { f(); } catch (e) { console.warn(n, e); } }
   setTimeout(() => { mergeHeroGroups().catch(e => console.warn('merge', e)); setTimeout(() => mergeHeroGroups().catch(e => console.warn('merge2', e)).then(precompileAll), 12000); }, 6000); // 조각 합치기(형상 불변)
   // 백화점·상업시설: 실제 로고를 입체 채널 레터로 (흰 판 없음). 위치·높이·색은 사진 대조:
   //  PARCO 本館: 渡辺通り(천신 교차로) 쪽 동면 최상부 중앙, 검정 — Commons 'Fukuoka Parco Main Bldg the view from Tenjin INT'(2024)
@@ -7510,6 +7510,7 @@ function groupPolys(rings) { // MVT: 외곽/구멍을 면적 부호로 구분
   for (const r of rings) { if (r.length < 3) continue; const a = ringArea(r); if (a === 0) continue; if (!cur || a > 0 === cur.sign) { cur = { sign: a > 0, rings: [r] }; polys.push(cur); } else cur.rings.push(r); }
   return polys.map(p => p.rings);
 }
+const SURVEY_DECKS = [[[-38.84,-98.68],[-73.56,-134.26],[-135.61,-102.51],[-97.68,-68.56]]];
 async function loadRoads() {
   let L; try { L = await vtLibs(); } catch (e) { console.warn('road libs', e); return; }
   const z = 16;
@@ -7531,6 +7532,8 @@ async function loadRoads() {
     } catch (e) { console.warn('road tile', x, y, e); }
     roadsReady++;
   }));
+  // 실측 다리 상판: 측량 도로 폴리곤에 없는 春吉橋 남쪽 광장 다리(옛 迂回路橋)와 넓어진 새 春吉橋 — 国交省 도면 폭 + 항공사진 위치
+  for (const dk of SURVEY_DECKS) { pos.push(...triPoly([dk])); ROADW.push({ rings: [dk.map(p => [p[0], p[1], 2048, 2048])], ext: 4096 }); roadPolys.push({ outer: dk.map(p => en(new THREE.Vector3(p[0], 0, p[1]))), holes: [] }); }
   if (pos.length) groundGroup.add(meshFromTris(pos, paverMat, 2.0, .03));
   buildRoadMapCanvas();
 }
@@ -7657,6 +7660,43 @@ function buildBusShelters() {
     const rot = Math.atan2(1.99, 7.58); const s = new THREE.Mesh(new THREE.BoxGeometry(.9, .28, .04), hm); s.position.set(x, groundY + 2.5, z); s.rotation.y = rot; grp.add(s);
     const t = new THREE.Mesh(new THREE.BoxGeometry(.42, .9, .04), lit); t.position.set(x, groundY + 1.5, z); t.rotation.y = rot; grp.add(t); addCollider(x, z, .3); }
   scene.add(grp); world.busStops = grp;
+}
+// ------------------------------------------------------------ 春吉橋 위 시설 (国交省 福岡国道事務所 架替事業 도면 2022-03 + 항공사진 + 2024-12·2026-06 거리뷰)
+//  단면(북→남): 난간 | 보도 4.9 | 길어깨 0.5 | 차로 3.25×4 | 차로 3.5 | 남측 4.5(연석·방호 울타리·보도) | 광장 다리 19.8 | 지복 0.4
+//  차도 남쪽 가장자리: 낮은 짙은 회색 파이프 울타리(가로 2단). 차도 북쪽 가장자리: 짙은 세로살 울타리. 높이는 사진 비례 추정(0.8m / 1.0m)
+//  中洲懸橋(북쪽 보도교): 폭 4.0m, 적갈색 벽돌 포장 — 항공사진. 전망 돌출부 2곳의 포장은 아직 회색 그대로
+function buildHaruyoshi() {
+  const C = [-79.4, -98.7], D = [-0.89021, 0.45554], Rv = [-D[1], D[0]]; const W = (s, t) => [C[0] + D[0] * t + Rv[0] * s, C[1] + D[1] * t + Rv[1] * s];
+  const grp = new THREE.Group(); grp.name = 'FK_HARUYOSHI'; const rot = Math.atan2(-D[1], D[0]);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x33373b, roughness: .55, metalness: .45 }), kerb = new THREE.MeshStandardMaterial({ color: 0xa9a8a2, roughness: .9 });
+  const box = (m, s, t, y0, y1, lt, ls) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lt, y1 - y0, ls), m); const [x, z] = W(s, t); b.position.set(x, groundY + (y0 + y1) / 2, z); b.rotation.y = rot; b.castShadow = true; grp.add(b); return b; };
+  // 차도 남쪽: 연석 + 파이프 울타리 (t -30 ~ +33)
+  const sF = 3.4 + .22; box(kerb, 3.4 + .12, 1.5, 0, .2, 63, .24);
+  for (let t = -30; t <= 33.01; t += 2) box(dark, sF, t, .2, .82, .07, .07);
+  for (const y of [.5, .78]) box(dark, sF, 1.5, y - .025, y + .025, 63, .05);
+  for (let t = -30; t <= 33; t += 1) addCollider(...W(sF, t), .3);
+  // 차도 북쪽: 세로살 울타리
+  const sN = -13.6 - .15; const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.clearRect(0, 0, 64, 64); g.fillStyle = '#2f3336'; for (let i = 0; i < 4; i++) g.fillRect(i * 16 + 6, 0, 4, 64);
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.RepeatWrapping; tx.repeat.set(61 / .44, 1); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+  const bars = new THREE.Mesh(new THREE.PlaneGeometry(61, .72), new THREE.MeshStandardMaterial({ map: tx, transparent: true, alphaTest: .5, side: THREE.DoubleSide, roughness: .6, metalness: .3 })); { const [x, z] = W(sN, .5); bars.position.set(x, groundY + .56, z); bars.rotation.y = rot; grp.add(bars); }
+  for (const y of [.2, .95]) box(dark, sN, .5, y - .025, y + .025, 61, .05);
+  for (let t = -30; t <= 31.01; t += 2.03) box(dark, sN, t, .14, 1.0, .06, .06);
+  for (let t = -30; t <= 31; t += 1) addCollider(...W(sN, t), .3);
+  // 북쪽 바깥 난간(짙은 가로살) + 지복 + 상판 측면: 측량 물 자료가 옛 다리 자리에서 끊겨 일반 난간이 생기지 않는 변 (t -35 ~ +29.5)
+  { const sE = -18.5 + .2, t0 = -35, t1 = 29.5, tm = (t0 + t1) / 2, Ln = t1 - t0; box(kerb, sE, tm, 0, .27, Ln, .4); box(kerb, -18.5 + .06, tm, -1.25, .02, Ln, .12);
+    for (let t = t0; t <= t1 + .01; t += Ln / 32) box(dark, sE, t, .27, 1.12, .07, .07);
+    for (const y of [.42, .58, .74, .9, 1.1]) box(dark, sE, tm, y - .02, y + .02, Ln, .045);
+    for (let t = t0; t <= t1; t += 1) addCollider(...W(sE, t), .3); }
+  // 中洲懸橋 벽돌 포장
+  { const cc = document.createElement('canvas'); cc.width = cc.height = 128; const q = cc.getContext('2d'); q.fillStyle = '#8f5b47'; q.fillRect(0, 0, 128, 128); const rr = rng(71);
+    for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) { const v = rr(); q.fillStyle = v < .3 ? '#9a6450' : v < .6 ? '#86533f' : v < .85 ? '#a06b55' : '#7b4b3a'; q.fillRect(i * 32 + (j % 2) * 16 + 1, j * 16 + 1, 30, 14); }
+    const bt = new THREE.CanvasTexture(cc); bt.wrapS = bt.wrapT = THREE.RepeatWrapping; bt.colorSpace = THREE.SRGBColorSpace; bt.anisotropy = 8;
+    const a0 = [-37.3, 29.5], a1 = [-20.4, -35.4], L = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]), n = [(a1[1] - a0[1]) / L, -(a1[0] - a0[0]) / L], hw = 1.85;
+    const P = [[a0[0] + n[0] * hw, a0[1] + n[1] * hw], [a1[0] + n[0] * hw, a1[1] + n[1] * hw], [a1[0] - n[0] * hw, a1[1] - n[1] * hw], [a0[0] - n[0] * hw, a0[1] - n[1] * hw]].map(p => W(p[0], p[1]));
+    const geo = new THREE.BufferGeometry(); const y = groundY + .045; geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap(k => [P[k][0], y, P[k][1]]), 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([[0, 0], [L / .8, 0], [L / .8, 2 * hw / .8], [0, 0], [L / .8, 2 * hw / .8], [0, 2 * hw / .8]].flat(), 2)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bt, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; grp.add(m); }
+  scene.add(grp); world.haruyoshi = grp;
 }
 // ------------------------------------------------------------ 다리 가장자리 (상판 측면 · 지복 · 난간)
 //  다리 평면(길이·폭·휜 모양)은 PLATEAU 도로 폴리곤(측량 자료) 그대로. 그 폴리곤의 변 가운데 "안쪽도 물 위, 바깥쪽도 물"인 변이 다리 상판 가장자리.
