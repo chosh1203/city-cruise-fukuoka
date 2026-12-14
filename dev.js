@@ -949,9 +949,11 @@ float paint = 0.0;`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   if (cls < 4.5) { float vv = mod(v - 10.0, 30.0); float da = min(vv, 30.0 - vv); float dd = length(vec2(da, abs(u) - (hw - 1.0)));
     totalEmissiveRadiance += uNight * vec3(1., .78, .5) * (1.0 - smoothstep(1.0, 10.0, dd)) * .05; }
-  totalEmissiveRadiance += uNight * vec3(.02, .022, .03) * paint;`);
+  totalEmissiveRadiance += uNight * vec3(.02, .022, .03) * paint;`)
+    .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+  { float lumR = dot(gl_FragColor.rgb, vec3(.2126, .7152, .0722)); gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(lumR), .65 * (1.0 - uNight) * (1.0 - paint)); }`);
 };
-roadMat2.customProgramCacheKey = () => 'road3';
+roadMat2.customProgramCacheKey = () => 'road4';
 // 횡단보도
 const crossMat = new THREE.MeshStandardMaterial({ color: 0xe9e8e3, roughness: .8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
 crossMat.onBeforeCompile = sh => {
