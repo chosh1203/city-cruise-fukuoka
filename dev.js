@@ -1082,6 +1082,24 @@ function propHit(x, z, r) {
   return null;
 }
 
+// 분리대 생울타리: 연석 안쪽으로 들인 섬 모양 그대로 낮은 관목 덩어리 (실제: 낮은 생울타리 + 나무 한 줄, 2024~2026 거리뷰)
+function buildSurveyIslands(SV) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#34492a'; g.fillRect(0, 0, 128, 128); const rr = rng(53);
+  for (let i = 0; i < 900; i++) { const v = rr(); g.fillStyle = v < .4 ? '#25381d' : v < .75 ? '#3f5a2f' : v < .95 ? '#4b6a37' : '#5c7a43'; g.beginPath(); g.ellipse(rr() * 128, rr() * 128, 1.5 + rr() * 2.5, 1 + rr() * 1.8, rr() * 3.14, 0, 6.3); g.fill(); }
+  const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .95 }), soil = new THREE.MeshStandardMaterial({ color: 0x4a4034, roughness: 1 });
+  const pos = [], uv = [], sp = [];
+  for (const pl of SV.isl) {
+    const y0 = groundY + .1, y1 = groundY + .58; const pts = pl.map(p => new THREE.Vector2(p[0], p[1]));
+    const tri = THREE.ShapeUtils.triangulateShape(pts, []);
+    for (const t of tri) { const o = [t[0], t[2], t[1]]; for (const k of o) { pos.push(pl[k][0], y1, pl[k][1]); uv.push(pl[k][0] / 1.6, pl[k][1] / 1.6); } for (const k of t) sp.push(pl[k][0], groundY + .16, pl[k][1]); }
+    let acc = 0; for (let i = 0; i < pl.length; i++) { const a = pl[i], b = pl[(i + 1) % pl.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (const [p, yy, u] of [[a, y0, acc], [b, y0, acc + L], [b, y1, acc + L], [a, y0, acc], [b, y1, acc + L], [a, y1, acc]]) { pos.push(p[0], yy, p[1]); uv.push(u / 1.6, yy / 1.6); } acc += L; }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat); mat.side = THREE.DoubleSide; m.castShadow = true; m.receiveShadow = true; cityGroup.add(m); world.svHedge = m;
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sg.computeVertexNormals(); soil.side = THREE.DoubleSide; const s2 = new THREE.Mesh(sg, soil); s2.receiveShadow = true; cityGroup.add(s2);
+}
 async function buildWorld(waterRings) {
   buildModels();
   let O; try { O = await (await fetch('data/osm.json')).json(); } catch (e) { console.warn('osm', e); return; }
@@ -1090,6 +1108,10 @@ async function buildWorld(waterRings) {
   for (const e of [{"c":4,"l":2,"o":0,"w":5,"b":0,"y":0,"s":"","n":[24823,16797]},{"c":5,"l":0,"o":0,"w":0,"b":0,"y":0,"s":"","n":[5045,24676]}]) if (e.n.every(ni => ni * 2 + 1 < P.length)) O.roads.push(e);
   // 이어진 아스팔트 면 + 연석선 (roads/mk_roadgeo.py 로 미리 계산). 없으면 예전 방식 그대로
   let RG = null; try { const rr = await fetch('data/roadgeo.json'); if (rr.ok) { RG = await rr.json(); if (RG.v !== 2) RG = null; } } catch (e) { RG = null; }
+  // 실측 덮어쓰기: 항공사진에서 잰 차도 가장자리로 중심선·폭·차로 수를 바꾸고 폭이 달라지는 곳에서 길을 나눔 (渡辺通り 国体道路~天神橋口)
+  const SV = RG && RG.ov && RG.ov.base === P.length / 2 ? RG.ov : null;
+  if (SV) { for (const [ni, x, z] of SV.mv) { P[ni * 2] = x; P[ni * 2 + 1] = z; } for (const p of SV.np) P.push(p[0], p[1]);
+    for (const [ri, n, w, l] of SV.ed) { const r = O.roads[ri]; r.n = n; r.w = w; r.l = l; r.nr = 1; } for (const a of SV.add) O.roads.push(a); }
   const DEF_L = { 1: 4, 2: 4, 3: 2, 4: 2, 5: 1, 6: 1, 7: 1 };
   const roads = O.roads.map(r => {
     let L = r.l || (r.o ? (r.c <= 4 ? 2 : 1) : DEF_L[r.c]);
@@ -1124,9 +1146,14 @@ async function buildWorld(waterRings) {
   const DECK = []; // bridge deck pieces
   const lampItems = [], treeItems = [], poleItems = [], wires = [];
   const TAC = [], FEN = [], fenPosts = [], vend = [];
-  const R = rng(99);
+  // 난수: 실측으로 바꾼 길과 그 옆길 때문에 다른 길의 가로수·소품 자리가 밀리지 않게, 해당 길이 끝나면 예전에 쓰던 개수만큼 지난 자리로 다시 맞춤
+  const R_ = (() => { let s = 99; const f = () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917), (s ^= s >>> 16) >>> 0) / 4294967296); f.get = () => s; f.set = v => { s = v; }; return f; })();
+  const RSV = rng(4099); let svOn = false, svPend = null; const R = () => (svOn ? RSV() : R_());
+  const svSync = () => { if (svPend) { R_.set(svPend[0]); for (let k = 0; k < svPend[1]; k++) R_(); svPend = null; } };
+  const SVB = { 2: 80, 1103: 28, 89: 29, 1033: 97, 776: 30, 14: 0, 286: 0, 609: 0, 616: 52, 629: 2, 775: 51, 806: 2, 962: 13, 975: 0, 981: 0, 1008: 16, 1035: 34, 1036: 62, 1055: 12, 1110: 412, 1148: 11, 1156: 1, 1262: 0, 1275: 0, 1413: 0, 1927: 0 }; // 길 번호: 예전 난수 소비 개수 (2026-12-14 측정)
   const crossDone = [];
   // 꺾인 점을 곡선으로: 교차점·횡단보도·신호 노드와 양 끝은 그대로 두고, 나머지 꺾임은 2차 베지어 호(5점)로 바꿈
+  if (SV) for (const t of SV.trees) treeItems.push({ x: t[0], z: t[1], kind: 0 }); // 분리대 나무 한 줄
   const lockN = ni => (deg.get(ni) || 0) >= 3 || crossSet.has(ni) || sigSet.has(ni);
   const smoothWay = raw => { const out = [raw[0]];
     for (let i = 1; i < raw.length - 1; i++) { const A = raw[i - 1], B = raw[i], C = raw[i + 1], ni = B[2]; if (lockN(ni)) { out.push(B); continue; }
@@ -1135,7 +1162,7 @@ async function buildWorld(waterRings) {
       const d = Math.min(.45 * la, .45 * lb, 12), p0 = [B[0] - ax / la * d, B[1] - az / la * d], p2 = [B[0] + bx / lb * d, B[1] + bz / lb * d];
       for (let k = 0; k < 5; k++) { const t = k / 4, u = 1 - t; out.push([u * u * p0[0] + 2 * u * t * B[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * B[1] + t * t * p2[1], k === 2 ? ni : -1]); } }
     out.push(raw[raw.length - 1]); return out; };
-  roads.forEach((r, ri) => {
+  roads.forEach((r, ri) => { svSync(); svOn = !!(SV && r.nr); if (SV && SVB[ri] !== undefined) svPend = [R_.get(), SVB[ri]];
     // 폴리라인 + 누적거리
     const raw0 = r.n.map(ni => [X(ni), Z(ni), ni]); const raw = raw0.length > 2 ? smoothWay(raw0) : raw0;
     const pts = [raw[0]];
@@ -1197,7 +1224,8 @@ async function buildWorld(waterRings) {
       const p = pts[i]; if (crossDone.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 4)) continue; crossDone.push([p[0], p[1], p[2], r, lefts[i][2], lefts[i][3]]);
       const [lx, lz, tx, tz] = lefts[i]; const w = r.hw - .3, yy = y + .012;
       const c = (a, b) => [p[0] + lx * a + tx * b, p[1] + lz * a + tz * b];
-      const q = [c(-w, -2), c(w, -2), c(w, 2), c(-w, 2)];
+      const cd = (SV && SV.cw[p[2]]) || [-2, 2]; // 실측 횡단보도 깊이
+      const q = [c(-w, cd[0]), c(w, cd[0]), c(w, cd[1]), c(-w, cd[1])];
       const A = [[-w, -2], [w, -2], [w, 2], [-w, 2]];
       for (const k of [0, 2, 1, 0, 3, 2]) { CW.push(q[k][0], yy, q[k][1]); CWA.push(A[k][0] + 50, A[k][1]); }
     }
@@ -1251,7 +1279,7 @@ async function buildWorld(waterRings) {
     if (r.c <= 4) for (let v = 10; v < total - 2; v += 30) {
       if (jNear(v)) continue;
       const [x, z, l] = at(v);
-      for (const sgn of (r.o ? [1, -1] : [1, -1])) {
+      for (const sgn of (r.o ? [1, -1] : [1, -1])) { if (r.nr && sgn < 0) continue;
         const q = cwClear(x + l[0] * (r.hw + .6) * sgn, z + l[1] * (r.hw + .6) * sgn, .45); if (!q) continue; const [px, pz] = q;
         const m = lmAt(px, pz); if (m & 5) continue;
         lampItems.push({ x: px, z: pz, ry: Math.atan2(-l[0] * sgn, -l[1] * sgn) });
@@ -1263,7 +1291,7 @@ async function buildWorld(waterRings) {
       if (jNear(v)) continue; const vm = (v - 10) % 30; if (Math.abs(vm) < 2.5 || Math.abs(vm - 30) < 2.5) continue;
       const [x, z, l] = at(v);
       for (const sgn of [1, -1]) {
-        const off = r.hw + 1.5 + R() * .4; const px = x + l[0] * off * sgn, pz = z + l[1] * off * sgn;
+        const off = r.hw + 1.5 + R() * .4; if (r.nr && sgn < 0) continue; /* 분리대 쪽 */ const px = x + l[0] * off * sgn, pz = z + l[1] * off * sgn;
         if (cwD(px, pz).d < 1.1) continue; // 다른 도로 차도 위·바로 옆이면 심지 않음
         const m = lmAt(px, pz); if ((m & 5) || !(m & 2)) continue;
         if (BUS_ZONE.some(b => (b[0] - px) * (b[0] - px) + (b[1] - pz) * (b[1] - pz) < 17)) continue; // 승강장 지붕 밑·타는 자리
@@ -1289,6 +1317,8 @@ async function buildWorld(waterRings) {
       }
     }
   });
+  svSync(); svOn = false;
+  if (SV) { try { buildSurveyIslands(SV); } catch (e) { console.warn('svIslands', e); } }
   // 이어진 아스팔트 면: 차선 리본 아래에 깔려 교차로 모서리를 곡선으로 채움(선 없는 같은 재질) + 그 외곽을 따라가는 연석
   if (RG) { const b0 = RP.length / 3, p = RG.p, yb = .044;
     for (let i = 0; i < p.length; i += 2) { RP.push(p[i] / 100, yb, p[i + 1] / 100); RA.push(0, 0, 1, 1e4); RS.push(-1, 1, 0, 7); }
@@ -1307,6 +1337,7 @@ async function buildWorld(waterRings) {
     const n = new Float32Array(RP.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setIndex(RI);
     const m = new THREE.Mesh(g, roadMat2); m.receiveShadow = true; cityGroup.add(m); world.roadMesh = m; }
   if (CP.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(CP, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(CN, 3)); const m = new THREE.Mesh(g, curbMat); m.receiveShadow = true; cityGroup.add(m); }
+  if (SV) for (const q of SV.zb) for (const k of [0, 1, 2, 0, 2, 3]) { CW.push(q[k][0], L_ROAD_Y(3) + .012, q[k][1]); CWA.push(q[k][2] + 50, k < 2 ? -2 : 2); } // 두 차도 사이(분리대가 끊긴 자리)의 횡단보도 줄무늬
   if (CW.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(CW, 3)); g.setAttribute('aC', new THREE.Float32BufferAttribute(CWA, 2)); const n = new Float32Array(CW.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); const m = new THREE.Mesh(g, crossMat); m.renderOrder = 2; cityGroup.add(m); }
   // 다리 측면 + 난간
   if (DECK.length) {
