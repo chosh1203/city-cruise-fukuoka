@@ -7,6 +7,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from 'three-mesh-bvh';
 
 const CC_LITE = !!window.CC_LITE; // 깨끗한 맵
+const NO_TRAFFIC = true; // 2026-12-14 과제 제출용: 전체 지도에서도 다른 차·보행자를 내보내지 않음(내 차·차도 정보·신호등은 그대로)
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
@@ -470,8 +471,8 @@ function buildTextures() {
   TEX.shop = bakeAtlas(4, 2, 512, shops);
   TEX.sfInt = sfInteriorAtlas(false);
   TEX.asphalt = bakeTile(1024, (g, S, R) => { // 4m
-    g.fillStyle = '#4a4c4f'; g.fillRect(0, 0, S, S);
-    speckle(g, S, R, 60000, ['#3d3f42', '#57595c', '#606366', '#45474a', '#6b6c6e'], 2.2);
+    g.fillStyle = '#4a4640'; g.fillRect(0, 0, S, S); // 푸른 기를 뺀 아스팔트 회색 — 하늘빛 조명 아래 화면에서 R≈G≈B 가 되도록 맞춘 값(예전 #4a4c4f 는 화면에서 남색으로 보였음)
+    speckle(g, S, R, 60000, ['#3d3933', '#57534d', '#605c56', '#45413b', '#6b665f'], 2.2);
     g.globalAlpha = .025; for (let i = 0; i < 30; i++) { g.fillStyle = R() > .5 ? '#000' : '#888'; g.beginPath(); g.ellipse(R() * S, R() * S, 40 + R() * 120, 20 + R() * 80, R() * 3, 0, 7); g.fill(); } g.globalAlpha = 1;
     g.strokeStyle = 'rgba(25,26,28,.5)'; g.lineWidth = 1.5; for (let i = 0; i < 5; i++) { g.beginPath(); let x = R() * S, y = R() * S; g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (R() - .5) * 60; y += (R() - .5) * 60; g.lineTo(x, y); } g.stroke(); }
   });
@@ -922,17 +923,18 @@ float paint = 0.0;`)
   float lw0 = twoWay > .5 ? max(hw - .4, 1.0) / max(floor(L / 2.0), 1.0) : (2.0 * hw - .8) / max(L, 1.0);
   float lane = twoWay > .5 ? fract(abs(u) / lw0) : fract((u + hw - .4) / lw0);
   asp *= 1.0 - .07 * (1.0 - smoothstep(.0, .12, abs(lane - .28))) - .07 * (1.0 - smoothstep(.0, .12, abs(lane - .72)));
-  if (hw > 2.4) m = max(m, lineM(abs(u), hw - .35, .15) * open);
+  // 노면표시 치수: 국토교통성 「区画線の設置様式」 — 차도 외측선 15cm, 차도 중앙선 실선 15~20cm / 파선 15cm(5m 선·5m 간격), 차선 경계선 15cm(6m 선·9m 간격)
+  if (hw > 2.4) m = max(m, lineM(abs(u), hw - .35, .15) * step(cut + 3.5, ad)); // 외측선은 교차로 모서리 곡선이 시작되기 전에 끝남
   if (twoWay > .5 && L >= 2.0) {
-    if (cls < 3.5) { float c2 = max(lineM(u, .12, .15), lineM(u, -.12, .15)); m = max(m, c2 * open); yel = max(yel, c2 * open); }
-    else if (cls < 4.5) m = max(m, lineM(u, 0.0, .15) * open);
-    else m = max(m, lineM(u, 0.0, .15) * dashM(v, 5.0, 10.0) * open);
+    if (L >= 4.0) m = max(m, lineM(u, 0.0, .20) * open);            // 왕복 4차로 이상: 흰 실선 20cm
+    else if (cls < 4.5) m = max(m, lineM(u, 0.0, .15) * open);       // 왕복 2차로 간선: 흰 실선 15cm
+    else m = max(m, lineM(u, 0.0, .15) * dashM(v, 5.0, 10.0) * open); // 그 밖: 흰 파선
   }
   float nside = twoWay > .5 ? floor(L / 2.0) : L;
   for (int k = 1; k < 4; k++) {
     if (float(k) >= nside) break;
-    if (twoWay > .5) { float pu = float(k) * (hw - .4) / nside; m = max(m, max(lineM(u, pu, .15), lineM(u, -pu, .15)) * dashM(v, 5.0, 10.0) * open); }
-    else { float pu = -hw + .4 + float(k) * (2.0 * hw - .8) / L; m = max(m, lineM(u, pu, .15) * dashM(v, 5.0, 10.0) * open); }
+    if (twoWay > .5) { float pu = float(k) * (hw - .4) / nside; m = max(m, max(lineM(u, pu, .15), lineM(u, -pu, .15)) * dashM(v, 6.0, 15.0) * open); }
+    else { float pu = -hw + .4 + float(k) * (2.0 * hw - .8) / L; m = max(m, lineM(u, pu, .15) * dashM(v, 6.0, 15.0) * open); }
   }
   if (stop > 0.0 && ad > cut && ad < cut + .45) {
     float side = twoWay > .5 ? step(0.0, u * sign(dJ)) : step(0.0, ow * sign(dJ));
@@ -949,7 +951,7 @@ float paint = 0.0;`)
     totalEmissiveRadiance += uNight * vec3(1., .78, .5) * (1.0 - smoothstep(1.0, 10.0, dd)) * .05; }
   totalEmissiveRadiance += uNight * vec3(.02, .022, .03) * paint;`);
 };
-roadMat2.customProgramCacheKey = () => 'road2';
+roadMat2.customProgramCacheKey = () => 'road3';
 // 횡단보도
 const crossMat = new THREE.MeshStandardMaterial({ color: 0xe9e8e3, roughness: .8, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
 crossMat.onBeforeCompile = sh => {
@@ -1081,6 +1083,10 @@ async function buildWorld(waterRings) {
   buildModels();
   let O; try { O = await (await fetch('data/osm.json')).json(); } catch (e) { console.warn('osm', e); return; }
   const P = O.pts; const X = i => P[i * 2], Z = i => P[i * 2 + 1];
+  // 건물 아래 통로로 지나가는 찻길: 원본 도로 추출 때 '건물 통과' 표시가 붙은 길이 통째로 빠져 있었음(きらめき通り 니시테쓰 역 건물 밑 41m 등) — OpenStreetMap 원본과 대조해 추가
+  for (const e of [{"c":4,"l":2,"o":0,"w":5,"b":0,"y":0,"s":"","n":[24823,16797]},{"c":5,"l":0,"o":0,"w":0,"b":0,"y":0,"s":"","n":[5045,24676]}]) if (e.n.every(ni => ni * 2 + 1 < P.length)) O.roads.push(e);
+  // 이어진 아스팔트 면 + 연석선 (roads/mk_roadgeo.py 로 미리 계산). 없으면 예전 방식 그대로
+  let RG = null; try { const rr = await fetch('data/roadgeo.json'); if (rr.ok) { RG = await rr.json(); if (RG.v !== 2) RG = null; } } catch (e) { RG = null; }
   const DEF_L = { 1: 4, 2: 4, 3: 2, 4: 2, 5: 1, 6: 1, 7: 1 };
   const roads = O.roads.map(r => {
     let L = r.l || (r.o ? (r.c <= 4 ? 2 : 1) : DEF_L[r.c]);
@@ -1097,6 +1103,9 @@ async function buildWorld(waterRings) {
   const deg = new Map(); const arms = new Map();
   roads.forEach((r, ri) => r.n.forEach((ni, k) => { const end = k === 0 || k === r.n.length - 1; deg.set(ni, (deg.get(ni) || 0) + (end ? 1 : 2)); if (!arms.has(ni)) arms.set(ni, []); arms.get(ni).push([ri, k]); }));
   try { cutSetRoads(roads, X, Z); } catch (e) { console.warn('cutSetRoads', e); }
+  // 폭이 다른 두 길이 한 점에서 이어지면 좁은 쪽 끝을 넓은 쪽 폭에 맞춰 12m에 걸쳐 줄임(계단처럼 꺾이던 가장자리 제거)
+  for (const [ni, a] of arms) { if (deg.get(ni) !== 2 || a.length !== 2) continue; const A = roads[a[0][0]], B = roads[a[1][0]]; if (A === B) continue; const d = A.hw - B.hw; if (Math.abs(d) < .15) continue;
+    const N = d > 0 ? B : A, kN = d > 0 ? a[1][1] : a[0][1]; if (kN === 0) N.tp0 = Math.abs(d); else N.tp1 = Math.abs(d); }
   const isJ = ni => (deg.get(ni) || 0) >= 3;
   const jR = new Map(); // 교차점 반경
   for (const [ni, a] of arms) if (isJ(ni)) { let m = 0; for (const [ri] of a) m = Math.max(m, roads[ri].hw); jR.set(ni, m + 1.2); }
@@ -1114,9 +1123,18 @@ async function buildWorld(waterRings) {
   const TAC = [], FEN = [], fenPosts = [], vend = [];
   const R = rng(99);
   const crossDone = [];
+  // 꺾인 점을 곡선으로: 교차점·횡단보도·신호 노드와 양 끝은 그대로 두고, 나머지 꺾임은 2차 베지어 호(5점)로 바꿈
+  const lockN = ni => (deg.get(ni) || 0) >= 3 || crossSet.has(ni) || sigSet.has(ni);
+  const smoothWay = raw => { const out = [raw[0]];
+    for (let i = 1; i < raw.length - 1; i++) { const A = raw[i - 1], B = raw[i], C = raw[i + 1], ni = B[2]; if (lockN(ni)) { out.push(B); continue; }
+      const ax = B[0] - A[0], az = B[1] - A[1], bx = C[0] - B[0], bz = C[1] - B[1], la = Math.hypot(ax, az), lb = Math.hypot(bx, bz); if (la < .5 || lb < .5) { out.push(B); continue; }
+      const cs = Math.max(-1, Math.min(1, (ax * bx + az * bz) / (la * lb))); if (Math.acos(cs) < .07) { out.push(B); continue; }
+      const d = Math.min(.45 * la, .45 * lb, 12), p0 = [B[0] - ax / la * d, B[1] - az / la * d], p2 = [B[0] + bx / lb * d, B[1] + bz / lb * d];
+      for (let k = 0; k < 5; k++) { const t = k / 4, u = 1 - t; out.push([u * u * p0[0] + 2 * u * t * B[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * B[1] + t * t * p2[1], k === 2 ? ni : -1]); } }
+    out.push(raw[raw.length - 1]); return out; };
   roads.forEach((r, ri) => {
     // 폴리라인 + 누적거리
-    const raw = r.n.map(ni => [X(ni), Z(ni), ni]);
+    const raw0 = r.n.map(ni => [X(ni), Z(ni), ni]); const raw = raw0.length > 2 ? smoothWay(raw0) : raw0;
     const pts = [raw[0]];
     for (let i = 1; i < raw.length; i++) {
       const a = raw[i - 1], b = raw[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.ceil(d / 4);
@@ -1137,6 +1155,7 @@ async function buildWorld(waterRings) {
       return (has && r.hw > 2.2) ? st : -st;
     };
     const jStops = js.map(([jv, jn]) => [jv, stopFor(jv, jn)]);
+    const TPR = Math.min(12, total / 2), hwAt = v => r.hw + (r.tp0 ? r.tp0 * Math.max(0, 1 - v / TPR) : 0) + (r.tp1 ? r.tp1 * Math.max(0, 1 - (total - v) / TPR) : 0);
     const y = L_ROAD_Y(r.c);
     const base = RP.length / 3;
     const lefts = [];
@@ -1146,14 +1165,15 @@ async function buildWorld(waterRings) {
       const lx = tz, lz = -tx; lefts.push([lx, lz, tx, tz]);
       let dJ = 1e4, st = 1e4;
       for (const [jv, s] of jStops) { const d = vs[i] - jv; if (Math.abs(d) < Math.abs(dJ)) { dJ = -d; st = s; } }
+      const hwv = hwAt(vs[i]);
       for (const sgn of [1, -1]) {
-        RP.push(pts[i][0] + lx * r.hw * sgn, y, pts[i][1] + lz * r.hw * sgn);
-        RA.push(r.hw * sgn, vs[i], r.hw, dJ); RS.push(st, r.L, r.o, r.c);
+        RP.push(pts[i][0] + lx * hwv * sgn, y, pts[i][1] + lz * hwv * sgn);
+        RA.push(hwv * sgn, vs[i], hwv, dJ); RS.push(st, r.L, r.o, r.c);
       }
       if (i > 0) { const q = base + (i - 1) * 2; RI.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
     }
     // 연석 (교차점 입구 제외)
-    if (r.c <= 6 && r.hw > 2) for (let i = 1; i < pts.length; i++) {
+    if (!RG && r.c <= 6 && r.hw > 2) for (let i = 1; i < pts.length; i++) {
       const vm = (vs[i] + vs[i - 1]) / 2; let inJ = false;
       for (const [jv, jn] of js) if (Math.abs(vm - jv) < jR.get(jn) + .5) inJ = true;
       if (inJ) continue;
@@ -1181,7 +1201,7 @@ async function buildWorld(waterRings) {
     // 다리: 물 위 구간에 상판 측면 + 난간
     // 다리 난간: 2.5m 조각 단위로, 난간 위치 자체가 물 위일 때만 (교차로·강변도로 한복판에 난간 생기던 문제 수정)
     const wet = (x, z) => (lmAt(x, z) & 1) || isWater(x, z);
-    if (waterRings) for (let i = 1; i < pts.length; i++) {
+    if (waterRings && !BRIDGE_EDGE.ok) for (let i = 1; i < pts.length; i++) { // 새 다리 가장자리(buildBridges)가 만들어졌으면 차도 옆 옛 콘크리트 벽은 만들지 않음
       const p0 = pts[i - 1], p1 = pts[i], L = lefts[i], segL = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
       const nP = Math.max(1, Math.ceil(segL / 2.5));
       for (let k = 0; k < nP; k++) {
@@ -1265,6 +1285,19 @@ async function buildWorld(waterRings) {
       }
     }
   });
+  // 이어진 아스팔트 면: 차선 리본 아래에 깔려 교차로 모서리를 곡선으로 채움(선 없는 같은 재질) + 그 외곽을 따라가는 연석
+  if (RG) { const b0 = RP.length / 3, p = RG.p, yb = .044;
+    for (let i = 0; i < p.length; i += 2) { RP.push(p[i] / 100, yb, p[i + 1] / 100); RA.push(0, 0, 1, 1e4); RS.push(-1, 1, 0, 7); }
+    for (let i = 0; i < RG.i.length; i += 3) { const a = RG.i[i], b = RG.i[i + 1], c = RG.i[i + 2]; const cr = (p[b * 2] - p[a * 2]) * (p[c * 2 + 1] - p[a * 2 + 1]) - (p[b * 2 + 1] - p[a * 2 + 1]) * (p[c * 2] - p[a * 2]); if (cr > 0) RI.push(b0 + a, b0 + c, b0 + b); else RI.push(b0 + a, b0 + b, b0 + c); } // 윗면이 보이도록 감는 방향 맞춤(triPoly 와 같은 규칙)
+    const H = .14, Wc = .2, yc = .03;
+    for (const c of RG.c) { const n = c.length / 2; if (n < 2) continue; const q = []; for (let i = 0; i < n; i++) q.push([c[i * 2] / 100, c[i * 2 + 1] / 100]);
+      const closed = Math.hypot(q[0][0] - q[n - 1][0], q[0][1] - q[n - 1][1]) < .02;
+      const sn = []; for (let i = 0; i < n - 1; i++) { const dx = q[i + 1][0] - q[i][0], dz = q[i + 1][1] - q[i][1], l = Math.hypot(dx, dz) || 1; sn.push([dz / l, -dx / l]); } // 진행 방향 오른쪽 = 차도 바깥
+      const off = []; for (let i = 0; i < n; i++) { let a = sn[Math.max(0, i - 1)], b = sn[Math.min(n - 2, i)]; if (closed && (i === 0 || i === n - 1)) { a = sn[n - 2]; b = sn[0]; }
+        let mx = a[0] + b[0], mz = a[1] + b[1]; const ml = Math.hypot(mx, mz); if (ml < .2) { mx = b[0]; mz = b[1]; } else { mx /= ml; mz /= ml; } const k = Math.min(2.2, 1 / Math.max(.3, mx * b[0] + mz * b[1])); off.push([q[i][0] + mx * Wc * k, q[i][1] + mz * Wc * k]); }
+      for (let i = 0; i < n - 1; i++) { const a0 = q[i], a1 = q[i + 1], b0c = off[i], b1c = off[i + 1], nx = -sn[i][0], nz = -sn[i][1];
+        CP.push(a0[0], yc, a0[1], a1[0], yc, a1[1], a0[0], H, a0[1], a0[0], H, a0[1], a1[0], yc, a1[1], a1[0], H, a1[1]); for (let k = 0; k < 6; k++) CN.push(nx, 0, nz);
+        CP.push(a0[0], H, a0[1], a1[0], H, a1[1], b0c[0], H, b0c[1], b0c[0], H, b0c[1], a1[0], H, a1[1], b1c[0], H, b1c[1]); for (let k = 0; k < 6; k++) CN.push(0, 1, 0); } } }
   // 메쉬 생성
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(RP, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(RA, 4)); g.setAttribute('aS', new THREE.Float32BufferAttribute(RS, 4));
     const n = new Float32Array(RP.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); g.setIndex(RI);
@@ -1446,7 +1479,7 @@ async function buildWorld(waterRings) {
   try { buildSigns(roads, X, Z, jR, arms, sigPoints, crossDone); } catch (e) { console.warn('signs', e); }
   world.props = { lampItems, treeItems, poleItems };
   world.roads = roads; world.arms = arms; world.jR = jR; world.X = X; world.Z = Z;
-  initTraffic(); if (!CC_LITE) initPeds();
+  initTraffic(); if (!CC_LITE && !NO_TRAFFIC) initPeds();
   world.ready = true;
   console.log('world', { roads: roads.length, lamps: lampItems.length, trees: treeItems.length, poles: poleItems.length, signals: sigItems.length, cross: crossDone.length });
 }
@@ -1719,7 +1752,7 @@ function wayPos(W, s, dir) {
   return [a[0] + (b[0] - a[0]) * t + lx * off, a[1] + (b[1] - a[1]) * t + lz * off, Math.atan2(fx, fz)];
 }
 function spawnCar(car, cx, cz, near) {
-  if (CC_LITE) return false; // 깨끗한 맵: 다른 차를 길에 내보내지 않음(내 차 모델·차도 정보는 그대로 불러옴)
+  if (CC_LITE || NO_TRAFFIC) return false; // 깨끗한 맵: 다른 차를 길에 내보내지 않음(내 차 모델·차도 정보는 그대로 불러옴)
   const ways = traffic.ways; const R = Math.random;
   for (let tries = 0; tries < 40; tries++) {
     const wi = (R() * ways.length) | 0; const W = ways[wi]; if (!W || W.total < 30) continue;
@@ -7419,6 +7452,8 @@ const groundMat = new THREE.MeshStandardMaterial({ map: TEX.concrete, color: 0xa
 // ------------------------------------------------------------ PLATEAU 도로 모델(LOD1, MVT) → 보도/도로 부지 (차도는 OSM 리본이 위에 깔림)
 const ROAD_MVT = 'https://assets.cms.plateau.reearth.io/assets/91/5013bc-268b-4415-b4e9-10565975ae49/40130_fukuoka-shi_city_2024_citygml_2_op_tran_mvt_lod1/{z}/{x}/{y}.mvt';
 const roadPolys = []; // [{outer:[[e,n],...], holes:[...]}] 지도용
+const ROADW = []; // 같은 도로 폴리곤의 화면 좌표 고리 [x,z,타일x,타일y] — 다리 가장자리 찾기용
+const BRIDGE_EDGE = { ok: false, n: 0, len: 0 };
 let roadsReady = 0, roadsTotal = 0;
 const o0 = geo(ORIGIN.lat, ORIGIN.lon);
 function en(p) { const d = p.clone().sub(o0); return [d.dot(E_DIR), d.dot(N_DIR)]; }
@@ -7454,7 +7489,7 @@ async function loadRoads() {
         const f = Ly.feature(i); if (f.type !== 3) continue;
         for (const rings of groupPolys(featRings(f, x, y, z))) {
           const rr = rings.map(r => r.map(p => [p[0], p[1]]));
-          pos.push(...triPoly(rr));
+          pos.push(...triPoly(rr)); ROADW.push({ rings, ext: f.extent });
           roadPolys.push({ outer: rr[0].map(p => en(new THREE.Vector3(p[0], 0, p[1]))), holes: rr.slice(1).map(r => r.map(p => en(new THREE.Vector3(p[0], 0, p[1])))) });
         }
       }
@@ -7531,11 +7566,74 @@ function isWater(x, z) {
   if (px < 0 || py < 0 || px >= WM.w || py >= WM.h) return false;
   return WM.data[py * WM.w + px] === 1;
 }
+// ------------------------------------------------------------ 다리 가장자리 (상판 측면 · 지복 · 난간)
+//  다리 평면(길이·폭·휜 모양)은 PLATEAU 도로 폴리곤(측량 자료) 그대로. 그 폴리곤의 변 가운데 "안쪽도 물 위, 바깥쪽도 물"인 변이 다리 상판 가장자리.
+//  거기에 상판 측면(아래로 1.25m), 지복(높이 0.27m·폭 0.4m), 난간(윗면 높이 1.10m — 보행자·자전거용 방호책 표준 높이)을 세움.
+//  상판 두께와 난간 모양(세로 살)은 다리마다 조사한 값이 아니라 일반형임.
+function buildBridges() {
+  if (!ROADW.length || !waterRings.length) return;
+  const G = 80, key = (x, z) => Math.floor(x / G) + ',' + Math.floor(z / G);
+  const mkGrid = items => { const g = new Map(); for (const it of items) for (let gx = Math.floor(it.x0 / G); gx <= Math.floor(it.x1 / G); gx++) for (let gz = Math.floor(it.z0 / G); gz <= Math.floor(it.z1 / G); gz++) { const k = gx + ',' + gz; let a = g.get(k); if (!a) g.set(k, a = []); a.push(it); } return g; };
+  const bbox = rs => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of rs[0]) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < z0) z0 = p[1]; if (p[1] > z1) z1 = p[1]; } return { x0, x1, z0, z1, rs }; };
+  const inRings = (rs, x, z) => { let c = false; for (const r of rs) if (pointInRing(x, z, r)) c = !c; return c; };
+  const WG = mkGrid(waterRings.map(bbox)), RD = ROADW.map(o => Object.assign(bbox(o.rings), { ext: o.ext || 4096 })), RGd = mkGrid(RD);
+  const hit = (grid, x, z, skip) => { const L = grid.get(key(x, z)); if (!L) return false; for (const w of L) { if (w === skip || x < w.x0 || x > w.x1 || z < w.z0 || z > w.z1) continue; if (inRings(w.rs, x, z)) return true; } return false; };
+  // 물 마스크(2.5m 격자) 빠른 조회 — isWater 와 같은 계산을 할당 없이
+  const wm = (x, z) => { if (!WM.data) return false; const dx = x - o0.x, dy = -o0.y, dz = z - o0.z, e = dx * E_DIR.x + dy * E_DIR.y + dz * E_DIR.z, nn = dx * N_DIR.x + dy * N_DIR.y + dz * N_DIR.z; const px = Math.floor((e - WM.e0) / WM.mpp), py = Math.floor((WM.n0 - nn) / WM.mpp); return px >= 0 && py >= 0 && px < WM.w && py < WM.h && WM.data[py * WM.w + px] === 1; };
+  const pos = [], nrm = [], rp = [], ruv = [];
+  const quad = (a, b, c, d, n) => { pos.push(...a, ...b, ...c, ...a, ...c, ...d); for (let k = 0; k < 6; k++) nrm.push(...n); };
+  const TOP = .27, BOT = -1.25, WJ = .4, RT = 1.10;
+  let n = 0, len = 0;
+  for (const P of RD) {
+    for (const r of P.rs) { let acc = 0;
+      for (let i = 0; i < r.length; i++) {
+        const a = r[i], b = r[(i + 1) % r.length], E = P.ext;
+        const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < .05) continue;
+        const u0 = acc; acc += l;
+        if ((a[2] <= 0 && b[2] <= 0) || (a[2] >= E && b[2] >= E) || (a[3] <= 0 && b[3] <= 0) || (a[3] >= E && b[3] >= E)) continue; // 타일 경계에서 잘린 변
+        let nx = dz / l, nz = -dx / l; const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+        let oriented = false;
+        const k = Math.max(1, Math.ceil(l / 2));
+        for (let j = 0; j < k; j++) {
+          const t0 = j / k, t1 = (j + 1) / k, ax = a[0] + dx * t0, az = a[1] + dz * t0, bx = a[0] + dx * t1, bz = a[1] + dz * t1, cx = (ax + bx) / 2, cz = (az + bz) / 2;
+          if (!wm(cx + nx * 2.6, cz + nz * 2.6) && !wm(cx, cz) && !wm(cx - nx * 2.6, cz - nz * 2.6)) continue;
+          if (!oriented) { oriented = true; if (inRings(P.rs, mx + nx * .35, mz + nz * .35)) { nx = -nx; nz = -nz; } } // 바깥쪽을 향하게
+          if (!hit(WG, cx + nx * .9, cz + nz * .9) || !hit(WG, cx - nx * .9, cz - nz * .9)) continue; // 바깥도 물, 안쪽(상판 밑)도 물
+          if (hit(RGd, cx + nx * .9, cz + nz * .9, P)) continue; // 옆 도로 폴리곤과 맞닿은 변
+          const A = [ax, az], B = [bx, bz], Ai = [ax - nx * WJ, az - nz * WJ], Bi = [bx - nx * WJ, bz - nz * WJ];
+          quad([A[0], TOP, A[1]], [A[0], BOT, A[1]], [B[0], BOT, B[1]], [B[0], TOP, B[1]], [nx, 0, nz]);          // 상판 측면 + 지복 바깥면
+          quad([A[0], TOP, A[1]], [B[0], TOP, B[1]], [Bi[0], TOP, Bi[1]], [Ai[0], TOP, Ai[1]], [0, 1, 0]);          // 지복 윗면
+          quad([Bi[0], TOP, Bi[1]], [Bi[0], .03, Bi[1]], [Ai[0], .03, Ai[1]], [Ai[0], TOP, Ai[1]], [-nx, 0, -nz]);  // 지복 안쪽면
+          const Am = [ax - nx * WJ / 2, az - nz * WJ / 2], Bm = [bx - nx * WJ / 2, bz - nz * WJ / 2], ua = (u0 + l * t0) / 2, ub = (u0 + l * t1) / 2;
+          rp.push(Am[0], TOP, Am[1], Bm[0], TOP, Bm[1], Bm[0], RT, Bm[1], Am[0], TOP, Am[1], Bm[0], RT, Bm[1], Am[0], RT, Am[1]); ruv.push(ua, 0, ub, 0, ub, 1, ua, 0, ub, 1, ua, 1);
+          addCollider(cx - nx * .2, cz - nz * .2, .62); n++; len += l / k;
+        }
+      }
+    }
+  }
+  BRIDGE_EDGE.n = n; BRIDGE_EDGE.len = len; if (!n) return;
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+    const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push((pos[i] + pos[i + 2]) / 3, pos[i + 1] / 3); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(g, concMat); m.castShadow = true; m.receiveShadow = true; m.userData.kind = 'bridge'; cityGroup.add(m); }
+  { // 난간: 2m 한 칸(기둥 1 + 위아래 가로대 + 세로 살 12.5cm 간격)을 그린 그림을 이어 붙임
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d'); c.clearRect(0, 0, 512, 256);
+    const X = m => m * 256, Y = m => 256 - m / (RT - TOP) * 256; c.fillStyle = '#fff';
+    for (let i = 1; i < 16; i++) c.fillRect(X(i * .125) - 2.5, Y(.76), 5, Y(.06) - Y(.76)); // 세로 살(지름 약 2cm)
+    c.fillRect(0, Y(RT - TOP), 512, 22); c.fillRect(0, Y(.10), 512, 12); // 윗 가로대(약 7cm) · 아랫 가로대(약 4cm)
+    c.fillRect(0, 0, 11, 256); c.fillRect(501, 0, 11, 256); // 기둥(약 8cm)
+    const t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, color: 0xb4b9bd, roughness: .5, metalness: .55, alphaTest: .4, side: THREE.DoubleSide })); m.castShadow = false; m.userData.kind = 'bridge'; cityGroup.add(m); }
+  BRIDGE_EDGE.ok = true;
+}
 function buildWaterMeshes() {
   if (!waterRings.length) return;
   const surf = [], wall = [], wn = [];
+  const WB = waterRings.map(rs => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of rs[0]) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } return { x0, x1, z0, z1, rs: rs.map(r => r.map(p => [p[0], p[1]])) }; });
+  const inOtherWater = (x, z, own) => { for (const w of WB) { if (w === own || x < w.x0 || x > w.x1 || z < w.z0 || z > w.z1) continue; let c = false; for (const r of w.rs) if (pointInRing(x, z, r)) c = !c; if (c) return true; } return false; };
+  let wbi = -1;
   const EXT = 4096;
-  for (const rings of waterRings) {
+  for (const rings of waterRings) { wbi++;
     surf.push(...triPoly(rings.map(r => r.map(p => [p[0], p[1]]))));
     for (const r of rings) for (let i = 0; i < r.length; i++) {
       const a = r[i], b = r[(i + 1) % r.length];
@@ -7545,6 +7643,7 @@ function buildWaterMeshes() {
       let nx = -dz / l, nz = dx / l; // 물 쪽을 향하도록 아래에서 보정
       const mx = (a[0] + b[0]) / 2 + nx * .8, mz = (a[1] + b[1]) / 2 + nz * .8;
       if (!pointInRing(mx, mz, r.map(p => [p[0], p[1]]))) { nx = -nx; nz = -nz; }
+      if (inOtherWater((a[0] + b[0]) / 2 - nx * .9, (a[1] + b[1]) / 2 - nz * .9, WB[wbi])) { const ox = -nx * .7, oz = -nz * .7, T3 = (p, q, r) => { const cr = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); if (cr > 0) surf.push(p[0], 0, p[1], r[0], 0, r[1], q[0], 0, q[1]); else surf.push(p[0], 0, p[1], q[0], 0, q[1], r[0], 0, r[1]); }; T3(a, b, [b[0] + ox, b[1] + oz]); T3(a, [b[0] + ox, b[1] + oz], [a[0] + ox, a[1] + oz]); continue; }
       const top = .02, bot = -2.6;
       wall.push(a[0], top, a[1], a[0], bot, a[1], b[0], bot, b[1], a[0], top, a[1], b[0], bot, b[1], b[0], top, b[1]);
       for (let k = 0; k < 6; k++) wn.push(nx, 0, nz);
@@ -7556,7 +7655,7 @@ function buildWaterMeshes() {
   const uv = []; for (let i = 0; i < wall.length; i += 3) uv.push((wall[i] + wall[i + 2]) / 3, wall[i + 1] / 3); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const wm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: TEX.concrete, color: 0x9d9a93, roughness: .95, side: THREE.DoubleSide })); wm.receiveShadow = true; wm.userData.kind = 'water'; cityGroup.add(wm);
 }
-Promise.all([loadRoads(), loadWater()]).then(() => { buildWaterMask(); buildWaterMeshes(); return buildWorld(true); }).then(() => { if (google.tiles) setGoogle(google.on); return buildShopSigns(); }).catch(e => console.warn('signs', e)).catch(e => { console.error('world', e); world.ready = true; });
+Promise.all([loadRoads(), loadWater()]).then(() => { buildWaterMask(); buildWaterMeshes(); try { buildBridges(); } catch (e) { console.warn('bridges', e); } return buildWorld(true); }).then(() => { if (google.tiles) setGoogle(google.on); return buildShopSigns(); }).catch(e => console.warn('signs', e)).catch(e => { console.error('world', e); world.ready = true; });
 
 
 // ------------------------------------------------------------ car
@@ -8565,7 +8664,7 @@ function loop() {
   if (frame % 2 === 0) settleTiles(10);
   if (frame % 15 === 0) adjustSigns(camera.position.x, camera.position.z);
   signGroup.position.y = 0;
-  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.canalFx) world.canalFx(timeU.value); if (world.ready) { updateTraffic(dt); if (!CC_LITE) updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
+  timeU.value = performance.now() / 1000; updateSignals(timeU.value); if (world.canalFx) world.canalFx(timeU.value); if (world.ready) { updateTraffic(dt); if (!CC_LITE && !NO_TRAFFIC) updatePeds(dt); } skyUniforms.sTime.value = timeU.value;
   if (frame % 12 === 0) updateLampLights(camera.position.x, camera.position.z, cur.night);
   if (frame % 10 === 0) { const cp = camera.position; for (const im of world.chunks) { const bs = im.boundingSphere; if (!bs) continue; const d = Math.hypot(bs.center.x - cp.x, bs.center.z - cp.z); im.visible = !im.userData.hide && d - bs.radius < im.userData.cull && (!im.userData.cullMin || d - bs.radius >= im.userData.cullMin); } }
   perfAcc += dt; perfN++; if (perfAcc > 2) { const fps = perfN / perfAcc; perfAcc = 0; perfN = 0; const pr = renderer.getPixelRatio(); if (fps < 30 && pr > 1.0) { renderer.setPixelRatio(Math.max(1.0, pr - .1)); } else if (fps > 55 && pr < Math.min(devicePixelRatio, 1.25)) renderer.setPixelRatio(Math.min(pr + .1, 1.25)); }
