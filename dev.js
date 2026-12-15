@@ -1089,6 +1089,17 @@ function buildSurveyIslands(SV) {
   const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: .95 }), soil = new THREE.MeshStandardMaterial({ color: 0x4a4034, roughness: 1 });
   const pos = [], uv = [], sp = [];
+  { const kp = []; for (const pl of (SV.isk || [])) { const yb = groundY + .02, yt = groundY + .2; const tri = THREE.ShapeUtils.triangulateShape(pl.map(q => new THREE.Vector2(q[0], q[1])), []);
+      for (const t of tri) for (const k of [t[0], t[2], t[1]]) kp.push(pl[k][0], yt, pl[k][1]);
+      for (let i = 0; i < pl.length; i++) { const a = pl[i], b = pl[(i + 1) % pl.length]; kp.push(a[0], yb, a[1], b[0], yb, b[1], b[0], yt, b[1], a[0], yb, a[1], b[0], yt, b[1], a[0], yt, a[1]); } }
+    { const fp = []; const quad = (a, b, c, d) => fp.push(...a, ...b, ...c, ...a, ...c, ...d);
+      for (const pl of (SV.fn || [])) { const y0 = groundY + .2; let carry = 0;
+        for (let i = 0; i + 1 < pl.length; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
+          for (const h of [.42, .78]) quad([a[0], y0 + h - .03, a[1]], [b[0], y0 + h - .03, b[1]], [b[0], y0 + h + .03, b[1]], [a[0], y0 + h + .03, a[1]]);
+          for (let d = carry; d < L; d += 2) { const x = a[0] + ux * d, z = a[1] + uz * d; quad([x - ux * .04, y0, z - uz * .04], [x + ux * .04, y0, z + uz * .04], [x + ux * .04, y0 + .86, z + uz * .04], [x - ux * .04, y0 + .86, z - uz * .04]); quad([x + uz * .04, y0, z - ux * .04], [x - uz * .04, y0, z + ux * .04], [x - uz * .04, y0 + .86, z + ux * .04], [x + uz * .04, y0 + .86, z - ux * .04]); }
+          carry = (Math.ceil((L - carry) / 2) * 2 + carry) - L; } }
+      if (fp.length) { const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); fg.computeVertexNormals(); const fm = new THREE.Mesh(fg, new THREE.MeshStandardMaterial({ color: 0x2f2a26, roughness: .6, metalness: .3, side: THREE.DoubleSide })); fm.castShadow = true; cityGroup.add(fm); world.svFence = fm; } }
+    if (kp.length) { const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(kp, 3)); kg.computeVertexNormals(); const km = new THREE.Mesh(kg, new THREE.MeshStandardMaterial({ color: 0x9c9a94, roughness: .92, side: THREE.DoubleSide })); km.castShadow = true; km.receiveShadow = true; cityGroup.add(km); world.svKerb = km; } }
   const wp = [], wu = [];
   for (const pl of (SV.isw || [])) { let acc = 0; for (let i = 0; i < pl.length; i++) { const a = pl[i], b = pl[(i + 1) % pl.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); const ya = groundY + .02, yb = groundY + .52;
       for (const [p, yy, u] of [[a, ya, acc], [b, ya, acc + L], [b, yb, acc + L], [a, ya, acc], [b, yb, acc + L], [a, yb, acc]]) { wp.push(p[0], yy, p[1]); wu.push(u / .84, (yy - groundY) / .42); } acc += L; } }
