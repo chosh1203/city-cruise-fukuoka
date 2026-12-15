@@ -1150,10 +1150,11 @@ async function buildWorld(waterRings) {
   const R_ = (() => { let s = 99; const f = () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) ^ Math.imul(s ^ (s >>> 13), 3266489917), (s ^= s >>> 16) >>> 0) / 4294967296); f.get = () => s; f.set = v => { s = v; }; return f; })();
   const RSV = rng(4099); let svOn = false, svPend = null; const R = () => (svOn ? RSV() : R_());
   const svSync = () => { if (svPend) { R_.set(svPend[0]); for (let k = 0; k < svPend[1]; k++) R_(); svPend = null; } };
-  const SVB = { 2: 80, 1103: 28, 89: 29, 1033: 97, 776: 30, 14: 0, 286: 0, 609: 0, 616: 52, 629: 2, 775: 51, 806: 2, 962: 13, 975: 0, 981: 0, 1008: 16, 1035: 34, 1036: 62, 1055: 12, 1110: 412, 1148: 11, 1156: 1, 1262: 0, 1275: 0, 1413: 0, 1927: 0, 4: 15, 1600: 8, 1601: 15, 226: 1, 321: 1, 924: 62, 1397: 3, 1761: 1 }; // 길 번호: 예전 난수 소비 개수 (2026-12-14 측정)
+  const SVB = { 2: 80, 1103: 28, 89: 29, 1033: 97, 776: 30, 14: 0, 286: 0, 609: 0, 616: 52, 629: 2, 775: 51, 806: 2, 962: 13, 975: 0, 981: 0, 1008: 16, 1035: 34, 1036: 62, 1055: 12, 1110: 412, 1148: 11, 1156: 1, 1262: 0, 1275: 0, 1413: 0, 1927: 0, 4: 15, 1600: 8, 1601: 15, 226: 1, 321: 1, 924: 62, 1397: 3, 1761: 1, 3: 0, 5: 35, 6: 3, 7: 12, 51: 3, 53: 3, 54: 2, 77: 0, 104: 3, 183: 27, 200: 79, 201: 83, 213: 3, 214: 1, 248: 1, 253: 3, 262: 0, 264: 1, 272: 0, 287: 0, 291: 129, 298: 3, 299: 1, 316: 0, 322: 3, 323: 1, 324: 1, 337: 1, 340: 1, 341: 1, 342: 1, 343: 3, 344: 1, 345: 3, 346: 3, 349: 3, 355: 3, 356: 3, 403: 1, 405: 1, 408: 2, 428: 3, 429: 0, 430: 2, 442: 0, 444: 3, 458: 1, 480: 3, 482: 3, 499: 1, 500: 3, 571: 4, 618: 447, 623: 2, 727: 0, 739: 0, 740: 1, 761: 1, 769: 3, 799: 2, 814: 3, 822: 1, 837: 1, 842: 1, 847: 3, 895: 2, 918: 3, 923: 3, 958: 3, 963: 82, 1003: 0, 1005: 0, 1015: 0, 1032: 0, 1108: 0, 1109: 0, 1128: 1, 1133: 1, 1134: 0, 1135: 17, 1146: 3, 1147: 0, 1150: 1, 1151: 35, 1152: 2, 1157: 30, 1175: 3, 1400: 1, 1402: 1, 1498: 0, 1499: 157, 1501: 77, 1544: 2, 1619: 0, 1620: 0, 1637: 0, 1638: 0, 1645: 0, 1647: 0, 1648: 0, 1653: 3, 1663: 0, 1665: 1, 1736: 1, 1744: 0, 1745: 0, 1908: 3, 1912: 1, 1913: 3, 1914: 3 }; // 길 번호: 예전 난수 소비 개수 (2026-12-14 측정)
   const crossDone = [];
   // 꺾인 점을 곡선으로: 교차점·횡단보도·신호 노드와 양 끝은 그대로 두고, 나머지 꺾임은 2차 베지어 호(5점)로 바꿈
   if (SV) for (const t of SV.trees) treeItems.push({ x: t[0], z: t[1], kind: 0 }); // 분리대 나무 한 줄
+  for (const t of SURVEY_TREES) treeItems.push({ x: t[0], z: t[1], kind: 0 }); // 春吉橋 광장 화단 나무(평면도 위치, 간격은 2배로 솎음)
   const lockN = ni => (deg.get(ni) || 0) >= 3 || crossSet.has(ni) || sigSet.has(ni);
   const smoothWay = raw => { const out = [raw[0]];
     for (let i = 1; i < raw.length - 1; i++) { const A = raw[i - 1], B = raw[i], C = raw[i + 1], ni = B[2]; if (lockN(ni)) { out.push(B); continue; }
@@ -1162,7 +1163,7 @@ async function buildWorld(waterRings) {
       const d = Math.min(.45 * la, .45 * lb, 12), p0 = [B[0] - ax / la * d, B[1] - az / la * d], p2 = [B[0] + bx / lb * d, B[1] + bz / lb * d];
       for (let k = 0; k < 5; k++) { const t = k / 4, u = 1 - t; out.push([u * u * p0[0] + 2 * u * t * B[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * B[1] + t * t * p2[1], k === 2 ? ni : -1]); } }
     out.push(raw[raw.length - 1]); return out; };
-  roads.forEach((r, ri) => { svSync(); svOn = !!(SV && r.nr); if (SV && SVB[ri] !== undefined) svPend = [R_.get(), SVB[ri]];
+  roads.forEach((r, ri) => { svSync(); svOn = !!(SV && (r.nr || r.sv)); if (SV && SVB[ri] !== undefined) svPend = [R_.get(), SVB[ri]];
     // 폴리라인 + 누적거리
     const raw0 = r.n.map(ni => [X(ni), Z(ni), ni]); const raw = raw0.length > 2 ? smoothWay(raw0) : raw0;
     const pts = [raw[0]];
@@ -7510,6 +7511,7 @@ function groupPolys(rings) { // MVT: 외곽/구멍을 면적 부호로 구분
   for (const r of rings) { if (r.length < 3) continue; const a = ringArea(r); if (a === 0) continue; if (!cur || a > 0 === cur.sign) { cur = { sign: a > 0, rings: [r] }; polys.push(cur); } else cur.rings.push(r); }
   return polys.map(p => p.rings);
 }
+const SURVEY_TREES = [[-65.51,-115.47],[-70.14,-113.1],[-77.98,-109.09],[-82.61,-106.72],[-87.23,-104.35],[-91.86,-101.98],[-96.49,-99.61],[-101.12,-97.24],[-105.75,-94.88],[-114.14,-92.83],[-117.51,-94.81],[-121.11,-97.24]];
 const SURVEY_DECKS = [[[-38.84,-98.68],[-73.56,-134.26],[-135.61,-102.51],[-97.68,-68.56]]];
 async function loadRoads() {
   let L; try { L = await vtLibs(); } catch (e) { console.warn('road libs', e); return; }
@@ -7696,6 +7698,33 @@ function buildHaruyoshi() {
     const geo = new THREE.BufferGeometry(); const y = groundY + .045; geo.setAttribute('position', new THREE.Float32BufferAttribute([0, 1, 2, 0, 2, 3].flatMap(k => [P[k][0], y, P[k][1]]), 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute([[0, 0], [L / .8, 0], [L / .8, 2 * hw / .8], [0, 0], [L / .8, 2 * hw / .8], [0, 2 * hw / .8]].flat(), 2)); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: bt, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; grp.add(m); }
+  // ---- 橋上広場 (옛 迂回路橋 위 광장): 福岡市 2026-07-30 보도자료 5쪽 평면도(사업자 자료) + 2026-06 거리 사진
+  //  평면도 → 좌표: 광장 남북 = 상판 19.8m(s 7.9~27.7), 남쪽 가장자리 길이 = 橋長 64.1m 로 축척(9.2~9.4px/m)을 맞춤. 위치 오차 약 ±2m(동서), ±0.5m(남북)
+  //  높이·재질은 자료 사진 비례 추정: 화단 벽 0.5m, 우드데크 3단 0.45m, 아치 4m
+  { const pav = document.createElement('canvas'); pav.width = 64; pav.height = 8; const q = pav.getContext('2d'); q.fillStyle = '#b3b2ac'; q.fillRect(0, 0, 64, 8); q.fillStyle = '#a5a49f'; q.fillRect(0, 0, 30, 8);
+    const pt = new THREE.CanvasTexture(pav); pt.wrapS = pt.wrapT = THREE.RepeatWrapping; pt.colorSpace = THREE.SRGBColorSpace; pt.anisotropy = 8;
+    const C4 = [[7.9, -26.9], [27.7, -20.8], [27.7, 46.8], [7.9, 39.2]], y = groundY + .04, pos = [], uv = [];
+    for (const k of [0, 1, 2, 0, 2, 3]) { const [x, z] = W(C4[k][0], C4[k][1]); pos.push(x, y, z); uv.push((C4[k][0] - .27 * C4[k][1]) / 2.6, C4[k][1] / 4); }
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g2.computeVertexNormals();
+    const pm = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ map: pt, roughness: .92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); pm.receiveShadow = true; grp.add(pm);
+    const conc = new THREE.MeshStandardMaterial({ color: 0x8f8e89, roughness: .85 }), wood = new THREE.MeshStandardMaterial({ color: 0x7a5a41, roughness: .8 }), soil = new THREE.MeshStandardMaterial({ color: 0x3c5230, roughness: 1 }), white = new THREE.MeshStandardMaterial({ color: 0xd6d4cc, roughness: .8 }), darkw = new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: .7 });
+    // 차도 쪽 긴 화단 + 나무 벤치 (t -22 ~ -10.5, -8 ~ +30)
+    for (const [t0, t1] of [[-22, -10.5], [-8, 30]]) { const tm = (t0 + t1) / 2, L = t1 - t0; box(conc, 8.6, tm, 0, .5, L, 1.3); box(soil, 8.6, tm, .5, .62, L - .3, 1.0); box(wood, 9.42, tm, .38, .46, L, .42); box(conc, 9.42, tm, 0, .38, L, .12);
+      for (let t = t0; t <= t1; t += 1.2) addCollider(...W(8.7, t), .8); }
+    // 우드데크 (세모꼴, 3단)
+    { const tri = [[9.3, -1.4], [7.6, 31.0], [17.7, 27.5]], cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3, ct = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+      for (let k = 0; k < 3; k++) { const f = 1 - k * .16, P3 = tri.map(p => W(cx + (p[0] - cx) * f, ct + (p[1] - ct) * f)), y0 = groundY + k * .15, y1 = y0 + .15, ps = [];
+        ps.push(P3[0][0], y1, P3[0][1], P3[2][0], y1, P3[2][1], P3[1][0], y1, P3[1][1]);
+        for (let i = 0; i < 3; i++) { const a = P3[i], b = P3[(i + 1) % 3]; ps.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], a[0], y1, a[1]); }
+        const g3 = new THREE.BufferGeometry(); g3.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3)); g3.computeVertexNormals(); const wm = new THREE.Mesh(g3, wood.clone()); wm.material.side = THREE.DoubleSide; wm.castShadow = true; wm.receiveShadow = true; grp.add(wm); } }
+    // 동쪽 끝 흰 화단 + 벤치 3개
+    for (const [s0, t0] of [[10.6, 33.6], [13.9, 35.7], [17.7, 37.8]]) { box(white, s0, t0, 0, .55, 1.6, 4.6).rotation.y = rot + .35; box(soil, s0, t0, .55, .64, 1.3, 4.3).rotation.y = rot + .35; addCollider(...W(s0, t0), 1.6); addCollider(...W(s0 + 1.5, t0 + .5), 1.2); addCollider(...W(s0 - 1.5, t0 - .5), 1.2); }
+    // 강 쪽 가구(긴 카운터·벤치)
+    for (const [t0, t1, h] of [[-12.4, -5.2, .95], [-2.5, .2, .45], [3.3, 10.8, .95], [16.1, 17.7, .45], [23.5, 28.8, .45], [34.7, 36.3, .45]]) { box(darkw, 26.7, (t0 + t1) / 2, h - .08, h, t1 - t0, .55); for (const t of [t0 + .3, t1 - .3]) box(dark, 26.7, t, 0, h - .08, .08, .5); }
+    // 서쪽 기슭 아치형 매점 2동 (평면도의 ポート店舗 ③·④)
+    for (const [s0, t0] of [[10.6, -40.7], [22.0, -29.0]]) { const ax = [D[0] * .82 + Rv[0] * .57, D[1] * .82 + Rv[1] * .57]; const sh = new THREE.Mesh(new THREE.CylinderGeometry(2.9, 2.9, 4.8, 28, 1, true, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x86857f, roughness: .85, side: THREE.DoubleSide }));
+      sh.rotation.order = 'YXZ'; sh.rotation.y = Math.atan2(-ax[1], ax[0]); sh.rotation.z = Math.PI / 2; sh.scale.set(1.38, 1, 1); const [x, z] = W(s0, t0); sh.position.set(x, groundY, z); sh.castShadow = true; grp.add(sh);
+      for (const e of [-1, 1]) for (const w of [-2.7, 2.7]) addCollider(x + ax[0] * e * 2 + ax[1] * w, z + ax[1] * e * 2 - ax[0] * w, .7); } }
   scene.add(grp); world.haruyoshi = grp;
 }
 // ------------------------------------------------------------ 다리 가장자리 (상판 측면 · 지복 · 난간)
