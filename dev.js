@@ -1092,6 +1092,10 @@ function buildSurveyIslands(SV) {
   { const kp = []; for (const pl of (SV.isk || [])) { const yb = groundY + .02, yt = groundY + .2; const tri = THREE.ShapeUtils.triangulateShape(pl.map(q => new THREE.Vector2(q[0], q[1])), []);
       for (const t of tri) for (const k of [t[0], t[2], t[1]]) kp.push(pl[k][0], yt, pl[k][1]);
       for (let i = 0; i < pl.length; i++) { const a = pl[i], b = pl[(i + 1) % pl.length]; kp.push(a[0], yb, a[1], b[0], yb, b[1], b[0], yt, b[1], a[0], yb, a[1], b[0], yt, b[1], a[0], yt, a[1]); } }
+    { const dp = [], dcol = [], col = new THREE.Color(); const dy = L_ROAD_Y(1) + .014;   // 색 포장·화살깃 표시(SV.dc)
+      for (const [hex, a] of (SV.dc || [])) { col.set(hex); for (let i = 0; i < a.length; i += 2) { dp.push(a[i], dy, a[i + 1]); dcol.push(col.r, col.g, col.b); } }
+      if (dp.length) { const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3)); dg.setAttribute('color', new THREE.Float32BufferAttribute(dcol, 3)); const nn = new Float32Array(dp.length); for (let i = 1; i < nn.length; i += 3) nn[i] = 1; dg.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
+        const dm = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); dm.receiveShadow = true; dm.renderOrder = 1; cityGroup.add(dm); world.svDecal = dm; } }
     { const fp = []; const quad = (a, b, c, d) => fp.push(...a, ...b, ...c, ...a, ...c, ...d);
       for (const pl of (SV.fn || [])) { const y0 = groundY + .2; let carry = 0;
         for (let i = 0; i + 1 < pl.length; i++) { const a = pl[i], b = pl[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L;
